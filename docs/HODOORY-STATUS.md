@@ -3,6 +3,7 @@
 Source: Eyadnour90/transition-attend-saas. Backend: dedicated HR System connection, project pemnpcomfhlbflxkaiur. No old Supabase account operations.
 
 ## Delivered
+- Hostinger frontend at https://app.hodoory.com, initially uploaded manually, now automatically deployed from main with GitHub Actions. Repository FTP secrets stay inside the upload step. Verified FTPS uses the provider certificate identity hstgr.io on the exact hPanel IP; no plaintext fallback or remote pruning. See HOSTINGER-AUTODEPLOY.md.
 - Temporary Hodoory / حضوري brand; Developed by Transition retained. Company-owner branding permissions unchanged.
 - Bilingual neutral/gold two-card pricing page: Standard EGP 699/month (30 employees, one branch, manual attendance, two colors); Premium EGP 999/month (100 employees, five branches, photo/GPS, eight colors).
 - Registration and billing profile: name, email, password confirmation, company, phone, address, city, postal code, country, payment preference and explicit recurring/manual consent. Card numbers/CVC never enter Hodoory forms or database. Profile RPC whitelists fields.
@@ -17,6 +18,7 @@ Source: Eyadnour90/transition-attend-saas. Backend: dedicated HR System connecti
 - Auth account created for eyad.nour.1@gmail.com with no guessed password and no false email confirmation. Platform-owner privilege remains unassigned until ownership is verified. No activation email was sent to an unconfigured frontend origin.
 
 ## Validation
+- Automatic deployment run 41354905831 succeeded: tests, typecheck, static build, encrypted upload and public HTTPS release marker matched commit 9bbb36da1e6b8f86543e13018c4a9cb87bc49f92. This verifies frontend publishing, not pending billing/Auth/device end-to-end features.
 - 25 local tests including exact trial-expiry boundary, TypeScript and production static build. Hosted support smoke also verified unknown billing fields are discarded, attachment send/view, and expiry.
 - Hosted rollback smoke tests: profile validation/privileges, card-verification gate, exact fifteen-day trial, idempotent trial activation, mandatory policy setup, branding cannot bypass setup, no trial grace extension, ten-minute tour, repeat-IP rejection, expiry, foreign Realtime topic denial. Test users/companies and IP fixtures rolled back.
 - HTTP authorization probes protect workspace/media/maintenance/push; no browser worker/secret access.
@@ -25,7 +27,7 @@ Source: Eyadnour90/transition-attend-saas. Backend: dedicated HR System connecti
 ## Concrete external blockers
 1. Payment provider: merchant account not connected. Recurring billing, zero/nominal card verification, Apple Pay, signed callbacks and cancellation require the merchant's enabled product specifications and credentials. Existing billing functions deliberately return 503. Do not claim live cards, Apple Pay, automatic charges or completed card verification. Never activate a paid subscription from a browser redirect or invent a successful payment. Trial UI/DB are prepared, but public trial enrollment remains pending this integration.
 2. Trusted IP source: tour-session deliberately returns 503 until TOUR_TRUSTED_IP_HEADER and validated proxy hop count are configured. Only use a header overwritten by the trusted ingress; never accept client JSON IP or blindly trust arbitrary forwarded headers. Requires verifying the actual hosting/proxy route. Permanent IP claims affect shared networks and can be evaded by changing public IP/VPN. A static client UI cannot prevent someone copying downloaded demo code; no live company data is exposed.
-3. Final/temporary HTTPS app origin: required for APP_ORIGINS, Auth site/callback/recovery URLs and invitation/recovery activation. Currently only hodoory.com/app.hodoory.com and local development origins are allowed. Hostinger upload/DNS not performed.
+3. HTTPS frontend origin https://app.hodoory.com is now deployed and release-verified. Auth site/callback/recovery URLs and invitation/recovery activation still need configuration/validation. Currently only hodoory.com/app.hodoory.com and local development origins are allowed by Edge CORS.
 4. Email confirmation and password setup for Eyad, then explicit operator assignment of his verified Auth UUID as sole platform_owner. No auto-admin based on user_metadata or unverified email.
 5. Browser/device end-to-end registration, notifications, permission prompts and real-user attendance, plus Free-tier capacity test, are not complete.
 
