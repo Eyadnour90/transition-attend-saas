@@ -1,0 +1,11 @@
+# Free-tier capacity test plan — not yet executed
+
+Local PGlite tests verify rules/isolation, not hosted capacity. Use the NEW dedicated staging project with fictional tenants and separate employee tokens, never an existing operational system.
+
+Stages: 100/300/500/1000 total staff across companies within 30/100 caps, plus 10/25/50/100 real check-in writes in one minute. Separate signup/email rate tests from existing sessions. Mix Standard manual writes, Premium photo + GPS commits, requests, payroll and support.
+
+Measure p50/p95/p99 latency, unexpected error rates, duplicate effects, CPU/memory/connections, DB bytes, Storage bytes, egress, Edge calls and notification volume. Simulate twelve months of records and a rolling 72-hour picture window including cleanup delay. Deleted pictures do not refund consumed egress.
+
+Proposed acceptance thresholds: p95 business writes <2s excluding device capture/upload/network, zero duplicate monetary events, <0.1% unexpected failures, zero cross-tenant disclosure. Agree final criteria after baseline. Select a safety margin below the last passing stage. Add quota early warnings at 60% and 75%, plus latency/error alerts.
+
+Publish a safe onboarding cap only after actual measurement. Supabase compute changes can cause downtime; upgrade ahead of saturation outside attendance peaks.

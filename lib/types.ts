@@ -1,0 +1,17 @@
+export type Lang='ar'|'en';
+export type Role='owner'|'manager'|'employee'|'support'|'platform_owner';
+export type Theme='gold'|'green'|'yellow'|'red'|'blue'|'purple'|'sky'|'orange';
+export type Plan='standard'|'premium';
+export type Policy={start:string;end:string;weekdays:number[];grace:number;lateMode:'tiers'|'minute'|'fixed';tiers:{after:number;units:number}[];minuteRate:number;fixedPenalty:number;dayDivisor:number;absenceUnits:number;permissionHours:number;leaveDays:number;overtimeEnabled:boolean;overtimeAfter:number;overtimeFactor:number;overtimeApproval:boolean;timezone:string;currency:string;effectiveFrom:string};
+export type Company={id:string;name:string;logo:string;theme:Theme;plan:Plan;expiresAt:string;setupDone:boolean;policy:Policy;regulationsAr:string;regulationsEn:string;revision:number};
+export type Employee={id:string;name:string;email:string;title:string;branchId:string;role:'employee'|'manager'|'owner';salary:number;leaveBalance:number;permissionBalance:number;active:boolean;userId?:string};
+export type Branch={id:string;name:string;lat:number;lng:number;radius:number};
+export type RecordRow={id:string;employeeId:string;day:string;inTime:string;outTime:string;source:'manual'|'photo';deduction:number;lateMinutes:number;overtime:number;overtimeApproved:boolean;waived:boolean;reason:string;photoPath?:string;photoExpiresAt?:string;policy:Policy};
+export type RequestRow={id:string;employeeId:string;kind:'leave'|'arrival'|'departure'|'remote'|'correction';start:string;end:string;minutes:number;days:number;reason:string;status:'pending'|'approved'|'rejected';decision:string;weekdays:number[];correctedIn?:string;correctedOut?:string};
+export type Adjustment={id:string;employeeId:string;month:string;kind:'bonus'|'deduction';mode:'cash'|'days';value:number;amount:number;reason:string};
+export type Message={id:string;author:'customer'|'support';name:string;body:string;at:string};
+export type Ticket={id:string;tenantId:string;subject:string;status:'open'|'active'|'resolved';assignedTo:string;messages:Message[]};
+export type Notice={id:string;title:string;body:string;read:boolean;at:string};
+export type Audit={id:string;at:string;actor:string;event:string;before?:unknown;after?:unknown};
+export type Snapshot={company:Company;employees:Employee[];branches:Branch[];records:RecordRow[];requests:RequestRow[];adjustments:Adjustment[];tickets:Ticket[];notices:Notice[];audit:Audit[];closedMonths:string[];frozenPayroll?:Record<string,{base:number;deduction:number;bonus:number;overtime:number;net:number}>;me:{id:string;role:Role;name:string;employeeId:string;branchId:string};supportStaff?:{id:string;email:string;role:string}[];supportInbox?:{id:string;tenantId:string;companyName:string;subject:string;status:string;assignedTo:string}[];companies?:{id:string;name:string;plan:Plan;employees:number;expiresAt:string}[]};
+export type Command={type:string;[key:string]:unknown};

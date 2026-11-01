@@ -1,0 +1,11 @@
+project_id = "transition-attend-saas"
+[functions.attendance-media]
+verify_jwt = true
+[functions.maintenance]
+verify_jwt = false
+[functions.push-dispatch]
+verify_jwt = false
+[functions.billing-webhook]
+verify_jwt = false
+[functions.billing-checkout]
+verify_jwt = true

@@ -1,0 +1,11 @@
+create index attend_adjustments_employee on attend_private.adjustments(tenant_id,employee_id);
+create index attend_audit_actor on attend_private.audit(actor_id);
+create index attend_closed_employee on attend_private.closed_payroll(employee_id);
+create index attend_media_tenant on attend_private.media(tenant_id);
+create index attend_messages_user on attend_private.messages(user_id);
+create index attend_notices_tenant on attend_private.notices(tenant_id);
+create index attend_payment_tenant on attend_private.payment_events(tenant_id);
+create index attend_push_user on attend_private.push_subscriptions(user_id);
+create index attend_requests_employee on attend_private.requests(tenant_id,employee_id);
+create index attend_tickets_assigned on attend_private.tickets(assigned_to);
+create index attend_tickets_creator on attend_private.tickets(creator_id);

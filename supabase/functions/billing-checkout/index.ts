@@ -1,0 +1,2 @@
+import{user,response,cors}from'../_shared/runtime.ts';
+Deno.serve(async request=>{if(request.method==='OPTIONS')return new Response(null,{headers:cors(request)});try{const auth=await user(request),body=await request.json(),{data,error}=await auth.client.rpc('attend_workspace',{p_tenant:body.tenantId,p_month:null});if(error||!data||!['owner','platform_owner'].includes(data.me.role))return response(request,{error:'FORBIDDEN'},403);return response(request,{error:'PAYMENT_PROVIDER_NOT_CONFIGURED'},503)}catch{return response(request,{error:'UNAUTHENTICATED'},401)}});
