@@ -1,11 +1,13 @@
 """Deploy only Next's static export. No remote pruning or plaintext fallback."""
 import ftplib
 import io
+import ipaddress
 import json
 import os
 from pathlib import Path
 import re
 import ssl
+import socket
 import sys
 import time
 import urllib.request
@@ -13,6 +15,26 @@ import urllib.request
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'out'
 ORIGIN = 'https://app.hodoory.com'
+
+
+def tls_hostname(server):
+    try:
+        address = ipaddress.ip_address(server)
+    except ValueError:
+        return server
+    # The socket still connects to the configured IP. Use the provider's reverse
+    # hostname for certificate verification only if forward DNS confirms that IP.
+    try:
+        hostname = socket.gethostbyaddr(server)[0].rstrip('.').lower()
+        if not hostname.endswith(('.hstgr.io', '.hostinger.com')):
+            return server
+        addresses = {ipaddress.ip_address(row[4][0]) for row in socket.getaddrinfo(hostname, 21)}
+        if address in addresses:
+            print('Certificate hostname: ' + hostname)
+            return hostname
+    except OSError:
+        pass
+    return server
 
 
 def export_files():
@@ -80,6 +102,7 @@ def main():
         raise ValueError('Invalid FTP configuration')
     with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=45) as ftp:
         ftp.connect(server, 21)
+        ftp.host = tls_hostname(server)
         # Verify TLS certificate before sending credentials. Protect the data channel too.
         ftp.auth()
         ftp.login(user, password)

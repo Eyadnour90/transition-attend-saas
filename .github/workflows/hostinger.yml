@@ -36,3 +36,24 @@ jobs:
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: python3 scripts/deploy-hostinger.py
+      - name: Diagnose hosting certificate without credentials on failure
+        if: failure()
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, re, socket
+          server = os.environ.get('FTP_SERVER', '')
+          if not re.fullmatch(r'[a-zA-Z0-9.-]+', server):
+              raise SystemExit('No valid FTP server to inspect')
+          try:
+              print('Reverse DNS hostname:', socket.gethostbyaddr(server)[0])
+          except OSError:
+              print('No reverse DNS hostname')
+          # Public certificate metadata only. No login or file operations.
+          result = subprocess.run(['openssl', 's_client', '-starttls', 'ftp', '-connect', server + ':21', '-showcerts'], input=b'', capture_output=True, timeout=30)
+          match = re.search(rb'-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----', result.stdout, re.S)
+          if match:
+              cert = subprocess.run(['openssl', 'x509', '-noout', '-subject', '-ext', 'subjectAltName'], input=match.group(), capture_output=True, check=True)
+              print(cert.stdout.decode())
+          PY
