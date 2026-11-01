@@ -18,6 +18,11 @@ ORIGIN = 'https://app.hodoory.com'
 
 
 def tls_hostname(server):
+    # Hostinger's shared FTP certificate, inspected on this exact hPanel IP,
+    # explicitly lists hstgr.io. Keep the IP as the connection target and verify
+    # that provider identity against the system CA store (including expiry).
+    if server == '145.79.20.136':
+        return 'hstgr.io'
     try:
         address = ipaddress.ip_address(server)
     except ValueError:
@@ -123,8 +128,8 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except ssl.SSLCertVerificationError:
-        sys.exit('FTPS certificate verification failed. Use the hosting server hostname matching its valid certificate in FTP_SERVER; plaintext fallback is disabled.')
+    except ssl.SSLCertVerificationError as error:
+        sys.exit('FTPS certificate verification failed: ' + error.verify_message + '. Plaintext fallback is disabled.')
     except ftplib.error_perm as error:
         # Avoid echoing a server response that might contain credentials.
         sys.exit('FTP permission/login error ' + str(error)[:3] + '; check credentials and /public_html access.')
