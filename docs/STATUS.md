@@ -1,3 +1,7 @@
+# Current checkpoint: Hodoory 0.2.0
+
+Read [HODOORY-STATUS.md](HODOORY-STATUS.md) for current functionality, tests and blockers. The following is historical.
+
 # Implementation checkpoint 0.1.0
 
 Supabase deployment update: see DEPLOYMENT-2026-11-01.md. Dedicated new project schema, storage policies and five Edge functions are now deployed; frontend hosting, operational secrets/cron, real-user Auth and payments remain incomplete. The lists below describe the original local checkpoint.

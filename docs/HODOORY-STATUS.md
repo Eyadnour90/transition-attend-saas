@@ -1,0 +1,41 @@
+# Hodoory checkpoint — 2026-11-01
+
+Source: Eyadnour90/transition-attend-saas. Backend: dedicated HR System connection, project pemnpcomfhlbflxkaiur. No old Supabase account operations.
+
+## Delivered
+- Temporary Hodoory / حضوري brand; Developed by Transition retained. Company-owner branding permissions unchanged.
+- Bilingual neutral/gold two-card pricing page: Standard EGP 699/month (30 employees, one branch, manual attendance, two colors); Premium EGP 999/month (100 employees, five branches, photo/GPS, eight colors).
+- Registration and billing profile: name, email, password confirmation, company, phone, address, city, postal code, country, payment preference and explicit recurring/manual consent. Card numbers/CVC never enter Hodoory forms or database. Profile RPC whitelists fields.
+- 15-day trial activation surface is service-only and one per verified user/tenant. It requires a provider-verified card setup reference. No trial can be activated by a browser or restarted. Trial access stops at day 15; paid renewal grace remains three days.
+- Empty temporary sandbox, server token, ten-minute server expiry, permanent keyed-hash IP claim. Refresh does not restart a tour; public reset/role-switch removed. Direct /review access requires a valid session.
+- Server-side setup gate before attendance, requests, adjustments and payroll close. Saving branding does not complete policy setup.
+- Company-local date rollover; automatic logo URL renewal. Private Realtime invalidation for support/workspace and platform company list, with scoped topic authorization and checked RPC reloads.
+- Support image upload/view, private access checks and 72-hour expiration, including expired-subscription support conversations.
+- Temporary PNG installation icons (192,512,maskable,Apple), manifest and notification brand updated.
+- Cron installed: maintenance every five minutes; push dispatcher every minute. Worker credentials and IP pepper generated in Vault without downloading secrets. VAPID keys generated server-side, stored in the private worker table; browser receives only public key through public-config Edge function.
+- Actual scheduled workers returned HTTP 200. Storage API self-test uploaded and physically deleted a disposable one-pixel PNG successfully. No real customer photographs were used.
+- Auth account created for eyad.nour.1@gmail.com with no guessed password and no false email confirmation. Platform-owner privilege remains unassigned until ownership is verified. No activation email was sent to an unconfigured frontend origin.
+
+## Validation
+- 25 local tests including exact trial-expiry boundary, TypeScript and production static build. Hosted support smoke also verified unknown billing fields are discarded, attachment send/view, and expiry.
+- Hosted rollback smoke tests: profile validation/privileges, card-verification gate, exact fifteen-day trial, idempotent trial activation, mandatory policy setup, branding cannot bypass setup, no trial grace extension, ten-minute tour, repeat-IP rejection, expiry, foreign Realtime topic denial. Test users/companies and IP fixtures rolled back.
+- HTTP authorization probes protect workspace/media/maintenance/push; no browser worker/secret access.
+- Browser inspected Arabic/English pricing, Premium registration form and a 390-pixel mobile frame. Real iOS/Android camera/GPS/install/background-push still require HTTPS deployment and actual devices.
+
+## Concrete external blockers
+1. Payment provider: merchant account not connected. Recurring billing, zero/nominal card verification, Apple Pay, signed callbacks and cancellation require the merchant's enabled product specifications and credentials. Existing billing functions deliberately return 503. Do not claim live cards, Apple Pay, automatic charges or completed card verification. Never activate a paid subscription from a browser redirect or invent a successful payment. Trial UI/DB are prepared, but public trial enrollment remains pending this integration.
+2. Trusted IP source: tour-session deliberately returns 503 until TOUR_TRUSTED_IP_HEADER and validated proxy hop count are configured. Only use a header overwritten by the trusted ingress; never accept client JSON IP or blindly trust arbitrary forwarded headers. Requires verifying the actual hosting/proxy route. Permanent IP claims affect shared networks and can be evaded by changing public IP/VPN. A static client UI cannot prevent someone copying downloaded demo code; no live company data is exposed.
+3. Final/temporary HTTPS app origin: required for APP_ORIGINS, Auth site/callback/recovery URLs and invitation/recovery activation. Currently only hodoory.com/app.hodoory.com and local development origins are allowed. Hostinger upload/DNS not performed.
+4. Email confirmation and password setup for Eyad, then explicit operator assignment of his verified Auth UUID as sole platform_owner. No auto-admin based on user_metadata or unverified email.
+5. Browser/device end-to-end registration, notifications, permission prompts and real-user attendance, plus Free-tier capacity test, are not complete.
+
+## Observed advisor notices
+- Expected INFO: RLS enabled with no direct policies on RPC-only private tables: https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy
+- pg_net extension is non-relocatable and installed in public by the extension mechanism. Advisor warns extension_in_public. No anonymous table/worker access was added. Review extension placement before production; do not alter pg_extension internals.
+- Auth leaked-password protection remains disabled in project settings: https://supabase.com/docs/guides/auth/password-security
+
+## Apply source on a new project
+Base schema.sql, storage.sql, performance.sql, then the infrastructure extension/Vault setup portion of worker-infrastructure.sql, hodoory.sql, media-variable-fix.sql, deploy Edge functions, then the cron scheduling portion. New local migration filenames must be created by the Supabase CLI. Do not replay CREATE statements on this already migrated project.
+
+## Auto-review outcome
+An initial combined migration was rejected for broad access-boundary changes. It was not applied. Safer reviewed migrations removed anonymous private-schema usage and automatic owner-bootstrap triggers, kept worker operations service-only, and were applied independently. No approval remains pending for that rejected version.

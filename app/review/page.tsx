@@ -1,2 +1,2 @@
-import Workspace from '../../components/workspace';
-export default function Page(){return <Workspace review/>}
+import Tour from '../../components/tour';
+export default function Page(){return <Tour/>}

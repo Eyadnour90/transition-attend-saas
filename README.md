@@ -1,3 +1,7 @@
+# Hodoory | حضوري
+
+Current implementation and external activation requirements: [HODOORY-STATUS.md](docs/HODOORY-STATUS.md).
+
 # Transition Attend SaaS — local checkpoint 0.1.0
 
 Independent Next.js 16 static-export application; Supabase backend, GitHub source and Hostinger static hosting targets. This is NOT a deployed production service.
