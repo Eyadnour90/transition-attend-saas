@@ -50,3 +50,11 @@ An initial combined migration was rejected for broad access-boundary changes. It
 - Kept approved heading sizes and public subscription layout. Screen-only rules preserve print layouts.
 - Visually checked Arabic/English desktop, employee form/table and 390px mobile viewport; mobile workspace has no horizontal overflow. Used fictional local-only review data.
 - Production build passed; temporary local QA route removed and absent from exported routes. Hostinger deployment verification follows the workflow release marker.
+
+### Platform owner portal — 2026-11-02
+- Platform owners now land on two choices: searchable company workspace folders (Realtime updates plus visible-tab polling) and a private empty presentation workspace at /owner-demo/.
+- Opening customer workspaces retains checked RPC authorization and existing access audit. Added a dashboard return link inside owner access.
+- Private presentation validates the confirmed current Auth user and server-side platform_owner role, rechecks every minute and on token refresh, and closes on sign-out. It uses a separate user-scoped sessionStorage key, local-only review commands, no public-tour IP claim or ten-minute countdown, and an empty-demo reset button.
+- Fixed callback initialization to await the SDK session before attempting a second PKCE exchange, and reject missing sessions.
+- 33 tests passed, including rejection of customers/support, unconfirmed/invalid sessions, metadata spoofing, identity outages and role revocation. Desktop/mobile visual checks used fictional local QA fixtures; removed QA route before production export.
+- Activation remains user-dependent: exact Auth UUID ca0268af-3fdb-4489-9e25-a2d264776179 exists for eyad.nour.1@gmail.com but email is unconfirmed and no platform_staff owner is assigned. Configure production Auth URLs, let Eyad complete email/password recovery, then verify email_confirmed_at and assign this exact UUID through the operator connection. Never mark email confirmed manually or give owner rights by editable metadata.
