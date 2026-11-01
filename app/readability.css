@@ -1,0 +1,93 @@
+/* Workspace reading scale. The public pricing layout and heading sizes stay as approved. */
+@media screen {
+  .app {font-size:15px;line-height:1.8;color:#29363e}
+  .app .app-shell {grid-template-columns:230px minmax(0,1fr)}
+  .app p {font-size:15px;line-height:1.85;color:#536168}
+  .app small {font-size:13px;line-height:1.75;color:#657177}
+  .app :is(input,select,textarea) {font-size:16px;line-height:1.65;color:#33434b}
+  .app :is(input,textarea)::placeholder {color:#6b787e;opacity:1}
+  .app .sidebar nav button {font-size:15px;line-height:1.6;color:#4e5c63;min-height:47px}
+  .app .sidebar nav button.selected {color:#4b422c}
+  .app .support-nav {font-size:14px;min-height:43px;color:#4e5c63}
+  .app .breadcrumb {font-size:13px;color:#58676d;flex-wrap:wrap}
+  .app .language-toggle {font-size:13px;color:#657177}
+  .app .plan-badge {font-size:12px}
+  .app .eyebrow {font-size:11px;color:#68756e}
+  .app .date-chip {font-size:13px;color:#536168}
+  .app .button {font-size:14px;line-height:1.6;min-height:42px;padding:10px 15px}
+  .app :is(.button.small,.row-actions .button) {font-size:13px;min-height:36px;padding:7px 11px}
+  .app .text-button {font-size:14px;line-height:1.65}
+  .app .metrics article>span {font-size:14px;color:#536168}
+  .app .metrics small {font-size:13px;color:#657177}
+  .app .panel-heading p {font-size:14px;color:#58676d}
+  .app .table-toolbar select,.app .search-input input {font-size:15px}
+  .app table {font-size:14px;line-height:1.8}
+  .app th {font-size:13px;font-weight:600;color:#56656d;padding:13px 12px}
+  .app td {padding:17px 12px;color:#3e4e58}
+  .app .person b {font-size:14px;color:#293b46}
+  .app .person small,.app .email-cell {font-size:13px;color:#627077}
+  .app .status-badge {font-size:13px;color:#4f6068}
+  .app .approval-list p,.app .approval-list small {font-size:14px;color:#58676d}
+  .app :is(.section-tabs button,.request-filters button) {font-size:14px;line-height:1.65;color:#5e6d74}
+  .app :is(.section-tabs button,.request-filters button).selected {color:var(--accent)}
+  .app .field,.app .checkbox-row {font-size:14px;line-height:1.8;color:#4c5e67}
+  .app .field small,.app .hint {font-size:14px;line-height:1.85;color:#627178}
+  .app .notice-box {font-size:14px;line-height:1.85;color:#78623d}
+  .app :is(.ledger>div,.ledger-row) {font-size:14px;line-height:1.8}
+  .app .ledger span,.app .ledger-row span {color:#5d6c74}
+  .app .subtle-badge {font-size:12px}
+  .app .equation {font-size:14px;color:#5f6e72}
+  .app .empty {font-size:14px;color:#65746c}
+  .app .request-card>p {font-size:15px}
+  .app .request-card>small {font-size:13px}
+  .app :is(.theme-options label,.weekdays label) {font-size:13px;color:#4e5f67}
+  .app .toggle-row {font-size:15px;gap:15px}
+  .app .branch-card p {font-size:14px}
+  .app .handbook {font-size:16px;line-height:2;color:#45565f}
+  .app .location-tag {font-size:14px;color:#77633e}
+  .app .checkin-button {font-size:16px;min-height:49px}
+  .app .checkin-card>p,.app .checkin-summary {font-size:14px;color:#627178;line-height:1.8}
+  .app .balance-grid article>span {font-size:14px;color:#536168}
+  .app .shortcut-row button {font-size:14px;line-height:1.7}
+  .app .form-error {font-size:14px;line-height:1.8}
+  .app .request-summary p,.app .setup-banner p {font-size:14px}
+  .app .toast {font-size:14px;line-height:1.8;color:#46594e}
+  .app .ticket-list small,.app .ticket-list p {font-size:13px}
+  .app .ticket-list b {font-size:14px}
+  .app .conversation header p {font-size:13px}
+  .app .chat-message p {font-size:15px;line-height:1.85;color:#435760}
+  .app .chat-message small,.app .chat-message time {font-size:12px;color:#617077}
+  .app .chat-composer textarea {font-size:16px}
+  .app .notice-item p,.app .company-list p {font-size:14px}
+  .app .review-banner {font-size:12px;color:#627068;line-height:1.85;flex-wrap:wrap}
+  .app .owner-banner,.app .grace-banner {font-size:14px;line-height:1.8}
+  .app .developed,.app .page-footer {font-size:11px;color:#68736a}
+  .app .brand small {font-size:11px;color:#68756e}
+}
+@media screen and (max-width:1200px) and (min-width:701px) {
+  .app .app-shell {grid-template-columns:210px minmax(0,1fr)}
+}
+@media screen and (max-width:700px) {
+  .app .sidebar {width:270px}
+  .app .sidebar nav button {font-size:15px;min-height:46px}
+  .app .breadcrumb {font-size:12px}
+  .app .language-toggle {font-size:12px}
+  .app .plan-badge {font-size:11px}
+  .app .page-heading p {font-size:14px}
+  .app .page-actions {gap:10px}
+  .app .page-actions .button {font-size:14px;min-height:42px}
+  .app .date-chip {font-size:12px}
+  .app .metrics article {padding:18px 14px}
+  .app .metrics article>span {font-size:13px}
+  .app .metrics small {font-size:12px}
+  .app .table-toolbar input,.app .table-toolbar select {font-size:16px;max-width:100%}
+  .app .table-toolbar select {flex:1;min-width:120px}
+  .app .search-input {min-width:100%;flex-basis:100%}
+  .app .table-scroll {max-width:100%}
+  .app .mobile-bottom {gap:2px;padding-inline:5px}
+  .app .mobile-bottom button {font-size:12px;min-width:0;padding:6px 5px;flex:1;line-height:1.6}
+  .app .review-banner>span {max-width:none}
+  .app .ticket-list>button:not(:first-child) {max-width:100%}
+  .app .conversation header {flex-wrap:wrap}
+  .app .conversation header select {font-size:16px;width:auto;max-width:100%}
+}

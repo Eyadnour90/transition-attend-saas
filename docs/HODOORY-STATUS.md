@@ -44,3 +44,9 @@ Base schema.sql, storage.sql, performance.sql, then the infrastructure extension
 
 ## Auto-review outcome
 An initial combined migration was rejected for broad access-boundary changes. It was not applied. Safer reviewed migrations removed anonymous private-schema usage and automatic owner-bootstrap triggers, kept worker operations service-only, and were applied independently. No approval remains pending for that rejected version.
+
+### Workspace readability — 2026-11-02
+- Increased workspace body, table, button and form text to a readable 14–16px scale; secondary labels generally 12–14px with darker gray and more line spacing.
+- Kept approved heading sizes and public subscription layout. Screen-only rules preserve print layouts.
+- Visually checked Arabic/English desktop, employee form/table and 390px mobile viewport; mobile workspace has no horizontal overflow. Used fictional local-only review data.
+- Production build passed; temporary local QA route removed and absent from exported routes. Hostinger deployment verification follows the workflow release marker.
