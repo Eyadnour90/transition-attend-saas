@@ -1,0 +1,97 @@
+{
+  "scope": "Anonymous or unsigned JWT HTTP guards only; not real authenticated sessions, token expiry, password reset delivery or capacity",
+  "passed": true,
+  "results": [
+    {
+      "name": "anonymous workspace",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 5271.52292
+    },
+    {
+      "name": "anonymous identity",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 181.45809100000042
+    },
+    {
+      "name": "anonymous commands",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 173.989818
+    },
+    {
+      "name": "private worker wrapper",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 153.87993900000038
+    },
+    {
+      "name": "private service wrapper",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 140.90172000000075
+    },
+    {
+      "name": "anonymous media",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 227.25876100000005
+    },
+    {
+      "name": "unsigned JWT media",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 204.73525700000027
+    },
+    {
+      "name": "unsigned JWT workspace",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 330.3354530000006
+    },
+    {
+      "name": "unsigned JWT Auth user",
+      "status": 403,
+      "expected": 403,
+      "passed": true,
+      "elapsedMs": 149.57836700000007
+    },
+    {
+      "name": "anonymous checkout",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 287.27850800000033
+    },
+    {
+      "name": "unauthorized maintenance",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 262.48447300000043
+    },
+    {
+      "name": "unauthorized push",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 360.1780639999997
+    },
+    {
+      "name": "unconfigured billing webhook",
+      "status": 503,
+      "expected": 503,
+      "passed": true,
+      "elapsedMs": 285.8570120000004
+    }
+  ]
+}
