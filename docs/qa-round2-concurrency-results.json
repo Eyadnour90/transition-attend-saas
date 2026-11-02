@@ -1,0 +1,79 @@
+{
+  "scope": "Real multi-connection PostgreSQL on an isolated GitHub runner. Synthetic SQL role claims; NOT Supabase Free capacity, real Auth HTTP, Realtime, devices, photos or payments.",
+  "stages": [
+    {
+      "concurrency": 5,
+      "operations": 200,
+      "passed": 200,
+      "failed": [],
+      "distinctBackends": 5,
+      "p50Ms": 4.911692000000585,
+      "p95Ms": 9.32668700000022,
+      "elapsedMs": 246.52571600000056
+    },
+    {
+      "concurrency": 10,
+      "operations": 200,
+      "passed": 200,
+      "failed": [],
+      "distinctBackends": 10,
+      "p50Ms": 9.888378999999986,
+      "p95Ms": 18.48595800000021,
+      "elapsedMs": 221.60832899999969
+    },
+    {
+      "concurrency": 25,
+      "operations": 200,
+      "passed": 200,
+      "failed": [],
+      "distinctBackends": 25,
+      "p50Ms": 25.671054999999797,
+      "p95Ms": 168.19936899999993,
+      "elapsedMs": 306.4379139999992
+    },
+    {
+      "concurrency": 50,
+      "operations": 200,
+      "passed": 200,
+      "failed": [],
+      "distinctBackends": 50,
+      "p50Ms": 64.860232,
+      "p95Ms": 279.7384469999997,
+      "elapsedMs": 416.5039199999992
+    }
+  ],
+  "races": [
+    {
+      "name": "50 identical simultaneous submissions",
+      "accepted": 50,
+      "monetaryEffects": 1
+    },
+    {
+      "name": "same nonce with different payload",
+      "accepted": 1,
+      "rejected": 1
+    },
+    {
+      "name": "two additions competing for one active seat",
+      "accepted": 1,
+      "rejected": 1
+    },
+    {
+      "name": "payroll close against cash adjustment",
+      "consistentFrozenPayroll": true,
+      "expectedClosedRejections": 0
+    },
+    {
+      "name": "25 repeated attendance captures with one photo metadata id",
+      "accepted": 1,
+      "expectedRejections": 24,
+      "storedRecords": 1,
+      "realPhotoUpload": false
+    }
+  ],
+  "postgres": "PostgreSQL 18.6 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 7.5.0-3ubuntu1~18.04) 7.5.0, 64-bit",
+  "companies": 20,
+  "employees": 1300,
+  "passed": true,
+  "localClusterRemoved": true
+}
