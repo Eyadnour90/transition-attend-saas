@@ -8,6 +8,8 @@ Further round reached 1,000 companies / 65,000 staff / 90,000 local business wri
 
 Real transaction concurrency subsequently passed on an isolated PostgreSQL GitHub runner: 5/10/25/50 distinct backends, 200 writes per stage plus five contention cases. This is actual DB concurrency but still uses synthetic SQL identity claims and local Storage/Realtime stubs. It does not close the Supabase authenticated HTTP/device capacity gate. See `QA-CONCURRENCY-ROUND2-2026-11-02.md`.
 
+Third round: expanded to 40 companies / 2,600 employee rows and 5/10/25/50/100 actual database connections, 400 writes per stage (2,000 total). Fixed demonstrated media revocation/current-employee-binding authorization defects; 95 automated tests and ten hosted rollback permission checks passed. See `QA-SECURITY-ROUND3-2026-11-02.md` and its signed-URL limitation and remaining security/configuration gates.
+
 Local PGlite tests verify rules/isolation, not hosted capacity. Use the NEW dedicated staging project with fictional tenants and separate employee tokens, never an existing operational system.
 
 Stages: 100/300/500/1000 total staff across companies within 30/100 caps, plus 10/25/50/100 real check-in writes in one minute. Separate signup/email rate tests from existing sessions. Mix Standard manual writes, Premium photo + GPS commits, requests, payroll and support.

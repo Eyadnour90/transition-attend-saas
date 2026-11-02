@@ -1,0 +1,89 @@
+{
+  "scope": "Real multi-connection PostgreSQL on an isolated GitHub runner. Synthetic SQL role claims; NOT Supabase Free capacity, real Auth HTTP, Realtime, devices, photos or payments.",
+  "stages": [
+    {
+      "concurrency": 5,
+      "operations": 400,
+      "passed": 400,
+      "failed": [],
+      "distinctBackends": 5,
+      "p50Ms": 6.50997499999994,
+      "p95Ms": 12.642065000000002,
+      "elapsedMs": 596.2844230000001
+    },
+    {
+      "concurrency": 10,
+      "operations": 400,
+      "passed": 400,
+      "failed": [],
+      "distinctBackends": 10,
+      "p50Ms": 10.717494999999872,
+      "p95Ms": 23.18493899999976,
+      "elapsedMs": 509.99443500000007
+    },
+    {
+      "concurrency": 25,
+      "operations": 400,
+      "passed": 400,
+      "failed": [],
+      "distinctBackends": 25,
+      "p50Ms": 29.483378000000812,
+      "p95Ms": 68.51493400000027,
+      "elapsedMs": 572.621181
+    },
+    {
+      "concurrency": 50,
+      "operations": 400,
+      "passed": 400,
+      "failed": [],
+      "distinctBackends": 50,
+      "p50Ms": 64.05507000000034,
+      "p95Ms": 304.20622000000003,
+      "elapsedMs": 706.0702759999995
+    },
+    {
+      "concurrency": 100,
+      "operations": 400,
+      "passed": 400,
+      "failed": [],
+      "distinctBackends": 100,
+      "p50Ms": 146.09393400000044,
+      "p95Ms": 643.5735610000002,
+      "elapsedMs": 915.2129350000005
+    }
+  ],
+  "races": [
+    {
+      "name": "100 identical simultaneous submissions",
+      "accepted": 100,
+      "monetaryEffects": 1
+    },
+    {
+      "name": "same nonce with different payload",
+      "accepted": 1,
+      "rejected": 1
+    },
+    {
+      "name": "two additions competing for one active seat",
+      "accepted": 1,
+      "rejected": 1
+    },
+    {
+      "name": "payroll close against cash adjustment",
+      "consistentFrozenPayroll": true,
+      "expectedClosedRejections": 1
+    },
+    {
+      "name": "50 repeated attendance captures with one photo metadata id",
+      "accepted": 1,
+      "expectedRejections": 49,
+      "storedRecords": 1,
+      "realPhotoUpload": false
+    }
+  ],
+  "postgres": "PostgreSQL 18.6 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 7.5.0-3ubuntu1~18.04) 7.5.0, 64-bit",
+  "companies": 40,
+  "employees": 2600,
+  "passed": true,
+  "localClusterRemoved": true
+}

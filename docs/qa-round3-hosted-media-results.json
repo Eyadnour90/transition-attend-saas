@@ -1,0 +1,13 @@
+{
+  "scope": "Hosted rollback-only SQL authorization checks; no Storage object uploads, signed URLs, real passwords or real user changes",
+  "result": [
+    {
+      "report": {
+        "checks": 10,
+        "realUploads": false,
+        "disabledReadDenied": true,
+        "removedMembershipDenied": true
+      }
+    }
+  ]
+}
