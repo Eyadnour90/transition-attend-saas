@@ -2,7 +2,7 @@
 import{currentDatabase}from'../tests/helpers/current-database.mjs';import{readFile,writeFile}from'node:fs/promises';import assert from'node:assert/strict';
 const path=process.argv[2];if(!path)throw Error('Pass a report path');
 const stages=(process.argv[3]||'200,500').split(',').map(Number),days=Number(process.argv[4]||22);
-assert(stages.length<=5&&stages.every(n=>Number.isInteger(n)&&n>=2&&n<=500&&n%2===0));assert(Number.isInteger(days)&&days>=1&&days<=22);
+assert(stages.length<=5&&stages.every(n=>Number.isInteger(n)&&n>=2&&n<=1000&&n%2===0));assert(Number.isInteger(days)&&days>=1&&days<=22);
 const db=await currentDatabase(),reports=[];try{
  const source=await readFile(new URL('../tests/qa-volume.sql',import.meta.url),'utf8');
  for(const count of stages){

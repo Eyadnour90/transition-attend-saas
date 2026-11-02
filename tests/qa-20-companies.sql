@@ -15,7 +15,7 @@ declare
  denied boolean;expected numeric;before_balance numeric;expires timestamptz;started timestamptz:=clock_timestamp();
  timings double precision[]:='{}';tick timestamptz;
 begin
- if total<2 or total>500 or total%2<>0 then raise exception 'QA_COMPANY_COUNT_MUST_BE_EVEN_2_TO_500';end if;standard_count:=total/2;
+ if total<2 or total>1000 or total%2<>0 then raise exception 'QA_COMPANY_COUNT_MUST_BE_EVEN_2_TO_1000';end if;standard_count:=total/2;
  if isolation_mode not in('full','neighbors')then raise exception 'QA_INVALID_ISOLATION_MODE';end if;
  insert into auth.users(id,email,email_confirmed_at)values
  (platform,platform||'@example.invalid',now()),(supporter,supporter||'@example.invalid',now()),(outsider,outsider||'@example.invalid',now());

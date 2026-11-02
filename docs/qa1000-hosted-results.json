@@ -1,0 +1,97 @@
+{
+  "scope": "Hosted bulk SQL data volume and SQL role simulation; no real authenticated HTTP concurrency or real signup",
+  "stages": [
+    {
+      "name": "750 companies / one historical day per month",
+      "roundTripMs": 20809,
+      "result": [
+        {
+          "report": {
+            "scope": "Bulk seeded data-volume benchmark with SQL role simulation, not real signup, authenticated HTTP concurrency, photos or payment",
+            "checks": 4500,
+            "premium": 375,
+            "standard": 375,
+            "companies": 750,
+            "elapsedMs": 16259.647,
+            "employees": 48750,
+            "historyRows": 11816,
+            "historyMonths": 12,
+            "businessWrites": 750,
+            "ownerReadP95Ms": 2.66,
+            "syntheticUsers": 1500,
+            "historyCoverage": "1 days/month for one employee per company; 22 current-month days for the other employees in two rosters only",
+            "historyDaysPerMonth": 1,
+            "bonusWithReplayP95Ms": 3.20655,
+            "largestWorkspaceBytes": 1799695,
+            "databaseBytesDuringTest": 160618163
+          }
+        }
+      ]
+    },
+    {
+      "name": "1000 companies / one historical day per month",
+      "roundTripMs": 21948,
+      "result": [
+        {
+          "report": {
+            "scope": "Bulk seeded data-volume benchmark with SQL role simulation, not real signup, authenticated HTTP concurrency, photos or payment",
+            "checks": 6000,
+            "premium": 500,
+            "standard": 500,
+            "companies": 1000,
+            "elapsedMs": 16434.344,
+            "employees": 65000,
+            "historyRows": 14816,
+            "historyMonths": 12,
+            "businessWrites": 1000,
+            "ownerReadP95Ms": 2.33305,
+            "syntheticUsers": 2000,
+            "historyCoverage": "1 days/month for one employee per company; 22 current-month days for the other employees in two rosters only",
+            "historyDaysPerMonth": 1,
+            "bonusWithReplayP95Ms": 3.16695,
+            "largestWorkspaceBytes": 1799797,
+            "databaseBytesDuringTest": 180745907
+          }
+        }
+      ]
+    }
+  ],
+  "inputGuards": [
+    {
+      "report": {
+        "privateHelperDenied": true,
+        "invalidCommandsRejected": 12
+      }
+    }
+  ],
+  "cleanup": [
+    {
+      "companies": 0,
+      "employees": 0,
+      "memberships": 0,
+      "records": 0,
+      "auth_users": 2,
+      "platform_owners": 1,
+      "database_bytes": 133772979,
+      "workers": [
+        {
+          "job": "push",
+          "runs": 120,
+          "failures": 0
+        },
+        {
+          "job": "maintenance",
+          "runs": 24,
+          "failures": 0
+        }
+      ]
+    }
+  ],
+  "authCheck": [
+    {
+      "qa_identities": 0,
+      "non_qa_identities": 2,
+      "original_owner_preserved": true
+    }
+  ]
+}

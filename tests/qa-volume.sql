@@ -12,7 +12,7 @@ declare
  started timestamptz:=clock_timestamp();tick timestamptz;read_times float8[]:='{}';write_times float8[]:='{}';
  sizes int[]:='{}';checks int:=0;writes int:=0;denied boolean;loaded bigint;peak bigint;
 begin
- if total<2 or total>500 or total%2<>0 then raise exception 'QA_VOLUME_COUNT_INVALID';end if;
+ if total<2 or total>1000 or total%2<>0 then raise exception 'QA_VOLUME_COUNT_INVALID';end if;
  if history_days<1 or history_days>22 then raise exception 'QA_HISTORY_DAYS_INVALID';end if;
  if pg_database_size(current_database())>250000000 then raise exception 'QA_DATABASE_HEADROOM_TOO_LOW';end if;
  select array_agg(gen_random_uuid()),array_agg(gen_random_uuid()),array_agg(gen_random_uuid()),array_agg(gen_random_uuid()),array_agg(gen_random_uuid()),array_agg(gen_random_uuid())

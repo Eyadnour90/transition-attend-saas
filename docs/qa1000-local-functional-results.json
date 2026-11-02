@@ -1,0 +1,19 @@
+{
+  "scope": "Local functional scale only; no real Auth, HTTP, storage or multiple DB connections",
+  "stages": [
+    {
+      "checks": 42000,
+      "premium": 500,
+      "standard": 500,
+      "companies": 1000,
+      "elapsedMs": 138282,
+      "transport": "SQL role simulation; not HTTP/Auth/email/device/load capacity",
+      "writeP95Ms": 1,
+      "timedWrites": 3000,
+      "employeeRows": 65000,
+      "isolationMode": "neighbors",
+      "syntheticUsers": 4003,
+      "successfulBusinessWrites": 90000
+    }
+  ]
+}

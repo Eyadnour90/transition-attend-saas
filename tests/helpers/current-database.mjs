@@ -17,7 +17,7 @@ export async function currentDatabase({skip=[]}={}){
  create function realtime.send(jsonb,text,text,boolean)returns void language plpgsql as $$begin return;end$$;
  create schema vault;create table vault.decrypted_secrets(name text,decrypted_secret text);
  create schema extensions;`);
- for(const file of['schema.sql','storage.sql','hodoory.sql','media-variable-fix.sql','company-portal.sql','quality-fixes.sql','input-integrity.sql','performance.sql','queue-performance.sql']){
+ for(const file of['schema.sql','storage.sql','hodoory.sql','media-variable-fix.sql','company-portal.sql','quality-fixes.sql','input-integrity.sql','policy-integer-guards.sql','performance.sql','queue-performance.sql']){
    if(skip.includes(file))continue;
    try{await db.exec(await readFile(new URL('../../supabase/'+file,import.meta.url),'utf8'))}catch(error){throw Error('SCHEMA_BOOTSTRAP '+file+': '+error.message)}
  }

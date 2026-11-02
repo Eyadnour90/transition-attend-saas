@@ -18,7 +18,12 @@ for item in select * from jsonb_array_elements(jsonb_build_array(
  jsonb_build_object('code','INVALID_COMPANY','body',jsonb_build_object('type','company.save','name',null,'theme','gold','logo','')),
  jsonb_build_object('code','INVALID_PUSH','body',jsonb_build_object('type','push.subscribe','endpoint','https://fcm.googleapis.com/fcm/send/qa','keys',jsonb_build_object('auth','valid-qa-auth-key','p256dh',null))),
  jsonb_build_object('code','INVALID_REQUEST','body',jsonb_build_object('type','request.decide','id',gen_random_uuid(),'approve',null,'reason','QA')),
- jsonb_build_object('code','INVALID_POLICY','body',jsonb_build_object('type','policy.save','policy',p||'{"lateMode":null}'))
+ jsonb_build_object('code','INVALID_POLICY','body',jsonb_build_object('type','policy.save','policy',p||'{"lateMode":null}')),
+ jsonb_build_object('code','INVALID_POLICY','body',jsonb_build_object('type','policy.save','policy',p||'{"grace":2.5}')),
+ jsonb_build_object('code','INVALID_POLICY','body',jsonb_build_object('type','policy.save','policy',p||'{"overtimeAfter":2.5}')),
+ jsonb_build_object('code','INVALID_POLICY','body',jsonb_build_object('type','policy.save','policy',p||'{"tiers":[{"after":2.5,"units":0.25}]}')),
+ jsonb_build_object('code','INVALID_POLICY','body',jsonb_build_object('type','policy.save','policy',p||'{"overtimeAfter":2147483648}')),
+ jsonb_build_object('code','INVALID_POLICY','body',jsonb_build_object('type','policy.save','policy',p||'{"tiers":[{"after":2147483648,"units":0.25}]}'))
 ))loop
  denied:=false;begin perform public.attend_command(t,gen_random_uuid(),item->'body');exception when others then if sqlerrm=item->>'code'then denied:=true;else raise;end if;end;
  if not denied then raise exception 'QA_INVALID_INPUT_ACCEPTED %',item->>'code';end if;n:=n+1;
