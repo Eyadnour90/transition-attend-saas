@@ -2,6 +2,8 @@
 
 Functional scale has now reached 100 companies / 6,500 staff locally and in a hosted rollback transaction. Public anonymous pressure reached concurrency 20. Neither is a real authenticated concurrency benchmark; see `QA-100-COMPANIES-2026-11-02.md` for executed evidence, timings, the 55s batch timeout and scope limits.
 
+Next expanded round: complete local journeys reached 500 companies / 32,500 staff / 45,000 writes. Hosted bulk-volume stages passed 200 companies with 55,616 history rows and 500 with a sparser 14,816-row sample; both 500-company dense-history attempts exceeded their deadline. A pending-push partial index was measured and applied. See `QA-500-COMPANIES-2026-11-02.md`; do not relabel these SQL stages as authenticated concurrency certification.
+
 Local PGlite tests verify rules/isolation, not hosted capacity. Use the NEW dedicated staging project with fictional tenants and separate employee tokens, never an existing operational system.
 
 Stages: 100/300/500/1000 total staff across companies within 30/100 caps, plus 10/25/50/100 real check-in writes in one minute. Separate signup/email rate tests from existing sessions. Mix Standard manual writes, Premium photo + GPS commits, requests, payroll and support.

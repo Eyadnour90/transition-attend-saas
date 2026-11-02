@@ -1,0 +1,33 @@
+{
+  "scope": "Local functional scale only; no real Auth, HTTP, storage or multiple DB connections",
+  "stages": [
+    {
+      "checks": 8400,
+      "premium": 100,
+      "standard": 100,
+      "companies": 200,
+      "elapsedMs": 28735,
+      "transport": "SQL role simulation; not HTTP/Auth/email/device/load capacity",
+      "writeP95Ms": 2,
+      "timedWrites": 600,
+      "employeeRows": 13000,
+      "isolationMode": "neighbors",
+      "syntheticUsers": 803,
+      "successfulBusinessWrites": 18000
+    },
+    {
+      "checks": 21000,
+      "premium": 250,
+      "standard": 250,
+      "companies": 500,
+      "elapsedMs": 69804,
+      "transport": "SQL role simulation; not HTTP/Auth/email/device/load capacity",
+      "writeP95Ms": 2,
+      "timedWrites": 1500,
+      "employeeRows": 32500,
+      "isolationMode": "neighbors",
+      "syntheticUsers": 2003,
+      "successfulBusinessWrites": 45000
+    }
+  ]
+}

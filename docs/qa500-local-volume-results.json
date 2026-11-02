@@ -1,0 +1,43 @@
+{
+  "scope": "Local bulk-volume SQL with role simulation only; no HTTP/Auth/devices",
+  "stages": [
+    {
+      "scope": "Bulk seeded data-volume benchmark with SQL role simulation, not real signup, authenticated HTTP concurrency, photos or payment",
+      "checks": 1200,
+      "premium": 100,
+      "standard": 100,
+      "companies": 200,
+      "elapsedMs": 7746,
+      "employees": 13000,
+      "historyRows": 55616,
+      "historyMonths": 12,
+      "businessWrites": 200,
+      "ownerReadP95Ms": 6,
+      "syntheticUsers": 400,
+      "historyCoverage": "22 days/month for one employee per company; 22 current-month days for the other employees in two rosters only",
+      "historyDaysPerMonth": 22,
+      "bonusWithReplayP95Ms": 3,
+      "largestWorkspaceBytes": 1816720,
+      "databaseBytesDuringTest": 97173627
+    },
+    {
+      "scope": "Bulk seeded data-volume benchmark with SQL role simulation, not real signup, authenticated HTTP concurrency, photos or payment",
+      "checks": 3000,
+      "premium": 250,
+      "standard": 250,
+      "companies": 500,
+      "elapsedMs": 13855,
+      "employees": 32500,
+      "historyRows": 134816,
+      "historyMonths": 12,
+      "businessWrites": 500,
+      "ownerReadP95Ms": 3,
+      "syntheticUsers": 1000,
+      "historyCoverage": "22 days/month for one employee per company; 22 current-month days for the other employees in two rosters only",
+      "historyDaysPerMonth": 22,
+      "bonusWithReplayP95Ms": 1,
+      "largestWorkspaceBytes": 1816720,
+      "databaseBytesDuringTest": 310395003
+    }
+  ]
+}
