@@ -8,7 +8,7 @@ const[directory,reportPath]=process.argv.slice(2);if(!directory||!reportPath)thr
 if(process.getuid?.()===0)throw Error('NON_ROOT_RUNTIME_REQUIRED: run this isolated benchmark on the GitHub runner');
 if(await access(directory).then(()=>true,()=>false))throw Error('FRESH_DISPOSABLE_DIRECTORY_REQUIRED');
 const port=17429,password=crypto.randomUUID();
-const server=new EmbeddedPostgres({databaseDir:resolve(directory),user:'postgres',password,port,persistent:false,authMethod:'scram-sha-256',postgresFlags:['-c','listen_addresses=127.0.0.1','-c','max_connections=130'],onLog:()=>{},onError:()=>{}});
+const server=new EmbeddedPostgres({databaseDir:resolve(directory),user:'postgres',password,port,persistent:false,authMethod:'scram-sha-256',postgresFlags:['-c','listen_addresses=127.0.0.1','-c','max_connections=230'],onLog:()=>{},onError:()=>{}});
 const report={scope:'Real multi-connection PostgreSQL on an isolated GitHub runner. Synthetic SQL role claims; NOT Supabase Free capacity, real Auth HTTP, Realtime, devices, photos or payments.',stages:[],races:[]};
 let control,pool,started=false;
 const save=()=>writeFile(reportPath,JSON.stringify(report,null,2)+'\n');
@@ -20,10 +20,10 @@ try{
  for(const file of SCHEMA_FILES)await control.query(await readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));
  const source=await readFile(new URL('../tests/qa-volume.sql',import.meta.url),'utf8');
  // The only committed test fixtures are in this throwaway LOCAL cluster, removed at shutdown.
- await control.query(source.replace('begin;',"begin;select set_config('hodoory.qa_volume_count','40',true);").replace('rollback;','commit;'));
+ await control.query(source.replace('begin;',"begin;select set_config('hodoory.qa_volume_count','2000',true);select set_config('hodoory.qa_history_days','1',true);").replace("statement_timeout='55s'","statement_timeout='180s'").replace('rollback;','commit;'));
  const fixtures=(await control.query("select m.tenant_id tenant,m.user_id owner,e.id employee,(e.payload->>'branchId')::uuid branch from attend_private.members m join attend_private.employees e on e.tenant_id=m.tenant_id and e.id=m.employee_id where m.role='owner' order by e.payload->>'name'")).rows;
- assert.equal(fixtures.length,40);report.companies=40;report.employees=2600;
- pool=new pg.Pool({host:'127.0.0.1',port,user:'postgres',password,database:'postgres',max:100,connectionTimeoutMillis:10000});
+ assert.equal(fixtures.length,2000);report.companies=2000;report.employees=130000;
+ pool=new pg.Pool({host:'127.0.0.1',port,user:'postgres',password,database:'postgres',max:200,connectionTimeoutMillis:10000});
  const execute=async(f,body,key=crypto.randomUUID())=>{const client=await pool.connect();try{
   await client.query('begin');await client.query("set local statement_timeout='8s'");
   await client.query("select set_config('request.jwt.claim.sub',$1,true)",[f.owner]);await client.query('set local role authenticated');
@@ -34,19 +34,19 @@ try{
  const month=(await control.query("select to_char(now()at time zone 'Africa/Cairo','YYYY-MM')m")).rows[0].m;
  const adjustment=(f,value,reason)=>({type:'adjustment.add',employeeId:f.employee,month,kind:'bonus',mode:'cash',value,reason});
  async function batch(count,jobs,fn){let next=0;const result=[];await Promise.all(Array.from({length:count},async()=>{while(next<jobs){const index=next++,tick=performance.now();try{const r=await fn(index);result.push({ok:true,ms:performance.now()-tick,...r})}catch(e){result.push({ok:false,ms:performance.now()-tick,error:e.message})}}}));return result}
- // Progressive independent writes across forty companies, including both seat-cap-sized plans.
- for(const concurrency of[5,10,25,50,100]){
+ // Progressive independent writes across two thousand companies, including both seat-cap-sized plans.
+ for(const concurrency of[5,10,25,50,100,200]){
   const reason='QA parallel '+concurrency,before=Number((await control.query('select count(*)n from attend_private.adjustments')).rows[0].n);
-  const tick=performance.now(),rows=await batch(concurrency,400,i=>{const f=fixtures[i%fixtures.length];return execute(f,adjustment(f,1,reason))});
+  const tick=performance.now(),rows=await batch(concurrency,2000,i=>{const f=fixtures[i%fixtures.length];return execute(f,adjustment(f,1,reason))});
   const times=rows.map(r=>r.ms).sort((a,b)=>a-b),pids=new Set(rows.filter(r=>r.ok).map(r=>r.pid));
   const stage={concurrency,operations:rows.length,passed:rows.filter(r=>r.ok).length,failed:rows.filter(r=>!r.ok),distinctBackends:pids.size,p50Ms:times[Math.ceil(times.length*.5)-1],p95Ms:times[Math.ceil(times.length*.95)-1],elapsedMs:performance.now()-tick};
   report.stages.push(stage);await save();assert.equal(stage.failed.length,0);assert.equal(pids.size,concurrency);
-  assert.equal(Number((await control.query('select count(*)n from attend_private.adjustments')).rows[0].n)-before,400);
+  assert.equal(Number((await control.query('select count(*)n from attend_private.adjustments')).rows[0].n)-before,2000);
  }
  const f=fixtures[0],nonce=crypto.randomUUID();
- const replay=await batch(100,100,()=>execute(f,adjustment(f,37,'QA shared nonce'),nonce));assert(replay.every(r=>r.ok));
+ const replay=await batch(200,200,()=>execute(f,adjustment(f,37,'QA shared nonce'),nonce));assert(replay.every(r=>r.ok));
  assert.equal(Number((await control.query("select count(*)n from attend_private.adjustments where payload->>'reason'='QA shared nonce'")).rows[0].n),1);
- report.races.push({name:'100 identical simultaneous submissions',accepted:100,monetaryEffects:1});await save();
+ report.races.push({name:'200 identical simultaneous submissions',accepted:200,monetaryEffects:1});await save();
  const collision=crypto.randomUUID(),collisions=await batch(2,2,i=>execute(f,adjustment(f,i?222:111,'QA nonce collision'),collision));
  assert.equal(collisions.filter(r=>r.ok).length,1);assert.equal(collisions.filter(r=>!r.ok&&r.error==='IDEMPOTENCY_MISMATCH').length,1);
  report.races.push({name:'same nonce with different payload',accepted:1,rejected:1});await save();
@@ -67,9 +67,9 @@ try{
  const photo=(await control.query("select m.tenant_id tenant,m.user_id owner,m.employee_id employee,(e.payload->>'branchId')::uuid branch from attend_private.members m join attend_private.employees e on e.id=m.employee_id join attend_private.tenants t on t.id=m.tenant_id where m.role='employee'and t.payload->>'plan'='premium'and(e.payload->>'active')::boolean and not exists(select from attend_private.month_locks ml where ml.tenant_id=m.tenant_id and ml.month=to_char(now()at time zone 'Africa/Cairo','YYYY-MM'))and not exists(select from attend_private.records r where r.tenant_id=m.tenant_id and r.employee_id=m.employee_id)limit 1")).rows[0];assert(photo);
  const media=(await control.query("insert into attend_private.media(tenant_id,user_id,employee_id,object_path,kind,expires_at)values($1,$2,$3,$4,'in',now()+interval '72 hours')returning id",[photo.tenant,photo.owner,photo.employee,'qa-concurrent/'+crypto.randomUUID()+'.jpg'])).rows[0].id;
  const photoBody={type:'attendance.clock',employeeId:photo.employee,action:'in',mediaId:media,position:{latitude:30,longitude:31,accuracy:5,timestamp:Date.now()}};
- const photoRows=await batch(50,50,()=>execute(photo,photoBody));assert.equal(photoRows.filter(r=>r.ok).length,1);assert(photoRows.filter(r=>!r.ok).every(r=>r.error==='LIVE_PHOTO_REQUIRED'||r.error==='ALREADY_CHECKED_IN'));
+ const photoRows=await batch(100,100,()=>execute(photo,photoBody));assert.equal(photoRows.filter(r=>r.ok).length,1);assert(photoRows.filter(r=>!r.ok).every(r=>r.error==='LIVE_PHOTO_REQUIRED'||r.error==='ALREADY_CHECKED_IN'));
  assert.equal(Number((await control.query('select count(*)n from attend_private.records where tenant_id=$1 and employee_id=$2',[photo.tenant,photo.employee])).rows[0].n),1);
- report.races.push({name:'50 repeated attendance captures with one photo metadata id',accepted:1,expectedRejections:49,storedRecords:1,realPhotoUpload:false});
+ report.races.push({name:'100 repeated attendance captures with one photo metadata id',accepted:1,expectedRejections:99,storedRecords:1,realPhotoUpload:false});
  report.passed=true;await save();
 }catch(e){report.passed=false;report.error=e.message;process.exitCode=1;await save().catch(()=>{})}
 finally{await pool?.end().catch(()=>{});await control?.end().catch(()=>{});if(started){await server.stop();report.localClusterRemoved=true;await save()}}

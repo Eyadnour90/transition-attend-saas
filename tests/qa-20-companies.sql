@@ -15,7 +15,7 @@ declare
  denied boolean;expected numeric;before_balance numeric;expires timestamptz;started timestamptz:=clock_timestamp();
  timings double precision[]:='{}';tick timestamptz;
 begin
- if total<2 or total>1000 or total%2<>0 then raise exception 'QA_COMPANY_COUNT_MUST_BE_EVEN_2_TO_1000';end if;standard_count:=total/2;
+ if total<2 or total>2000 or total%2<>0 then raise exception 'QA_COMPANY_COUNT_MUST_BE_EVEN_2_TO_2000';end if;standard_count:=total/2;
  if isolation_mode not in('full','neighbors')then raise exception 'QA_INVALID_ISOLATION_MODE';end if;
  insert into auth.users(id,email,email_confirmed_at)values
  (platform,platform||'@example.invalid',now()),(supporter,supporter||'@example.invalid',now()),(outsider,outsider||'@example.invalid',now());
@@ -112,7 +112,7 @@ begin
   reset role;
  end loop;
  -- Full cross-tenant matrix: each owner and selected employee attempts every other company.
- for i in 1..total loop for j in 1..total loop if i<>j and(isolation_mode='full'or j=1+i%total or j=1+(i+standard_count-1)%total)then
+ for i in 1..total loop for j in select target from unnest(case when isolation_mode='full'then array(select generate_series(1,total))else array[1+i%total,1+(i+standard_count-1)%total]end)target loop if i<>j then
   for k in 1..2 loop
    perform set_config('request.jwt.claim.sub',case when k=1 then owners[i]else workers[i]end::text,true);set local role authenticated;
    denied:=false;begin perform public.attend_workspace(tenants[j],mon);exception when others then if sqlerrm like '%FORBIDDEN%'then denied:=true;else raise;end if;end;if not denied then raise exception 'QA20_CROSS_TENANT_READ';end if;checks:=checks+1;
