@@ -9,3 +9,5 @@ test('branding is administrator-only in review and standards restrict colors',()
 test('approved request is not deducted from a balance twice',()=>{const s=reviewSeed();const q=s.requests[1];let next=reviewCommand(s,{type:'request.decide',id:q.id,approve:true,reason:'Approved'});assert.equal(next.employees.find(e=>e.id==='e4').leaveBalance,16);assert.throws(()=>reviewCommand(next,{type:'request.decide',id:q.id,approve:true,reason:'Again'}),/REQUEST_ALREADY_DECIDED/)});
 
 test('free trial ends at fifteen days without a paid renewal grace period',()=>{const end=Date.parse('2026-11-16T00:00:00Z');assert.equal(billingState({expiresAt:new Date(end).toISOString(),billingStatus:'trial'},end-1),'active');assert.equal(billingState({expiresAt:new Date(end).toISOString(),billingStatus:'trial'},end),'blocked')});
+
+test('money rounding follows PostgreSQL at negative half cents too',async()=>{const{round}=await import('../lib/domain.ts');assert.equal(round(-1.005),-1.01);assert.equal(round(1.005),1.01)});

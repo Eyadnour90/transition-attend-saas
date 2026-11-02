@@ -1,0 +1,38 @@
+name: Hodoory sequential seven-round isolated audit
+on:
+  push:
+    branches: [qa/seven-round-audit]
+permissions:
+  contents: read
+concurrency:
+  group: hodoory-seven-round-isolated-audit
+  cancel-in-progress: false
+jobs:
+  seven-rounds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - name: Install locked test runtimes
+        run: |
+          npm ci
+          npm ci --prefix scripts/qa-runtime
+      - name: Round 1 - direct authorization and tenant isolation attacks
+        run: node --experimental-strip-types --test tests/security-matrix.test.mjs tests/adversarial-access.test.mjs tests/media-privacy.test.mjs
+      - name: Round 2 - malformed payloads and image structure attacks
+        run: node --experimental-strip-types --test tests/adversarial-inputs.test.mjs tests/image-input.test.mjs tests/input-integrity.test.mjs
+      - name: Round 3 - lost responses, offline retries and refresh failure
+        run: node --experimental-strip-types --test tests/command-delivery.test.mjs tests/read-request.test.mjs tests/background-refresh.test.mjs
+      - name: Round 4 - real concurrent writes and conflicting decisions
+        run: node scripts/qa-real-concurrency.mjs "$RUNNER_TEMP/qa-conflicts-db" "$RUNNER_TEMP/qa-conflicts.json"
+      - name: Round 5 - account identity and permission revocation
+        run: node --experimental-strip-types --test tests/session-revocation.test.mjs tests/company-portal.test.mjs tests/platform.test.mjs tests/auth-errors.test.mjs
+      - name: Round 6 - independent randomized payroll oracle
+        run: node --experimental-strip-types --test tests/randomized-accounting.test.mjs tests/domain.test.mjs
+      - name: Round 7 - two hour sustained mixed workload
+        run: node scripts/qa-real-concurrency.mjs "$RUNNER_TEMP/qa-soak-db" "$RUNNER_TEMP/qa-soak.json" 7200

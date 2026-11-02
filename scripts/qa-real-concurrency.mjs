@@ -4,7 +4,7 @@ import EmbeddedPostgres from './qa-runtime/node_modules/embedded-postgres/dist/i
 import pg from './qa-runtime/node_modules/pg/lib/index.js';
 import{readFile,writeFile,access}from'node:fs/promises';import{resolve}from'node:path';import assert from'node:assert/strict';
 import{BOOTSTRAP_SQL,SCHEMA_FILES}from'../tests/helpers/schema-bootstrap.mjs';
-const[directory,reportPath]=process.argv.slice(2);if(!directory||!reportPath)throw Error('Pass a disposable directory and report path');
+const[directory,reportPath,soakArgument='0']=process.argv.slice(2);const soakSeconds=Number(soakArgument);assert(Number.isInteger(soakSeconds)&&soakSeconds>=0&&soakSeconds<=7200,'SOAK_DURATION_INVALID');if(!directory||!reportPath)throw Error('Pass a disposable directory and report path');
 if(process.getuid?.()===0)throw Error('NON_ROOT_RUNTIME_REQUIRED: run this isolated benchmark on the GitHub runner');
 if(await access(directory).then(()=>true,()=>false))throw Error('FRESH_DISPOSABLE_DIRECTORY_REQUIRED');
 const port=17429,password=crypto.randomUUID();
@@ -70,6 +70,31 @@ try{
  const photoRows=await batch(100,100,()=>execute(photo,photoBody));assert.equal(photoRows.filter(r=>r.ok).length,1);assert(photoRows.filter(r=>!r.ok).every(r=>r.error==='LIVE_PHOTO_REQUIRED'||r.error==='ALREADY_CHECKED_IN'));
  assert.equal(Number((await control.query('select count(*)n from attend_private.records where tenant_id=$1 and employee_id=$2',[photo.tenant,photo.employee])).rows[0].n),1);
  report.races.push({name:'100 repeated attendance captures with one photo metadata id',accepted:1,expectedRejections:99,storedRecords:1,realPhotoUpload:false});
+ // Independent nonces still serialize business decisions and stale employee forms.
+ const editFixture=fixtures[4],editOld=(await control.query('select payload from attend_private.employees where id=$1',[editFixture.employee])).rows[0].payload;
+ const edits=await batch(2,2,i=>execute(editFixture,{type:'employee.save',...editOld,id:editFixture.employee,salary:i?14000:13000,expectedEmployee:{...editOld,id:editFixture.employee}}));
+ assert.equal(edits.filter(r=>r.ok).length,1);assert.equal(edits.filter(r=>!r.ok&&r.error==='STALE_EMPLOYEE').length,1);report.races.push({name:'two stale employee forms',accepted:1,staleRejected:1});
+ const future=(await control.query("select(current_date+45)::text d")).rows[0].d;
+ async function leave(f,reason){await execute(f,{type:'request.add',employeeId:f.employee,kind:'leave',start:future,end:future,minutes:0,days:1,weekdays:[],reason});return(await control.query("select id from attend_private.requests where tenant_id=$1 and payload->>'reason'=$2",[f.tenant,reason])).rows[0].id}
+ const leaveFixture=fixtures[5],leaveId=await leave(leaveFixture,'QA approval storm');
+ const approvals=await batch(50,50,()=>execute(leaveFixture,{type:'request.decide',id:leaveId,approve:true,reason:'QA approve'}));assert.equal(approvals.filter(r=>r.ok).length,1);assert(approvals.filter(r=>!r.ok).every(r=>r.error==='REQUEST_ALREADY_DECIDED'));
+ assert.equal(Number((await control.query("select(payload->>'leaveBalance')::numeric balance from attend_private.employees where id=$1",[leaveFixture.employee])).rows[0].balance),20);report.races.push({name:'50 approvals for one leave request',accepted:1,expectedRejections:49,balanceDebits:1});
+ const overlapFixture=fixtures[6],overlapIds=[await leave(overlapFixture,'QA overlap A'),await leave(overlapFixture,'QA overlap B')];
+ const overlap=await batch(2,2,i=>execute(overlapFixture,{type:'request.decide',id:overlapIds[i],approve:true,reason:'QA overlap decision'}));assert.equal(overlap.filter(r=>r.ok).length,1);assert.equal(overlap.filter(r=>!r.ok&&r.error==='OVERLAPPING_LEAVE').length,1);report.races.push({name:'two overlapping leave approvals',accepted:1,overlapRejected:1});await save();
+ if(soakSeconds){
+  const started=performance.now(),deadline=started+soakSeconds*1000,eligible=fixtures.filter(x=>x.tenant!==closeFixture.tenant),initialReceipts=Number((await control.query('select count(*)n from attend_private.receipts')).rows[0].n);
+  const today=(await control.query("select(now()at time zone 'Africa/Cairo')::date::text d")).rows[0].d;
+  report.soak={requestedSeconds:soakSeconds,startedAt:new Date().toISOString(),scope:'Loopback PostgreSQL and synthetic SQL identities only',operations:0,writes:0,reads:0,unexpectedFailures:0,samples:[]};let cycle=0;
+  async function readWorkspace(f){const client=await pool.connect();try{await client.query('begin');await client.query("set local statement_timeout='8s'");await client.query("select set_config('request.jwt.claim.sub',$1,true)",[f.owner]);await client.query('set local role authenticated');const snap=(await client.query('select public.attend_workspace($1,$2)s',[f.tenant,month])).rows[0].s;assert.equal(snap.company.id,f.tenant);assert.equal(snap.me.role,'owner');assert.equal(snap.employees.length,f.employeeCount);await client.query('commit');return{read:true}}catch(e){await client.query('rollback').catch(()=>{});throw e}finally{client.release()}}
+  const counts=await control.query('select tenant_id,count(*)::int n from attend_private.employees group by tenant_id');for(const f of eligible)f.employeeCount=counts.rows.find(x=>x.tenant_id===f.tenant).n;
+  while(performance.now()<deadline){const tick=performance.now();const rows=await batch(20,100,i=>{const f=eligible[(cycle*100+i)%eligible.length];if(i%2===0)return readWorkspace(f);const body=i%8===1?adjustment(f,1,'QA sustained bonus'):i%8===3?{type:'request.add',employeeId:f.employee,kind:'arrival',start:future,end:future,minutes:600,days:0,weekdays:[],reason:'QA sustained permission'}:i%8===5?{type:'support.send',subject:'QA sustained support',body:'Fictional local message'}:{type:'attendance.manual',employeeId:f.employee,day:today,inTime:'09:00',outTime:'17:00',reason:'QA sustained attendance'};return execute(f,body)});
+   report.soak.operations+=rows.length;report.soak.reads+=rows.filter(r=>r.ok&&r.read).length;report.soak.writes+=rows.filter(r=>r.ok&&!r.read).length;report.soak.unexpectedFailures+=rows.filter(r=>!r.ok).length;
+   if(rows.some(r=>!r.ok))throw Error('SOAK_OPERATION_FAILED: '+rows.filter(r=>!r.ok).map(r=>r.error).join(','));
+   if(cycle%6===0){const times=rows.map(r=>r.ms).sort((a,b)=>a-b),stats=(await control.query("select pg_database_size(current_database())::bigint bytes,(select count(*)from pg_stat_activity where datname=current_database())::int backends,(select deadlocks from pg_stat_database where datname=current_database())deadlocks")).rows[0];assert(Number(stats.bytes)<500000000,'SOAK_DATABASE_BUDGET_EXCEEDED');assert.equal(Number(stats.deadlocks),0);const sample={elapsedSeconds:(performance.now()-started)/1000,operations:report.soak.operations,p95Ms:times[Math.ceil(times.length*.95)-1],databaseBytes:Number(stats.bytes),backends:stats.backends,nodeRssBytes:process.memoryUsage().rss};report.soak.samples.push(sample);await save();console.log('QA_SOAK_HEARTBEAT '+JSON.stringify(sample))}
+   cycle++;const pause=Math.min(deadline-performance.now(),10000-(performance.now()-tick));if(pause>0)await new Promise(resolve=>setTimeout(resolve,pause));
+  }
+  report.soak.elapsedSeconds=(performance.now()-started)/1000;assert(report.soak.elapsedSeconds>=soakSeconds);assert.equal(Number((await control.query('select count(*)n from attend_private.receipts')).rows[0].n)-initialReceipts,report.soak.writes);assert.equal(Number((await control.query('select count(*)n from(select tenant_id,employee_id,day,count(*)from attend_private.records group by 1,2,3 having count(*)>1)x')).rows[0].n),0);report.soak.completed=true;await save();
+ }
  report.passed=true;await save();
 }catch(e){report.passed=false;report.error=e.message;process.exitCode=1;await save().catch(()=>{})}
 finally{await pool?.end().catch(()=>{});await control?.end().catch(()=>{});if(started){await server.stop();report.localClusterRemoved=true;await save()}}
