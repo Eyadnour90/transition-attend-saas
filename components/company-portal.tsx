@@ -2,6 +2,8 @@
 import{useEffect,useState}from'react';
 import{Globe,LoaderCircle,Building2}from'lucide-react';
 import Workspace from'./workspace';
+import AppActions from'./app-actions';
+import{readRequest}from'../lib/read-request';
 import{getClient}from'../lib/client';
 import{companyPath,saveCompanyReturn,validCompanyId,type CompanyBrand}from'../lib/company-portal';
 import type{Lang}from'../lib/types';
@@ -9,6 +11,7 @@ import type{Lang}from'../lib/types';
 export default function CompanyPortal(){
   const[lang,setLang]=useState<Lang>('ar'),[id,setId]=useState(''),[brand,setBrand]=useState<CompanyBrand|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[open,setOpen]=useState(false),[mode,setMode]=useState<'login'|'activate'|'reset'|'recovery'>('login'),[error,setError]=useState(''),[message,setMessage]=useState(''),[choices,setChoices]=useState<{id:string;name:string}[]>([]);
   const say=(ar:string,en:string)=>lang==='ar'?ar:en;
+  async function refreshPortal(){const client=getClient();if(!client)throw Error('NOT_CONNECTED');if(id){const result=await readRequest(signal=>client.functions.invoke('company-portal',{body:{action:'branding',tenantId:id},signal}));if(result.error||!result.data?.id)throw Error('COMPANY_NOT_FOUND');setBrand(result.data);setError('')}else{const result=await readRequest(signal=>client.rpc('hodoory_employee_routes').abortSignal(signal));if(result.error)throw result.error;setChoices(result.data||[])}}
   async function claim(tenantId:string,name?:string){const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{data,error}=await c.auth.getUser();if(error||!data.user?.email_confirmed_at)throw Error('VERIFY_EMAIL_FIRST');const result=await c.rpc('hodoory_employee_claim',{p_tenant:tenantId,p_name:name||null});if(result.error)throw result.error;localStorage.setItem('hodoory-company-last',tenantId);setOpen(true);setError('');}
   useEffect(()=>{
     let active=true;const client=getClient(),params=new URLSearchParams(location.search),tenant=params.get('id')||'',recover=params.get('mode')==='recovery';
@@ -17,7 +20,7 @@ export default function CompanyPortal(){
       if(!client)throw Error('NOT_CONNECTED');
       if(!tenant){const routes=await client.rpc('hodoory_employee_routes');if(routes.error)throw routes.error;if(active)setChoices(routes.data||[]);return}
       if(!validCompanyId(tenant))throw Error('COMPANY_NOT_FOUND');
-      const result=await client.functions.invoke('company-portal',{body:{action:'branding',tenantId:tenant}});if(result.error||!result.data?.id)throw Error('COMPANY_NOT_FOUND');if(!active)return;setBrand(result.data);
+      const result=await readRequest(signal=>client.functions.invoke('company-portal',{body:{action:'branding',tenantId:tenant},signal}));if(result.error||!result.data?.id)throw Error('COMPANY_NOT_FOUND');if(!active)return;setBrand(result.data);
       const{data}=await client.auth.getSession();if(!active)return;
       if(data.session&&!recover){try{await claim(tenant)}catch{if(active)setError(say('حسابك غير مضاف أو غير مفعّل في الشركة دي. تواصل مع مسؤول الشركة.','Your account is not active in this company. Contact its administrator.'))}}
     }catch{if(active)setError(say('تعذر فتح رابط الشركة. راجع الرابط أو حاول مرة أخرى.','Unable to open this company link. Check it or try again.'))}finally{if(active)setLoading(false)}}
@@ -48,7 +51,7 @@ export default function CompanyPortal(){
   }catch(reason){const code=reason instanceof Error?reason.message:String((reason as{message?:string})?.message||'');setError(code==='EMPLOYEE_NOT_ALLOWED'?say('الإيميل ده مش مضاف للشركة أو حساب الموظف معطّل. راجع الأدمن.','This email is not listed or the employee is inactive. Contact your administrator.'):code==='PASSWORD_MISMATCH'?say('كلمتا المرور غير متطابقتين.','Passwords do not match.'):code==='VERIFY_EMAIL_FIRST'?say('أكّد إيميلك من الرسالة أولًا، وبعدها سجّل دخولك.','Confirm your email first, then sign in.'):say('تعذر إكمال الخطوة. راجع البيانات أو رابط الاستعادة وحاول مرة أخرى.','Unable to complete this step. Check your details or recovery link and retry.'))}finally{setBusy(false)}}
   if(open)return <Workspace review={false}tenantId={id}/>;
   const title=mode==='activate'?say('تفعيل حساب جديد','Activate your account'):mode==='reset'?say('نسيت كلمة المرور؟','Forgot your password?'):mode==='recovery'?say('اختار كلمة مرور جديدة','Choose a new password'):say('أهلًا بعودتك','Welcome back');
-  return <main className={'company-portal theme-'+(brand?.theme||'gold')}dir={lang==='ar'?'rtl':'ltr'}><header className="company-entry-header"><span>حضوري · Hodoory</span><button className="language-toggle"onClick={()=>setLang(lang==='ar'?'en':'ar')}><Globe size={16}/>{lang==='ar'?'English':'عربي'}</button></header><section className="company-entry-card">
+  return <main className={'company-portal theme-'+(brand?.theme||'gold')}dir={lang==='ar'?'rtl':'ltr'}><header className="company-entry-header"><span>حضوري · Hodoory</span><button className="language-toggle"onClick={()=>setLang(lang==='ar'?'en':'ar')}><Globe size={16}/>{lang==='ar'?'English':'عربي'}</button></header><AppActions lang={lang}onInstall={()=>{if(brand)localStorage.setItem('hodoory-company-last',brand.id)}}onBack={()=>{if(mode!=='login'){if(mode==='recovery')history.replaceState(null,'',companyPath(id));setMode('login');setError('');setMessage('')}else if(!id)location.assign('/');else setMessage(say('أنت في صفحة الدخول الخاصة بشركتك.','You are on your company sign-in page.'))}}onRefresh={refreshPortal}/><section className="company-entry-card">
     {loading?<div className="company-entry-loading"><LoaderCircle className="spin"/><p>{say('جاري فتح مساحة شركتك…','Opening your company workspace…')}</p></div>:<>
       <div className="company-entry-brand">{brand?.logo?<img src={brand.logo}alt={brand.name}/>:<span><Building2 size={29}/></span>}<h1>{brand?.name||say('مساحة الشركة','Company workspace')}</h1><p>{say('الحضور، الطلبات وشغلك اليومي.','Attendance, requests and your working day.')}</p></div>
       {!id&&choices.length>0?<div className="company-choice-list">{choices.map(co=><a className="button"key={co.id}href={companyPath(co.id,mode==='recovery')}>{co.name}</a>)}</div>:brand&&<>
