@@ -97,7 +97,7 @@ def:=replace(def,$find$trim(c->>'body'));$find$,$repl$trim(c->>'body'),nullif(c-
 select pg_get_functiondef('attend_private.workspace(uuid,text)'::regprocedure)into def;
 def:=replace(def,'''at'',m.created_at)', '''at'',m.created_at,''attachmentPath'',(select object_path from attend_private.media where id=m.attachment_id and expires_at>now()))');execute def;
 end$$;
-create function attend_private.support_media(t uuid,u uuid,path text)returns jsonb language plpgsql security definer set search_path='' as $$declare target_tenant uuid;begin
+create function attend_private.support_media(t uuid,u uuid,path text)returns jsonb language plpgsql security definer set search_path='' as $$declare id uuid;begin
 if not exists(select from attend_private.members where tenant_id=t and user_id=u)and not exists(select from attend_private.platform_staff where user_id=u and active)then raise exception 'FORBIDDEN';end if;
 if(select count(*)from attend_private.media where user_id=u and created_at>now()-interval '5 minutes')>=20 then raise exception 'MEDIA_RATE_LIMIT';end if;
 insert into attend_private.media(tenant_id,user_id,employee_id,object_path,kind,expires_at)values(t,u,null,path,'support',now()+interval '72 hours')returning media.id into id;return jsonb_build_object('id',id);end$$;
