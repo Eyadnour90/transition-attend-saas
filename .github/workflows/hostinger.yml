@@ -13,7 +13,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  sql-concurrency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - name: Install pinned isolated QA database runtime
+        run: npm ci --prefix scripts/qa-runtime
+      - name: Exercise concurrent checked RPCs on disposable loopback PostgreSQL
+        run: node scripts/qa-real-concurrency.mjs "$RUNNER_TEMP/hodoory-qa-db" "$RUNNER_TEMP/hodoory-concurrency.json"
   deploy:
+    needs: sql-concurrency
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20

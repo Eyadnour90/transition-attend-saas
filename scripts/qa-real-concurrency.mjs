@@ -1,0 +1,76 @@
+// Disposable loopback PostgreSQL only. Never accepts a remote URL or Supabase credentials.
+// Distinct backends provide real DB concurrency; Auth, Realtime and Storage are local stubs.
+import EmbeddedPostgres from './qa-runtime/node_modules/embedded-postgres/dist/index.js';
+import pg from './qa-runtime/node_modules/pg/lib/index.js';
+import{readFile,writeFile,access}from'node:fs/promises';import{resolve}from'node:path';import assert from'node:assert/strict';
+import{BOOTSTRAP_SQL,SCHEMA_FILES}from'../tests/helpers/schema-bootstrap.mjs';
+const[directory,reportPath]=process.argv.slice(2);if(!directory||!reportPath)throw Error('Pass a disposable directory and report path');
+if(process.getuid?.()===0)throw Error('NON_ROOT_RUNTIME_REQUIRED: run this isolated benchmark on the GitHub runner');
+if(await access(directory).then(()=>true,()=>false))throw Error('FRESH_DISPOSABLE_DIRECTORY_REQUIRED');
+const port=17429,password=crypto.randomUUID();
+const server=new EmbeddedPostgres({databaseDir:resolve(directory),user:'postgres',password,port,persistent:false,authMethod:'scram-sha-256',postgresFlags:['-c','listen_addresses=127.0.0.1','-c','max_connections=80'],onLog:()=>{},onError:()=>{}});
+const report={scope:'Real multi-connection PostgreSQL on an isolated GitHub runner. Synthetic SQL role claims; NOT Supabase Free capacity, real Auth HTTP, Realtime, devices, photos or payments.',stages:[],races:[]};
+let control,pool,started=false;
+const save=()=>writeFile(reportPath,JSON.stringify(report,null,2)+'\n');
+try{
+ await server.initialise();await server.start();started=true;
+ control=server.getPgClient('postgres','127.0.0.1');await control.connect();
+ report.postgres=(await control.query('select version()v')).rows[0].v;
+ await control.query(BOOTSTRAP_SQL);
+ for(const file of SCHEMA_FILES)await control.query(await readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));
+ const source=await readFile(new URL('../tests/qa-volume.sql',import.meta.url),'utf8');
+ // The only committed test fixtures are in this throwaway LOCAL cluster, removed at shutdown.
+ await control.query(source.replace('rollback;','commit;'));
+ const fixtures=(await control.query("select m.tenant_id tenant,m.user_id owner,e.id employee,(e.payload->>'branchId')::uuid branch from attend_private.members m join attend_private.employees e on e.tenant_id=m.tenant_id and e.id=m.employee_id where m.role='owner' order by e.payload->>'name'")).rows;
+ assert.equal(fixtures.length,20);report.companies=20;report.employees=1300;
+ pool=new pg.Pool({host:'127.0.0.1',port,user:'postgres',password,database:'postgres',max:50,connectionTimeoutMillis:10000});
+ const execute=async(f,body,key=crypto.randomUUID())=>{const client=await pool.connect();try{
+  await client.query('begin');await client.query("set local statement_timeout='8s'");
+  await client.query("select set_config('request.jwt.claim.sub',$1,true)",[f.owner]);await client.query('set local role authenticated');
+  const pid=(await client.query('select pg_backend_pid()pid')).rows[0].pid;
+  const result=(await client.query('select public.attend_command($1,$2,$3)result',[f.tenant,key,body])).rows[0].result;
+  await client.query('commit');return{pid,result};
+ }catch(e){await client.query('rollback').catch(()=>{});throw e}finally{client.release()}};
+ const month=(await control.query("select to_char(now()at time zone 'Africa/Cairo','YYYY-MM')m")).rows[0].m;
+ const adjustment=(f,value,reason)=>({type:'adjustment.add',employeeId:f.employee,month,kind:'bonus',mode:'cash',value,reason});
+ async function batch(count,jobs,fn){let next=0;const result=[];await Promise.all(Array.from({length:count},async()=>{while(next<jobs){const index=next++,tick=performance.now();try{const r=await fn(index);result.push({ok:true,ms:performance.now()-tick,...r})}catch(e){result.push({ok:false,ms:performance.now()-tick,error:e.message})}}}));return result}
+ // Progressive independent writes across twenty companies, including both seat-cap-sized plans.
+ for(const concurrency of[5,10,25,50]){
+  const reason='QA parallel '+concurrency,before=Number((await control.query('select count(*)n from attend_private.adjustments')).rows[0].n);
+  const tick=performance.now(),rows=await batch(concurrency,200,i=>{const f=fixtures[i%fixtures.length];return execute(f,adjustment(f,1,reason))});
+  const times=rows.map(r=>r.ms).sort((a,b)=>a-b),pids=new Set(rows.filter(r=>r.ok).map(r=>r.pid));
+  const stage={concurrency,operations:rows.length,passed:rows.filter(r=>r.ok).length,failed:rows.filter(r=>!r.ok),distinctBackends:pids.size,p50Ms:times[99],p95Ms:times[189],elapsedMs:performance.now()-tick};
+  report.stages.push(stage);await save();assert.equal(stage.failed.length,0);assert.equal(pids.size,concurrency);
+  assert.equal(Number((await control.query('select count(*)n from attend_private.adjustments')).rows[0].n)-before,200);
+ }
+ const f=fixtures[0],nonce=crypto.randomUUID();
+ const replay=await batch(50,50,()=>execute(f,adjustment(f,37,'QA shared nonce'),nonce));assert(replay.every(r=>r.ok));
+ assert.equal(Number((await control.query("select count(*)n from attend_private.adjustments where payload->>'reason'='QA shared nonce'")).rows[0].n),1);
+ report.races.push({name:'50 identical simultaneous submissions',accepted:50,monetaryEffects:1});await save();
+ const collision=crypto.randomUUID(),collisions=await batch(2,2,i=>execute(f,adjustment(f,i?222:111,'QA nonce collision'),collision));
+ assert.equal(collisions.filter(r=>r.ok).length,1);assert.equal(collisions.filter(r=>!r.ok&&r.error==='IDEMPOTENCY_MISMATCH').length,1);
+ report.races.push({name:'same nonce with different payload',accepted:1,rejected:1});await save();
+ // Free one seat; concurrent additions must never exceed the active package seat cap.
+ const spare=(await control.query("select id,payload from attend_private.employees where tenant_id=$1 and payload->>'role'<>'owner' order by id limit 1",[f.tenant])).rows[0];
+ await execute(f,{type:'employee.save',id:spare.id,...spare.payload,active:false});
+ const adds=await batch(2,2,i=>execute(f,{type:'employee.save',name:'QA last seat '+i,email:crypto.randomUUID()+'@example.invalid',role:'employee',title:'QA',branchId:f.branch,salary:12000,leaveBalance:21,permissionBalance:4,active:true}));
+ assert.equal(adds.filter(r=>r.ok).length,1);assert.equal(adds.filter(r=>!r.ok&&r.error==='PLAN_LIMIT').length,1);
+ report.races.push({name:'two additions competing for one active seat',accepted:1,rejected:1});await save();
+ // Closing and adding money serialize on the tenant; either accepted-before-freeze or rejected-after.
+ const closeFixture=fixtures[1],closing=await batch(2,2,i=>execute(closeFixture,i?adjustment(closeFixture,500,'QA close race'):{type:'month.close',month,reason:'QA freeze race'}));
+ assert(closing[0].ok||closing[1].ok);assert(closing.filter(r=>!r.ok).every(r=>r.error==='MONTH_CLOSED'));
+ const frozen=(await control.query('select payload from attend_private.closed_payroll where tenant_id=$1 and employee_id=$2 and month=$3',[closeFixture.tenant,closeFixture.employee,month])).rows[0].payload;
+ const amount=Number((await control.query("select coalesce(sum((payload->>'amount')::numeric),0)n from attend_private.adjustments where tenant_id=$1 and employee_id=$2 and month=$3",[closeFixture.tenant,closeFixture.employee,month])).rows[0].n);
+ assert.equal(frozen.bonus,amount);assert.equal(frozen.net,frozen.base-frozen.deduction+frozen.bonus+frozen.overtime);
+ report.races.push({name:'payroll close against cash adjustment',consistentFrozenPayroll:true,expectedClosedRejections:closing.filter(r=>!r.ok).length});await save();
+ // Same photo metadata/employee under simultaneous distinct nonces produces one attendance effect.
+ const photo=(await control.query("select m.tenant_id tenant,m.user_id owner,m.employee_id employee,(e.payload->>'branchId')::uuid branch from attend_private.members m join attend_private.employees e on e.id=m.employee_id join attend_private.tenants t on t.id=m.tenant_id where m.role='employee'and t.payload->>'plan'='premium'and(e.payload->>'active')::boolean and not exists(select from attend_private.month_locks ml where ml.tenant_id=m.tenant_id and ml.month=to_char(now()at time zone 'Africa/Cairo','YYYY-MM'))and not exists(select from attend_private.records r where r.tenant_id=m.tenant_id and r.employee_id=m.employee_id)limit 1")).rows[0];assert(photo);
+ const media=(await control.query("insert into attend_private.media(tenant_id,user_id,employee_id,object_path,kind,expires_at)values($1,$2,$3,$4,'in',now()+interval '72 hours')returning id",[photo.tenant,photo.owner,photo.employee,'qa-concurrent/'+crypto.randomUUID()+'.jpg'])).rows[0].id;
+ const photoBody={type:'attendance.clock',employeeId:photo.employee,action:'in',mediaId:media,position:{latitude:30,longitude:31,accuracy:5,timestamp:Date.now()}};
+ const photoRows=await batch(25,25,()=>execute(photo,photoBody));assert.equal(photoRows.filter(r=>r.ok).length,1);assert(photoRows.filter(r=>!r.ok).every(r=>r.error==='LIVE_PHOTO_REQUIRED'||r.error==='ALREADY_CHECKED_IN'));
+ assert.equal(Number((await control.query('select count(*)n from attend_private.records where tenant_id=$1 and employee_id=$2',[photo.tenant,photo.employee])).rows[0].n),1);
+ report.races.push({name:'25 repeated attendance captures with one photo metadata id',accepted:1,expectedRejections:24,storedRecords:1,realPhotoUpload:false});
+ report.passed=true;await save();
+}catch(e){report.passed=false;report.error=e.message;process.exitCode=1;await save().catch(()=>{})}
+finally{await pool?.end().catch(()=>{});await control?.end().catch(()=>{});if(started){await server.stop();report.localClusterRemoved=true;await save()}}
+console.log('QA_CONCURRENCY_RESULT '+JSON.stringify(report));
