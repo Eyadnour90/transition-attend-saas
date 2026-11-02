@@ -2,6 +2,7 @@
 // Distinct backends provide real DB concurrency; Auth, Realtime and Storage are local stubs.
 import EmbeddedPostgres from './qa-runtime/node_modules/embedded-postgres/dist/index.js';
 import pg from './qa-runtime/node_modules/pg/lib/index.js';
+import{trackPoolDrain}from'./qa-runtime/drain-pool.mjs';
 import{readFile,writeFile,access}from'node:fs/promises';import{resolve}from'node:path';import assert from'node:assert/strict';
 import{BOOTSTRAP_SQL,SCHEMA_FILES}from'../tests/helpers/schema-bootstrap.mjs';
 const[directory,reportPath,soakArgument='0']=process.argv.slice(2);const soakSeconds=Number(soakArgument);assert(Number.isInteger(soakSeconds)&&soakSeconds>=0&&soakSeconds<=7200,'SOAK_DURATION_INVALID');if(!directory||!reportPath)throw Error('Pass a disposable directory and report path');
@@ -10,11 +11,11 @@ if(await access(directory).then(()=>true,()=>false))throw Error('FRESH_DISPOSABL
 const port=17429,password=crypto.randomUUID();
 const server=new EmbeddedPostgres({databaseDir:resolve(directory),user:'postgres',password,port,persistent:false,authMethod:'scram-sha-256',postgresFlags:['-c','listen_addresses=127.0.0.1','-c','max_connections=230'],onLog:()=>{},onError:()=>{}});
 const report={scope:'Real multi-connection PostgreSQL on an isolated GitHub runner. Synthetic SQL role claims; NOT Supabase Free capacity, real Auth HTTP, Realtime, devices, photos or payments.',stages:[],races:[]};
-let control,pool,started=false;
+let control,pool,closePool,started=false;const backgroundError=error=>{report.backgroundErrors??=[];report.backgroundErrors.push({code:error.code||'',message:error.message});report.passed=false;process.exitCode=1};
 const save=()=>writeFile(reportPath,JSON.stringify(report,null,2)+'\n');
 try{
  await server.initialise();await server.start();started=true;
- control=server.getPgClient('postgres','127.0.0.1');await control.connect();
+ control=server.getPgClient('postgres','127.0.0.1');control.on('error',backgroundError);await control.connect();
  report.postgres=(await control.query('select version()v')).rows[0].v;
  await control.query(BOOTSTRAP_SQL);
  for(const file of SCHEMA_FILES)await control.query(await readFile(new URL('../supabase/'+file,import.meta.url),'utf8'));
@@ -23,7 +24,7 @@ try{
  await control.query(source.replace('begin;',"begin;select set_config('hodoory.qa_volume_count','2000',true);select set_config('hodoory.qa_history_days','1',true);").replace("statement_timeout='55s'","statement_timeout='180s'").replace('rollback;','commit;'));
  const fixtures=(await control.query("select m.tenant_id tenant,m.user_id owner,e.id employee,(e.payload->>'branchId')::uuid branch from attend_private.members m join attend_private.employees e on e.tenant_id=m.tenant_id and e.id=m.employee_id where m.role='owner' order by e.payload->>'name'")).rows;
  assert.equal(fixtures.length,2000);report.companies=2000;report.employees=130000;
- pool=new pg.Pool({host:'127.0.0.1',port,user:'postgres',password,database:'postgres',max:200,connectionTimeoutMillis:10000});
+ pool=new pg.Pool({host:'127.0.0.1',port,user:'postgres',password,database:'postgres',max:200,connectionTimeoutMillis:10000});closePool=trackPoolDrain(pool);pool.on('error',backgroundError);
  const execute=async(f,body,key=crypto.randomUUID())=>{const client=await pool.connect();try{
   await client.query('begin');await client.query("set local statement_timeout='8s'");
   await client.query("select set_config('request.jwt.claim.sub',$1,true)",[f.owner]);await client.query('set local role authenticated');
@@ -95,7 +96,7 @@ try{
   }
   report.soak.elapsedSeconds=(performance.now()-started)/1000;assert(report.soak.elapsedSeconds>=soakSeconds);assert.equal(Number((await control.query('select count(*)n from attend_private.receipts')).rows[0].n)-initialReceipts,report.soak.writes);assert.equal(Number((await control.query('select count(*)n from(select tenant_id,employee_id,day,count(*)from attend_private.records group by 1,2,3 having count(*)>1)x')).rows[0].n),0);report.soak.completed=true;await save();
  }
- report.passed=true;await save();
-}catch(e){report.passed=false;report.error=e.message;process.exitCode=1;await save().catch(()=>{})}
-finally{await pool?.end().catch(()=>{});await control?.end().catch(()=>{});if(started){await server.stop();report.localClusterRemoved=true;await save()}}
+ if(report.backgroundErrors?.length)throw Error('QA_BACKGROUND_CONNECTION_ERROR');report.passed=true;await save();
+}catch(e){report.passed=false;report.error=e.message;process.exitCode=1;console.log('QA_CONCURRENCY_FAILURE '+JSON.stringify({error:e.message,completedStages:report.stages.length,completedRaces:report.races.length}));await save().catch(()=>{})}
+finally{try{await closePool?.()}catch(error){backgroundError(error)}await control?.end().catch(backgroundError);if(started){try{await server.stop();report.localClusterRemoved=!(await access(directory).then(()=>true,()=>false))}catch(error){backgroundError(error)}await save()}}
 console.log('QA_CONCURRENCY_RESULT '+JSON.stringify(report));

@@ -1,0 +1,5 @@
+import{test}from'node:test';import assert from'node:assert/strict';import{EventEmitter}from'node:events';import{trackPoolDrain}from'../scripts/qa-runtime/drain-pool.mjs';
+test('QA shutdown waits for actual socket removals after Pool.end resolves early',async()=>{
+ const pool=new EventEmitter();let ended=false,serverStopped=false;pool.end=async()=>{ended=true};const close=trackPoolDrain(pool),a={},b={};pool.emit('connect',a);pool.emit('connect',b);const stopping=close().then(()=>{serverStopped=true});await Promise.resolve();assert.equal(ended,true);assert.equal(serverStopped,false);pool.emit('remove',a);await Promise.resolve();assert.equal(serverStopped,false);pool.emit('remove',b);await stopping;assert.equal(serverStopped,true);assert.equal(pool.listenerCount('remove'),0);
+});
+test('QA shutdown can close an empty pool without waiting or retaining listeners',async()=>{const pool=new EventEmitter();pool.end=async()=>{};await trackPoolDrain(pool)();assert.equal(pool.listenerCount('connect'),0);assert.equal(pool.listenerCount('remove'),0)});

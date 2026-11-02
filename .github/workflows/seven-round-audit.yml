@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency:
   group: hodoory-seven-round-isolated-audit
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   seven-rounds:
     runs-on: ubuntu-latest
