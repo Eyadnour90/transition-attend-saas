@@ -1,10 +1,10 @@
 # Round two: real database concurrency and test-account cleanup
 
-## Cleanup status — not completed
+## Cleanup completed — 2026-11-02
 
-Eyad authorized removal of the unconfirmed test account (unconfirmed Hotmail address). Read-only guards established: exact operator-verified identity, no verified email, no successful sign-in, no sessions, no memberships, no billing profile or platform role. The original confirmed platform owner is explicitly excluded.
+After renewed explicit user authorization, the same guarded native Supabase deletion completed successfully. It targeted only the exact operator-verified, unconfirmed Hotmail test identity with no sessions, memberships, billing profile or platform role. The original confirmed platform owner was excluded and preserved.
 
-The guarded native Supabase DELETE requested confirmation and expired. A second attempt was aborted before a success result. Independent read-only verification afterwards found the test account still present, Auth users=2, companies=0, original active platform_owner preserved. **Do not claim deletion or zero registered customer accounts.** No alternative API/browser/credential path was used to bypass the native confirmation. Do not retry the canceled operation without renewed user authorization and a completed native confirmation.
+Independent read-only verification: targeted test identity=0, Auth users=1 (original platform owner), companies=0, employees=0, memberships=0. No test customer account remains and no cleanup approval is pending. The earlier expired/aborted confirmations are historical; no alternate API, browser or credential path bypassed them. Do not retry this completed deletion.
 
 ## Auth error fix
 
@@ -43,4 +43,4 @@ The `sql-concurrency` job is now a required predecessor of the existing Hostinge
 
 GitHub Actions [run 41513785756](https://github.com/Eyadnour90/transition-attend-saas/actions/runs/41513785756) succeeded for `c796f50e9c52cabea235d6023329d2d8d1d1aafd`: concurrency job 125512002514, deploy job 125512196340. The latter passed 89 tests, typecheck, static build, verified TLS upload and matching public HTTPS release marker.
 
-This is stronger transaction-race evidence, not a certificate for cloud concurrent capacity. Real Supabase authenticated clients, photo upload bandwidth, dense workforce history, Realtime fan-out, mailbox delivery and mobile notification/install acceptance remain open. The Hotmail deletion remains blocked on confirmation as described above.
+This is stronger transaction-race evidence, not a certificate for cloud concurrent capacity. Real Supabase authenticated clients, photo upload bandwidth, dense workforce history, Realtime fan-out, mailbox delivery and mobile notification/install acceptance remain open. The Hotmail test identity has been deleted and independently verified absent, as documented above.
