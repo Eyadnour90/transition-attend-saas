@@ -1,0 +1,32 @@
+-- Operator rollback test for Storage authorization function; no Storage object uploads or Auth passwords.
+begin;set local statement_timeout='20s';
+do $qa$declare owner_id uuid:=gen_random_uuid();worker_id uuid:=gen_random_uuid();replacement uuid:=gen_random_uuid();eid uuid:=gen_random_uuid();t uuid;b uuid;m uuid;s jsonb;p jsonb;body jsonb;path text:='qa-revoke/'||gen_random_uuid()||'.jpg';attachment text:='qa-revoke/'||gen_random_uuid()||'.jpg';checks int:=0;begin
+insert into auth.users(id,email,email_confirmed_at)values(owner_id,owner_id||'@example.invalid',now()),(worker_id,worker_id||'@example.invalid',now()),(replacement,replacement||'@example.invalid',now());
+perform set_config('request.jwt.claim.sub',owner_id::text,true);set local role authenticated;
+t:=public.hodoory_start('{"name":"Media QA","company":"Rollback Media QA","address":"Fictional street","city":"Cairo","postalCode":"11511","phone":"01000000000","country":"EG","plan":"premium","paymentMethod":"card","consent":true}');
+reset role;set local role service_role;perform public.hodoory_worker('trial.activate',jsonb_build_object('tenantId',t,'providerReference','qa-only-card-stub'));reset role;set local role authenticated;
+s:=public.attend_workspace(t,null);b:=(s->'branches'->0->>'id')::uuid;p:=(s->'company'->'policy')||jsonb_build_object('effectiveFrom',current_date);
+perform public.attend_command(t,gen_random_uuid(),jsonb_build_object('type','policy.save','policy',p));
+body:=jsonb_build_object('type','employee.save','id',eid,'name','QA worker','email',worker_id||'@example.invalid','title','QA','role','employee','branchId',b,'salary',12000,'leaveBalance',21,'permissionBalance',4,'active',true);
+perform public.attend_command(t,gen_random_uuid(),body);
+reset role;perform set_config('request.jwt.claim.sub',worker_id::text,true);set local role authenticated;perform public.hodoory_employee_claim(t,'QA worker');
+reset role;set local role service_role;perform public.attend_service('media.register',jsonb_build_object('tenantId',t,'userId',worker_id,'employeeId',eid,'kind','in','path',path));m:=(public.hodoory_support_media(t,worker_id,attachment)->>'id')::uuid;reset role;set local role authenticated;
+perform public.attend_command(t,gen_random_uuid(),jsonb_build_object('type','support.send','subject','QA attachment','body','Fictional only','attachmentId',m));
+if not attend_private.media_read(path)or not attend_private.media_read(attachment)then raise exception 'QA_ACTIVE_MEDIA_DENIED';end if;checks:=checks+2;
+reset role;perform set_config('request.jwt.claim.sub',owner_id::text,true);set local role authenticated;perform public.attend_command(t,gen_random_uuid(),body||'{"active":false}');
+if not attend_private.media_read(path)then raise exception 'QA_OWNER_MEDIA_DENIED';end if;checks:=checks+1;
+reset role;perform set_config('request.jwt.claim.sub',worker_id::text,true);set local role authenticated;
+if coalesce(attend_private.media_read(path),false)or coalesce(attend_private.media_read(attachment),false)then raise exception 'QA_DISABLED_MEDIA_LEAK';end if;checks:=checks+2;
+reset role;perform set_config('request.jwt.claim.sub',owner_id::text,true);set local role authenticated;perform public.attend_command(t,gen_random_uuid(),body);
+reset role;perform set_config('request.jwt.claim.sub',worker_id::text,true);set local role authenticated;
+if not attend_private.media_read(path)then raise exception 'QA_REACTIVATED_MEDIA_DENIED';end if;checks:=checks+1;
+reset role;perform set_config('request.jwt.claim.sub',owner_id::text,true);set local role authenticated;perform public.attend_command(t,gen_random_uuid(),body||jsonb_build_object('email',replacement||'@example.invalid'));
+reset role;perform set_config('request.jwt.claim.sub',worker_id::text,true);set local role authenticated;
+if coalesce(attend_private.media_read(path),false)or coalesce(attend_private.media_read(attachment),false)then raise exception 'QA_REMOVED_MEMBER_MEDIA_LEAK';end if;checks:=checks+2;reset role;
+perform set_config('request.jwt.claim.sub',replacement::text,true);set local role authenticated;perform public.hodoory_employee_claim(t,'QA replacement');if not attend_private.media_read(path)then raise exception 'QA_CURRENT_EMPLOYEE_HISTORY_DENIED';end if;checks:=checks+1;reset role;
+perform set_config('request.jwt.claim.sub',owner_id::text,true);set local role authenticated;perform public.attend_command(t,gen_random_uuid(),body||jsonb_build_object('id',gen_random_uuid()));reset role;
+perform set_config('request.jwt.claim.sub',worker_id::text,true);set local role authenticated;perform public.hodoory_employee_claim(t,'QA reassigned');if coalesce(attend_private.media_read(path),false)then raise exception 'QA_REASSIGNED_IDENTITY_MEDIA_LEAK';end if;checks:=checks+1;reset role;
+perform set_config('qa.media_report',jsonb_build_object('checks',checks,'disabledReadDenied',true,'removedMembershipDenied',true,'realUploads',false)::text,true);
+end$qa$;
+select current_setting('qa.media_report')::jsonb report;
+rollback;
