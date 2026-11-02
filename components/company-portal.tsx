@@ -1,0 +1,70 @@
+'use client';
+import{useEffect,useState}from'react';
+import{Globe,LoaderCircle,Building2}from'lucide-react';
+import Workspace from'./workspace';
+import{getClient}from'../lib/client';
+import{companyPath,saveCompanyReturn,validCompanyId,type CompanyBrand}from'../lib/company-portal';
+import type{Lang}from'../lib/types';
+
+export default function CompanyPortal(){
+  const[lang,setLang]=useState<Lang>('ar'),[id,setId]=useState(''),[brand,setBrand]=useState<CompanyBrand|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[open,setOpen]=useState(false),[mode,setMode]=useState<'login'|'activate'|'reset'|'recovery'>('login'),[error,setError]=useState(''),[message,setMessage]=useState(''),[choices,setChoices]=useState<{id:string;name:string}[]>([]);
+  const say=(ar:string,en:string)=>lang==='ar'?ar:en;
+  async function claim(tenantId:string,name?:string){const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{data,error}=await c.auth.getUser();if(error||!data.user?.email_confirmed_at)throw Error('VERIFY_EMAIL_FIRST');const result=await c.rpc('hodoory_employee_claim',{p_tenant:tenantId,p_name:name||null});if(result.error)throw result.error;localStorage.setItem('hodoory-company-last',tenantId);setOpen(true);setError('');}
+  useEffect(()=>{
+    let active=true;const client=getClient(),params=new URLSearchParams(location.search),tenant=params.get('id')||'',recover=params.get('mode')==='recovery';
+    if('serviceWorker'in navigator)void navigator.serviceWorker.register('/sw.js').catch(()=>{});const saved=localStorage.getItem('attend-lang');if(saved==='en')setLang('en');setId(tenant);if(recover)setMode('recovery');
+    async function load(){try{
+      if(!client)throw Error('NOT_CONNECTED');
+      if(!tenant){const routes=await client.rpc('hodoory_employee_routes');if(routes.error)throw routes.error;if(active)setChoices(routes.data||[]);return}
+      if(!validCompanyId(tenant))throw Error('COMPANY_NOT_FOUND');
+      const result=await client.functions.invoke('company-portal',{body:{action:'branding',tenantId:tenant}});if(result.error||!result.data?.id)throw Error('COMPANY_NOT_FOUND');if(!active)return;setBrand(result.data);
+      const{data}=await client.auth.getSession();if(!active)return;
+      if(data.session&&!recover){try{await claim(tenant)}catch{if(active)setError(say('حسابك غير مضاف أو غير مفعّل في الشركة دي. تواصل مع مسؤول الشركة.','Your account is not active in this company. Contact its administrator.'))}}
+    }catch{if(active)setError(say('تعذر فتح رابط الشركة. راجع الرابط أو حاول مرة أخرى.','Unable to open this company link. Check it or try again.'))}finally{if(active)setLoading(false)}}
+    void load();const sub=client?.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){setOpen(false);setMode('login')}}).data.subscription;
+    return()=>{active=false;sub?.unsubscribe()};
+  },[]);
+  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';localStorage.setItem('attend-lang',lang)},[lang]);
+  useEffect(()=>{if(!open||!id)return;const timer=setInterval(()=>{if(document.visibilityState==='visible')void claim(id).catch(()=>{setOpen(false);setError(say('تغيّرت صلاحيات حسابك. راجع مسؤول الشركة.','Your access has changed. Contact your administrator.'))})},60000);return()=>clearInterval(timer)},[open,id,lang]);
+  async function submit(event:React.FormEvent<HTMLFormElement>){event.preventDefault();if(busy||!brand)return;const d=Object.fromEntries(new FormData(event.currentTarget)),email=String(d.email||'').trim().toLowerCase(),name=String(d.name||'').trim(),c=getClient();setBusy(true);setError('');setMessage('');try{
+    if(!c)throw Error('NOT_CONNECTED');
+    if(mode==='recovery'){
+      if(d.password!==d.confirm)throw Error('PASSWORD_MISMATCH');const user=await c.auth.getUser();if(user.error||!user.data.user)throw Error('RECOVERY_REQUIRED');
+      const result=await c.auth.updateUser({password:String(d.password)});if(result.error)throw result.error;history.replaceState(null,'',companyPath(id));setMode('login');await claim(id);return;
+    }
+    const gate=await c.functions.invoke('company-portal',{body:{action:'eligibility',tenantId:id,email}});if(gate.error)throw Error('PORTAL_UNAVAILABLE');
+    if(mode==='reset'){
+      if(gate.data?.allowed){saveCompanyReturn(id);const result=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/auth/callback/?recovery=1'});if(result.error)throw result.error;}
+      setMessage(say('لو الإيميل مضاف للشركة وله حساب، هتوصلك رسالة استعادة من حضوري.','If this email belongs to an account in this company, Hodoory will send a recovery email.'));return;
+    }
+    if(!gate.data?.allowed)throw Error('EMPLOYEE_NOT_ALLOWED');
+    if(mode==='activate'){
+      if(d.password!==d.confirm)throw Error('PASSWORD_MISMATCH');if(name.length<1||name.length>100)throw Error('INVALID_NAME');saveCompanyReturn(id,name);
+      const result=await c.auth.signUp({email,password:String(d.password),options:{emailRedirectTo:location.origin+'/auth/callback/',data:{display_name:name}}});if(result.error)throw result.error;
+      if(result.data.session){await claim(id,name);return}
+      setMessage(say('راجع بريدك وأكّد ملكية الإيميل لإكمال التفعيل. لو عندك حساب بالفعل، استخدم تسجيل الدخول أو نسيت كلمة المرور.','Check your inbox and confirm your email to finish activation. If you already have an account, sign in or reset your password.'));return;
+    }
+    const result=await c.auth.signInWithPassword({email,password:String(d.password)});if(result.error)throw result.error;await claim(id);
+  }catch(reason){const code=reason instanceof Error?reason.message:String((reason as{message?:string})?.message||'');setError(code==='EMPLOYEE_NOT_ALLOWED'?say('الإيميل ده مش مضاف للشركة أو حساب الموظف معطّل. راجع الأدمن.','This email is not listed or the employee is inactive. Contact your administrator.'):code==='PASSWORD_MISMATCH'?say('كلمتا المرور غير متطابقتين.','Passwords do not match.'):code==='VERIFY_EMAIL_FIRST'?say('أكّد إيميلك من الرسالة أولًا، وبعدها سجّل دخولك.','Confirm your email first, then sign in.'):say('تعذر إكمال الخطوة. راجع البيانات أو رابط الاستعادة وحاول مرة أخرى.','Unable to complete this step. Check your details or recovery link and retry.'))}finally{setBusy(false)}}
+  if(open)return <Workspace review={false}tenantId={id}/>;
+  const title=mode==='activate'?say('تفعيل حساب جديد','Activate your account'):mode==='reset'?say('نسيت كلمة المرور؟','Forgot your password?'):mode==='recovery'?say('اختار كلمة مرور جديدة','Choose a new password'):say('أهلًا بعودتك','Welcome back');
+  return <main className={'company-portal theme-'+(brand?.theme||'gold')}dir={lang==='ar'?'rtl':'ltr'}><header className="company-entry-header"><span>حضوري · Hodoory</span><button className="language-toggle"onClick={()=>setLang(lang==='ar'?'en':'ar')}><Globe size={16}/>{lang==='ar'?'English':'عربي'}</button></header><section className="company-entry-card">
+    {loading?<div className="company-entry-loading"><LoaderCircle className="spin"/><p>{say('جاري فتح مساحة شركتك…','Opening your company workspace…')}</p></div>:<>
+      <div className="company-entry-brand">{brand?.logo?<img src={brand.logo}alt={brand.name}/>:<span><Building2 size={29}/></span>}<h1>{brand?.name||say('مساحة الشركة','Company workspace')}</h1><p>{say('الحضور، الطلبات وشغلك اليومي.','Attendance, requests and your working day.')}</p></div>
+      {!id&&choices.length>0?<div className="company-choice-list">{choices.map(co=><a className="button"key={co.id}href={companyPath(co.id,mode==='recovery')}>{co.name}</a>)}</div>:brand&&<>
+      {mode!=='recovery'&&<nav className="company-entry-tabs"><button className={mode==='login'?'selected':''}onClick={()=>{setMode('login');setError('');setMessage('')}}>{say('تسجيل الدخول','Sign in')}</button><button className={mode==='activate'?'selected':''}onClick={()=>{setMode('activate');setError('');setMessage('')}}>{say('تفعيل حساب جديد','Activate account')}</button></nav>}
+      <h2>{title}</h2><form onSubmit={submit}key={mode}>
+      {mode!=='recovery'&&<label className="field">{say('الإيميل المسجّل عند شركتك','Your company-listed email')}<input name="email"type="email"required maxLength={254}autoComplete="email"/></label>}
+      {mode==='activate'&&<label className="field">{say('الاسم بالكامل','Full name')}<input name="name"required maxLength={100}autoComplete="name"/></label>}
+      {mode!=='reset'&&<label className="field">{say('كلمة المرور','Password')}<input name="password"type="password"required minLength={10}autoComplete={mode==='login'?'current-password':'new-password'}/></label>}
+      {(mode==='activate'||mode==='recovery')&&<label className="field">{say('تأكيد كلمة المرور','Confirm password')}<input name="confirm"type="password"required minLength={10}autoComplete="new-password"/></label>}
+      {error&&<p className="form-error"role="alert">{error}</p>}{message&&<p className="entry-message"role="status">{message}</p>}
+      <button className="button primary"disabled={busy}>{busy&&<LoaderCircle size={17}className="spin"/>}{mode==='activate'?say('تفعيل الحساب','Activate account'):mode==='reset'?say('إرسال رابط الاستعادة','Send recovery link'):mode==='recovery'?say('حفظ والدخول','Save and sign in'):say('الدخول للسيستم','Open workspace')}</button></form>
+      {mode==='login'&&<button className="text-button"onClick={()=>{setMode('reset');setError('');setMessage('')}}>{say('نسيت كلمة المرور؟','Forgot your password?')}</button>}
+      {mode==='reset'&&<button className="text-button"onClick={()=>{setMode('login');setError('');setMessage('')}}>{say('الرجوع لتسجيل الدخول','Back to sign in')}</button>}
+      {mode==='activate'&&<p className="company-entry-note">{say('التفعيل للإيميلات اللي أضافها مسؤول شركتك فقط. هنأكد ملكية بريدك قبل فتح الحساب.','Only emails added by your company administrator can activate. Email verification is required.')}</p>}
+      </>}
+      {!brand&&error&&<p className="form-error"role="alert">{error}</p>}
+    </>}
+  </section><footer className="company-entry-footer">Developed by <b>Transition</b></footer></main>;
+}

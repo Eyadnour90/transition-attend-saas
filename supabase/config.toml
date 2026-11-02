@@ -13,3 +13,5 @@ verify_jwt = true
 verify_jwt = false
 [functions.public-config]
 verify_jwt = false
+[functions.company-portal]
+verify_jwt = false
