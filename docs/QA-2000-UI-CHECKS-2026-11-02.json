@@ -1,0 +1,426 @@
+{
+  "scope": "Actual Workspace component in isolated review mode; four SQL-fixture companies, twelve role contexts; no cloud Auth sessions",
+  "pageTransitions": 84,
+  "checks": [
+    {
+      "key": "1-owner",
+      "page": "نظرة عامة",
+      "heading": "QA20 Company 1\nنظرة عامة"
+    },
+    {
+      "key": "1-owner",
+      "page": "الحضور والانصراف",
+      "heading": "QA20 Company 1\nالحضور والانصراف"
+    },
+    {
+      "key": "1-owner",
+      "page": "الموظفون",
+      "heading": "QA20 Company 1\nالموظفون"
+    },
+    {
+      "key": "1-owner",
+      "page": "الإجازات والأذونات",
+      "heading": "QA20 Company 1\nالإجازات والأذونات"
+    },
+    {
+      "key": "1-owner",
+      "page": "الرواتب",
+      "heading": "QA20 Company 1\nالرواتب"
+    },
+    {
+      "key": "1-owner",
+      "page": "التقارير",
+      "heading": "QA20 Company 1\nالتقارير"
+    },
+    {
+      "key": "1-owner",
+      "page": "لائحة الشركة",
+      "heading": "QA20 Company 1\nلائحة الشركة"
+    },
+    {
+      "key": "1-owner",
+      "page": "الإعدادات",
+      "heading": "QA20 Company 1\nالإعدادات"
+    },
+    {
+      "key": "1-owner",
+      "page": "سجل التغييرات",
+      "heading": "QA20 Company 1\nسجل التغييرات"
+    },
+    {
+      "key": "1-owner",
+      "page": "الدعم الفني",
+      "heading": "QA20 Company 1\nالدعم الفني"
+    },
+    {
+      "key": "1-employee",
+      "page": "نظرة عامة",
+      "heading": "QA20 Company 1\nنظرة عامة"
+    },
+    {
+      "key": "1-employee",
+      "page": "الحضور والانصراف",
+      "heading": "QA20 Company 1\nالحضور والانصراف"
+    },
+    {
+      "key": "1-employee",
+      "page": "الإجازات والأذونات",
+      "heading": "QA20 Company 1\nالإجازات والأذونات"
+    },
+    {
+      "key": "1-employee",
+      "page": "الرواتب",
+      "heading": "QA20 Company 1\nالرواتب"
+    },
+    {
+      "key": "1-employee",
+      "page": "لائحة الشركة",
+      "heading": "QA20 Company 1\nلائحة الشركة"
+    },
+    {
+      "key": "1-employee",
+      "page": "الدعم الفني",
+      "heading": "QA20 Company 1\nالدعم الفني"
+    },
+    {
+      "key": "1-manager",
+      "page": "نظرة عامة",
+      "heading": "QA20 Company 1\nنظرة عامة"
+    },
+    {
+      "key": "1-manager",
+      "page": "الحضور والانصراف",
+      "heading": "QA20 Company 1\nالحضور والانصراف"
+    },
+    {
+      "key": "1-manager",
+      "page": "الإجازات والأذونات",
+      "heading": "QA20 Company 1\nالإجازات والأذونات"
+    },
+    {
+      "key": "1-manager",
+      "page": "لائحة الشركة",
+      "heading": "QA20 Company 1\nلائحة الشركة"
+    },
+    {
+      "key": "1-manager",
+      "page": "الدعم الفني",
+      "heading": "QA20 Company 1\nالدعم الفني"
+    },
+    {
+      "key": "11-owner",
+      "page": "نظرة عامة",
+      "heading": "QA20 Company 11\nنظرة عامة"
+    },
+    {
+      "key": "11-owner",
+      "page": "الحضور والانصراف",
+      "heading": "QA20 Company 11\nالحضور والانصراف"
+    },
+    {
+      "key": "11-owner",
+      "page": "الموظفون",
+      "heading": "QA20 Company 11\nالموظفون"
+    },
+    {
+      "key": "11-owner",
+      "page": "الإجازات والأذونات",
+      "heading": "QA20 Company 11\nالإجازات والأذونات"
+    },
+    {
+      "key": "11-owner",
+      "page": "الرواتب",
+      "heading": "QA20 Company 11\nالرواتب"
+    },
+    {
+      "key": "11-owner",
+      "page": "التقارير",
+      "heading": "QA20 Company 11\nالتقارير"
+    },
+    {
+      "key": "11-owner",
+      "page": "لائحة الشركة",
+      "heading": "QA20 Company 11\nلائحة الشركة"
+    },
+    {
+      "key": "11-owner",
+      "page": "الإعدادات",
+      "heading": "QA20 Company 11\nالإعدادات"
+    },
+    {
+      "key": "11-owner",
+      "page": "سجل التغييرات",
+      "heading": "QA20 Company 11\nسجل التغييرات"
+    },
+    {
+      "key": "11-owner",
+      "page": "الدعم الفني",
+      "heading": "QA20 Company 11\nالدعم الفني"
+    },
+    {
+      "key": "11-employee",
+      "page": "نظرة عامة",
+      "heading": "QA20 Company 11\nنظرة عامة"
+    },
+    {
+      "key": "11-employee",
+      "page": "الحضور والانصراف",
+      "heading": "QA20 Company 11\nالحضور والانصراف"
+    },
+    {
+      "key": "11-employee",
+      "page": "الإجازات والأذونات",
+      "heading": "QA20 Company 11\nالإجازات والأذونات"
+    },
+    {
+      "key": "11-employee",
+      "page": "الرواتب",
+      "heading": "QA20 Company 11\nالرواتب"
+    },
+    {
+      "key": "11-employee",
+      "page": "لائحة الشركة",
+      "heading": "QA20 Company 11\nلائحة الشركة"
+    },
+    {
+      "key": "11-employee",
+      "page": "الدعم الفني",
+      "heading": "QA20 Company 11\nالدعم الفني"
+    },
+    {
+      "key": "11-manager",
+      "page": "نظرة عامة",
+      "heading": "QA20 Company 11\nنظرة عامة"
+    },
+    {
+      "key": "11-manager",
+      "page": "الحضور والانصراف",
+      "heading": "QA20 Company 11\nالحضور والانصراف"
+    },
+    {
+      "key": "11-manager",
+      "page": "الإجازات والأذونات",
+      "heading": "QA20 Company 11\nالإجازات والأذونات"
+    },
+    {
+      "key": "11-manager",
+      "page": "لائحة الشركة",
+      "heading": "QA20 Company 11\nلائحة الشركة"
+    },
+    {
+      "key": "11-manager",
+      "page": "الدعم الفني",
+      "heading": "QA20 Company 11\nالدعم الفني"
+    },
+    {
+      "key": "10-owner",
+      "page": "نظرة عامة",
+      "heading": "QA20 Company 10\nنظرة عامة"
+    },
+    {
+      "key": "10-owner",
+      "page": "الحضور والانصراف",
+      "heading": "QA20 Company 10\nالحضور والانصراف"
+    },
+    {
+      "key": "10-owner",
+      "page": "الموظفون",
+      "heading": "QA20 Company 10\nالموظفون"
+    },
+    {
+      "key": "10-owner",
+      "page": "الإجازات والأذونات",
+      "heading": "QA20 Company 10\nالإجازات والأذونات"
+    },
+    {
+      "key": "10-owner",
+      "page": "الرواتب",
+      "heading": "QA20 Company 10\nالرواتب"
+    },
+    {
+      "key": "10-owner",
+      "page": "التقارير",
+      "heading": "QA20 Company 10\nالتقارير"
+    },
+    {
+      "key": "10-owner",
+      "page": "لائحة الشركة",
+      "heading": "QA20 Company 10\nلائحة الشركة"
+    },
+    {
+      "key": "10-owner",
+      "page": "الإعدادات",
+      "heading": "QA20 Company 10\nالإعدادات"
+    },
+    {
+      "key": "10-owner",
+      "page": "سجل التغييرات",
+      "heading": "QA20 Company 10\nسجل التغييرات"
+    },
+    {
+      "key": "10-owner",
+      "page": "الدعم الفني",
+      "heading": "QA20 Company 10\nالدعم الفني"
+    },
+    {
+      "key": "10-employee",
+      "page": "نظرة عامة",
+      "heading": "QA20 Company 10\nنظرة عامة"
+    },
+    {
+      "key": "10-employee",
+      "page": "الحضور والانصراف",
+      "heading": "QA20 Company 10\nالحضور والانصراف"
+    },
+    {
+      "key": "10-employee",
+      "page": "الإجازات والأذونات",
+      "heading": "QA20 Company 10\nالإجازات والأذونات"
+    },
+    {
+      "key": "10-employee",
+      "page": "الرواتب",
+      "heading": "QA20 Company 10\nالرواتب"
+    },
+    {
+      "key": "10-employee",
+      "page": "لائحة الشركة",
+      "heading": "QA20 Company 10\nلائحة الشركة"
+    },
+    {
+      "key": "10-employee",
+      "page": "الدعم الفني",
+      "heading": "QA20 Company 10\nالدعم الفني"
+    },
+    {
+      "key": "10-manager",
+      "page": "نظرة عامة",
+      "heading": "QA20 Company 10\nنظرة عامة"
+    },
+    {
+      "key": "10-manager",
+      "page": "الحضور والانصراف",
+      "heading": "QA20 Company 10\nالحضور والانصراف"
+    },
+    {
+      "key": "10-manager",
+      "page": "الإجازات والأذونات",
+      "heading": "QA20 Company 10\nالإجازات والأذونات"
+    },
+    {
+      "key": "10-manager",
+      "page": "لائحة الشركة",
+      "heading": "QA20 Company 10\nلائحة الشركة"
+    },
+    {
+      "key": "10-manager",
+      "page": "الدعم الفني",
+      "heading": "QA20 Company 10\nالدعم الفني"
+    },
+    {
+      "key": "20-owner",
+      "page": "نظرة عامة",
+      "heading": "QA20 Company 20\nنظرة عامة"
+    },
+    {
+      "key": "20-owner",
+      "page": "الحضور والانصراف",
+      "heading": "QA20 Company 20\nالحضور والانصراف"
+    },
+    {
+      "key": "20-owner",
+      "page": "الموظفون",
+      "heading": "QA20 Company 20\nالموظفون"
+    },
+    {
+      "key": "20-owner",
+      "page": "الإجازات والأذونات",
+      "heading": "QA20 Company 20\nالإجازات والأذونات"
+    },
+    {
+      "key": "20-owner",
+      "page": "الرواتب",
+      "heading": "QA20 Company 20\nالرواتب"
+    },
+    {
+      "key": "20-owner",
+      "page": "التقارير",
+      "heading": "QA20 Company 20\nالتقارير"
+    },
+    {
+      "key": "20-owner",
+      "page": "لائحة الشركة",
+      "heading": "QA20 Company 20\nلائحة الشركة"
+    },
+    {
+      "key": "20-owner",
+      "page": "الإعدادات",
+      "heading": "QA20 Company 20\nالإعدادات"
+    },
+    {
+      "key": "20-owner",
+      "page": "سجل التغييرات",
+      "heading": "QA20 Company 20\nسجل التغييرات"
+    },
+    {
+      "key": "20-owner",
+      "page": "الدعم الفني",
+      "heading": "QA20 Company 20\nالدعم الفني"
+    },
+    {
+      "key": "20-employee",
+      "page": "نظرة عامة",
+      "heading": "QA20 Company 20\nنظرة عامة"
+    },
+    {
+      "key": "20-employee",
+      "page": "الحضور والانصراف",
+      "heading": "QA20 Company 20\nالحضور والانصراف"
+    },
+    {
+      "key": "20-employee",
+      "page": "الإجازات والأذونات",
+      "heading": "QA20 Company 20\nالإجازات والأذونات"
+    },
+    {
+      "key": "20-employee",
+      "page": "الرواتب",
+      "heading": "QA20 Company 20\nالرواتب"
+    },
+    {
+      "key": "20-employee",
+      "page": "لائحة الشركة",
+      "heading": "QA20 Company 20\nلائحة الشركة"
+    },
+    {
+      "key": "20-employee",
+      "page": "الدعم الفني",
+      "heading": "QA20 Company 20\nالدعم الفني"
+    },
+    {
+      "key": "20-manager",
+      "page": "نظرة عامة",
+      "heading": "QA20 Company 20\nنظرة عامة"
+    },
+    {
+      "key": "20-manager",
+      "page": "الحضور والانصراف",
+      "heading": "QA20 Company 20\nالحضور والانصراف"
+    },
+    {
+      "key": "20-manager",
+      "page": "الإجازات والأذونات",
+      "heading": "QA20 Company 20\nالإجازات والأذونات"
+    },
+    {
+      "key": "20-manager",
+      "page": "لائحة الشركة",
+      "heading": "QA20 Company 20\nلائحة الشركة"
+    },
+    {
+      "key": "20-manager",
+      "page": "الدعم الفني",
+      "heading": "QA20 Company 20\nالدعم الفني"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "scope": "Real multi-connection PostgreSQL on an isolated GitHub runner. Synthetic SQL role claims; NOT Supabase Free capacity, real Auth HTTP, Realtime, devices, photos or payments.",
+  "stages": [
+    {
+      "concurrency": 5,
+      "operations": 2000,
+      "passed": 2000,
+      "failed": [],
+      "distinctBackends": 5,
+      "p50Ms": 5.3197760000002745,
+      "p95Ms": 9.457093999997596,
+      "elapsedMs": 2296.4787030000007
+    },
+    {
+      "concurrency": 10,
+      "operations": 2000,
+      "passed": 2000,
+      "failed": [],
+      "distinctBackends": 10,
+      "p50Ms": 9.962971999997535,
+      "p95Ms": 15.85152399999788,
+      "elapsedMs": 2051.629636999998
+    },
+    {
+      "concurrency": 25,
+      "operations": 2000,
+      "passed": 2000,
+      "failed": [],
+      "distinctBackends": 25,
+      "p50Ms": 24.519946999997046,
+      "p95Ms": 38.59721999999965,
+      "elapsedMs": 2142.7077930000014
+    },
+    {
+      "concurrency": 50,
+      "operations": 2000,
+      "passed": 2000,
+      "failed": [],
+      "distinctBackends": 50,
+      "p50Ms": 51.32016099999964,
+      "p95Ms": 82.51843500000177,
+      "elapsedMs": 2312.638788999997
+    },
+    {
+      "concurrency": 100,
+      "operations": 2000,
+      "passed": 2000,
+      "failed": [],
+      "distinctBackends": 100,
+      "p50Ms": 106.93321599999763,
+      "p95Ms": 255.95618200000172,
+      "elapsedMs": 2605.5821050000013
+    },
+    {
+      "concurrency": 200,
+      "operations": 2000,
+      "passed": 2000,
+      "failed": [],
+      "distinctBackends": 200,
+      "p50Ms": 245.62869299999875,
+      "p95Ms": 854.4078580000023,
+      "elapsedMs": 3384.2629089999973
+    }
+  ],
+  "races": [
+    {
+      "name": "200 identical simultaneous submissions",
+      "accepted": 200,
+      "monetaryEffects": 1
+    },
+    {
+      "name": "same nonce with different payload",
+      "accepted": 1,
+      "rejected": 1
+    },
+    {
+      "name": "two additions competing for one active seat",
+      "accepted": 1,
+      "rejected": 1
+    },
+    {
+      "name": "payroll close against cash adjustment",
+      "consistentFrozenPayroll": true,
+      "expectedClosedRejections": 0
+    },
+    {
+      "name": "100 repeated attendance captures with one photo metadata id",
+      "accepted": 1,
+      "expectedRejections": 99,
+      "storedRecords": 1,
+      "realPhotoUpload": false
+    }
+  ],
+  "postgres": "PostgreSQL 18.6 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 7.5.0-3ubuntu1~18.04) 7.5.0, 64-bit",
+  "companies": 2000,
+  "employees": 130000,
+  "passed": true,
+  "localClusterRemoved": true
+}
