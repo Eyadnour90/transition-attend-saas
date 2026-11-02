@@ -1,0 +1,154 @@
+{
+  "hosted100": {
+    "roundTripMs": 54802,
+    "checks": 3800,
+    "premium": 50,
+    "standard": 50,
+    "companies": 100,
+    "elapsedMs": 48729.12,
+    "transport": "SQL role simulation; not HTTP/Auth/email/device/load capacity",
+    "writeP95Ms": 5.3044,
+    "timedWrites": 300,
+    "employeeRows": 6500,
+    "syntheticUsers": 403,
+    "successfulBusinessWrites": 9000,
+    "crossTenantMatrix": "100 directed neighboring tenant pairs; 4 assertions per pair. All 9,900 pairs tested locally."
+  },
+  "operatorBatches": {
+    "warning": "Native management tool serialized calls; these are NOT concurrent capacity measurements.",
+    "stages": [
+      {
+        "requestedParallelism": 1,
+        "calls": [
+          {
+            "roundTripMs": 7566,
+            "checks": 700,
+            "premium": 5,
+            "standard": 5,
+            "companies": 10,
+            "elapsedMs": 2919.937,
+            "transport": "SQL role simulation; not HTTP/Auth/email/device/load capacity",
+            "writeP95Ms": 6.26684999999999,
+            "timedWrites": 30,
+            "employeeRows": 650,
+            "syntheticUsers": 43,
+            "successfulBusinessWrites": 900
+          }
+        ]
+      },
+      {
+        "requestedParallelism": 2,
+        "calls": [
+          {
+            "roundTripMs": 6774,
+            "checks": 700,
+            "premium": 5,
+            "standard": 5,
+            "companies": 10,
+            "elapsedMs": 2298.788,
+            "transport": "SQL role simulation; not HTTP/Auth/email/device/load capacity",
+            "writeP95Ms": 3.17215,
+            "timedWrites": 30,
+            "employeeRows": 650,
+            "syntheticUsers": 43,
+            "successfulBusinessWrites": 900
+          },
+          {
+            "roundTripMs": 13949,
+            "checks": 700,
+            "premium": 5,
+            "standard": 5,
+            "companies": 10,
+            "elapsedMs": 2222.892,
+            "transport": "SQL role simulation; not HTTP/Auth/email/device/load capacity",
+            "writeP95Ms": 3.61215,
+            "timedWrites": 30,
+            "employeeRows": 650,
+            "syntheticUsers": 43,
+            "successfulBusinessWrites": 900
+          }
+        ]
+      },
+      {
+        "requestedParallelism": 5,
+        "calls": [
+          {
+            "roundTripMs": 27781,
+            "checks": 700,
+            "premium": 5,
+            "standard": 5,
+            "companies": 10,
+            "elapsedMs": 2186.263,
+            "transport": "SQL role simulation; not HTTP/Auth/email/device/load capacity",
+            "writeP95Ms": 4.08825,
+            "timedWrites": 30,
+            "employeeRows": 650,
+            "syntheticUsers": 43,
+            "successfulBusinessWrites": 900
+          },
+          {
+            "roundTripMs": 7373,
+            "checks": 700,
+            "premium": 5,
+            "standard": 5,
+            "companies": 10,
+            "elapsedMs": 2058.609,
+            "transport": "SQL role simulation; not HTTP/Auth/email/device/load capacity",
+            "writeP95Ms": 2.02165,
+            "timedWrites": 30,
+            "employeeRows": 650,
+            "syntheticUsers": 43,
+            "successfulBusinessWrites": 900
+          },
+          {
+            "roundTripMs": 21045,
+            "checks": 700,
+            "premium": 5,
+            "standard": 5,
+            "companies": 10,
+            "elapsedMs": 1793.49,
+            "transport": "SQL role simulation; not HTTP/Auth/email/device/load capacity",
+            "writeP95Ms": 2.10825,
+            "timedWrites": 30,
+            "employeeRows": 650,
+            "syntheticUsers": 43,
+            "successfulBusinessWrites": 900
+          },
+          {
+            "roundTripMs": 14505,
+            "checks": 700,
+            "premium": 5,
+            "standard": 5,
+            "companies": 10,
+            "elapsedMs": 1905.528,
+            "transport": "SQL role simulation; not HTTP/Auth/email/device/load capacity",
+            "writeP95Ms": 1.7273,
+            "timedWrites": 30,
+            "employeeRows": 650,
+            "syntheticUsers": 43,
+            "successfulBusinessWrites": 900
+          },
+          {
+            "roundTripMs": 34385,
+            "checks": 700,
+            "premium": 5,
+            "standard": 5,
+            "companies": 10,
+            "elapsedMs": 2178.335,
+            "transport": "SQL role simulation; not HTTP/Auth/email/device/load capacity",
+            "writeP95Ms": 3.61605,
+            "timedWrites": 30,
+            "employeeRows": 650,
+            "syntheticUsers": 43,
+            "successfulBusinessWrites": 900
+          }
+        ]
+      }
+    ]
+  },
+  "hostedInputIntegrity": {
+    "privateHelperDenied": true,
+    "invalidCommandsRejected": 7
+  },
+  "initialFullMatrix100": "57014 statement timeout at 55s; automatic rollback; not a passing stage"
+}

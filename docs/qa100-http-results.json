@@ -1,0 +1,32 @@
+{
+  "scope": "Anonymous malformed/missing-company HTTP only; not real companies, authenticated business load, payments or device QA",
+  "stages": [
+    {
+      "concurrency": 5,
+      "requests": 40,
+      "passed": 40,
+      "failed": [],
+      "p50Ms": 479,
+      "p95Ms": 4960,
+      "elapsedMs": 7981
+    },
+    {
+      "concurrency": 10,
+      "requests": 40,
+      "passed": 40,
+      "failed": [],
+      "p50Ms": 198,
+      "p95Ms": 4682,
+      "elapsedMs": 4871
+    },
+    {
+      "concurrency": 20,
+      "requests": 40,
+      "passed": 40,
+      "failed": [],
+      "p50Ms": 252,
+      "p95Ms": 5393,
+      "elapsedMs": 5592
+    }
+  ]
+}

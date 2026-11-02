@@ -5,6 +5,7 @@ set local statement_timeout='55s';
 do $qa$
 declare
  i int;j int;k int;n int;cap int;bcount int;checks int:=0;writes int:=0;
+ total int:=coalesce(nullif(current_setting('hodoory.qa_company_count',true),''),'20')::int;standard_count int;
  owners uuid[]:='{}';tenants uuid[]:='{}';workers uuid[]:='{}';staff uuid[]:='{}';
  u uuid;t uuid;b uuid;e uuid;w uuid;manager uuid;worker_e uuid;manager_e uuid;other_e uuid;
  platform uuid:=gen_random_uuid();supporter uuid:=gen_random_uuid();outsider uuid:=gen_random_uuid();
@@ -13,13 +14,14 @@ declare
  denied boolean;expected numeric;before_balance numeric;expires timestamptz;started timestamptz:=clock_timestamp();
  timings double precision[]:='{}';tick timestamptz;
 begin
+ if total<2 or total>100 or total%2<>0 then raise exception 'QA_COMPANY_COUNT_MUST_BE_EVEN_2_TO_100';end if;standard_count:=total/2;
  insert into auth.users(id,email,email_confirmed_at)values
  (platform,platform||'@example.invalid',now()),(supporter,supporter||'@example.invalid',now()),(outsider,outsider||'@example.invalid',now());
  insert into attend_private.platform_staff select platform,'platform_owner',true where not exists(select from attend_private.platform_staff where role='platform_owner'and active);
  insert into attend_private.platform_staff values(supporter,'support',true);
  -- A real owner's existing platform role is never modified. A pre-existing sole-owner row prevents a second one.
- for i in 1..20 loop
-  plan:=case when i<=10 then 'standard' else 'premium' end;cap:=case when i<=10 then 30 else 100 end;
+ for i in 1..total loop
+  plan:=case when i<=standard_count then 'standard' else 'premium' end;cap:=case when i<=standard_count then 30 else 100 end;
   u:=gen_random_uuid();insert into auth.users(id,email,email_confirmed_at)values(u,'qa20-owner-'||u||'@example.invalid',now());
   owners:=array_append(owners,u);perform set_config('request.jwt.claim.sub',u::text,true);
   set local role authenticated;
@@ -107,8 +109,8 @@ begin
   perform public.attend_command(t,gen_random_uuid(),jsonb_build_object('type','month.reopen','month',mon,'reason','QA reopen'));writes:=writes+1;
   reset role;
  end loop;
- -- Full cross-tenant matrix: each of 20 owners and employees attempts all other 19 companies.
- for i in 1..20 loop for j in 1..20 loop if i<>j then
+ -- Full cross-tenant matrix: each owner and selected employee attempts every other company.
+ for i in 1..total loop for j in 1..total loop if i<>j then
   for k in 1..2 loop
    perform set_config('request.jwt.claim.sub',case when k=1 then owners[i]else workers[i]end::text,true);set local role authenticated;
    denied:=false;begin perform public.attend_workspace(tenants[j],mon);exception when others then if sqlerrm like '%FORBIDDEN%'then denied:=true;else raise;end if;end;if not denied then raise exception 'QA20_CROSS_TENANT_READ';end if;checks:=checks+1;
@@ -116,7 +118,7 @@ begin
    reset role;
   end loop;
  end if;end loop;end loop;
- perform set_config('qa20.report',jsonb_build_object('companies',20,'standard',10,'premium',10,'employeeRows',(select count(*)from attend_private.employees where tenant_id=any(tenants)),'syntheticUsers',83,'checks',checks,'successfulBusinessWrites',writes,'timedWrites',array_length(timings,1),'writeP95Ms',(select percentile_cont(.95)within group(order by value)from unnest(timings)value),'elapsedMs',extract(epoch from clock_timestamp()-started)*1000,'transport','SQL role simulation; not HTTP/Auth/email/device/load capacity')::text,true);
+ perform set_config('qa20.report',jsonb_build_object('companies',total,'standard',standard_count,'premium',total-standard_count,'employeeRows',(select count(*)from attend_private.employees where tenant_id=any(tenants)),'syntheticUsers',total*4+3,'checks',checks,'successfulBusinessWrites',writes,'timedWrites',array_length(timings,1),'writeP95Ms',(select percentile_cont(.95)within group(order by value)from unnest(timings)value),'elapsedMs',extract(epoch from clock_timestamp()-started)*1000,'transport','SQL role simulation; not HTTP/Auth/email/device/load capacity')::text,true);
 end$qa$;
 select current_setting('qa20.report')::jsonb as report;
 rollback;

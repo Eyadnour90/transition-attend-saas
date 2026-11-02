@@ -1,6 +1,6 @@
 import{PGlite}from'@electric-sql/pglite';
 import{readFile}from'node:fs/promises';
-export async function currentDatabase(){
+export async function currentDatabase({skip=[]}={}){
  const db=new PGlite();
  try{
  await db.exec(`create role anon;create role authenticated;create role service_role;
@@ -17,7 +17,8 @@ export async function currentDatabase(){
  create function realtime.send(jsonb,text,text,boolean)returns void language plpgsql as $$begin return;end$$;
  create schema vault;create table vault.decrypted_secrets(name text,decrypted_secret text);
  create schema extensions;`);
- for(const file of['schema.sql','storage.sql','hodoory.sql','media-variable-fix.sql','company-portal.sql','quality-fixes.sql','performance.sql']){
+ for(const file of['schema.sql','storage.sql','hodoory.sql','media-variable-fix.sql','company-portal.sql','quality-fixes.sql','input-integrity.sql','performance.sql']){
+   if(skip.includes(file))continue;
    try{await db.exec(await readFile(new URL('../../supabase/'+file,import.meta.url),'utf8'))}catch(error){throw Error('SCHEMA_BOOTSTRAP '+file+': '+error.message)}
  }
  return db;

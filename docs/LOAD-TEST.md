@@ -1,4 +1,6 @@
-# Free-tier capacity test plan — not yet executed
+# Authenticated Free-tier capacity test plan — still pending
+
+Functional scale has now reached 100 companies / 6,500 staff locally and in a hosted rollback transaction. Public anonymous pressure reached concurrency 20. Neither is a real authenticated concurrency benchmark; see `QA-100-COMPANIES-2026-11-02.md` for executed evidence, timings, the 55s batch timeout and scope limits.
 
 Local PGlite tests verify rules/isolation, not hosted capacity. Use the NEW dedicated staging project with fictional tenants and separate employee tokens, never an existing operational system.
 
