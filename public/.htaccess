@@ -19,3 +19,11 @@ RewriteRule ^(.+?)/?$ $1/index.html [L]
 Header set Cache-Control "no-cache"
 </IfModule>
 </Files>
+
+# Installation metadata must revalidate; fresh icon paths bypass older mobile caches.
+AddType application/manifest+json .webmanifest
+<FilesMatch "\.(html|webmanifest)$">
+<IfModule mod_headers.c>
+Header always set Cache-Control "no-cache, max-age=0, must-revalidate"
+</IfModule>
+</FilesMatch>
