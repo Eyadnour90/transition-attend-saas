@@ -1,0 +1,1088 @@
+{
+  "scope": "Real multi-connection PostgreSQL on an isolated GitHub runner. Synthetic SQL role claims; NOT Supabase Free capacity, real Auth HTTP, Realtime, devices, photos or payments.",
+  "stages": [
+    {
+      "concurrency": 5,
+      "operations": 2000,
+      "passed": 2000,
+      "failed": [],
+      "distinctBackends": 5,
+      "p50Ms": 5.294149000001198,
+      "p95Ms": 9.570738000002166,
+      "elapsedMs": 2297.9405210000004
+    },
+    {
+      "concurrency": 10,
+      "operations": 2000,
+      "passed": 2000,
+      "failed": [],
+      "distinctBackends": 10,
+      "p50Ms": 9.750692999998137,
+      "p95Ms": 15.27578100000028,
+      "elapsedMs": 1972.5631949999988
+    },
+    {
+      "concurrency": 25,
+      "operations": 2000,
+      "passed": 2000,
+      "failed": [],
+      "distinctBackends": 25,
+      "p50Ms": 24.41991400000188,
+      "p95Ms": 37.09825600000113,
+      "elapsedMs": 2105.156267999999
+    },
+    {
+      "concurrency": 50,
+      "operations": 2000,
+      "passed": 2000,
+      "failed": [],
+      "distinctBackends": 50,
+      "p50Ms": 50.561711999998806,
+      "p95Ms": 84.34145599999829,
+      "elapsedMs": 2294.5346739999986
+    },
+    {
+      "concurrency": 100,
+      "operations": 2000,
+      "passed": 2000,
+      "failed": [],
+      "distinctBackends": 100,
+      "p50Ms": 108.6817970000011,
+      "p95Ms": 267.48325900000054,
+      "elapsedMs": 2654.4939550000017
+    },
+    {
+      "concurrency": 200,
+      "operations": 2000,
+      "passed": 2000,
+      "failed": [],
+      "distinctBackends": 200,
+      "p50Ms": 247.67778700000054,
+      "p95Ms": 846.1918970000006,
+      "elapsedMs": 3379.216959000001
+    }
+  ],
+  "races": [
+    {
+      "name": "200 identical simultaneous submissions",
+      "accepted": 200,
+      "monetaryEffects": 1
+    },
+    {
+      "name": "same nonce with different payload",
+      "accepted": 1,
+      "rejected": 1
+    },
+    {
+      "name": "two additions competing for one active seat",
+      "accepted": 1,
+      "rejected": 1
+    },
+    {
+      "name": "payroll close against cash adjustment",
+      "consistentFrozenPayroll": true,
+      "expectedClosedRejections": 1
+    },
+    {
+      "name": "100 repeated attendance captures with one photo metadata id",
+      "accepted": 1,
+      "expectedRejections": 99,
+      "storedRecords": 1,
+      "realPhotoUpload": false
+    },
+    {
+      "name": "two stale employee forms",
+      "accepted": 1,
+      "staleRejected": 1
+    },
+    {
+      "name": "50 approvals for one leave request",
+      "accepted": 1,
+      "expectedRejections": 49,
+      "balanceDebits": 1
+    },
+    {
+      "name": "two overlapping leave approvals",
+      "accepted": 1,
+      "overlapRejected": 1
+    }
+  ],
+  "postgres": "PostgreSQL 18.6 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 7.5.0-3ubuntu1~18.04) 7.5.0, 64-bit",
+  "companies": 2000,
+  "employees": 130000,
+  "soak": {
+    "requestedSeconds": 7200,
+    "startedAt": "2026-11-02T21:30:58.514Z",
+    "scope": "Loopback PostgreSQL and synthetic SQL identities only",
+    "operations": 72000,
+    "writes": 36000,
+    "reads": 36000,
+    "unexpectedFailures": 0,
+    "samples": [
+      {
+        "elapsedSeconds": 0.385219975,
+        "operations": 100,
+        "p95Ms": 140.96360599999753,
+        "databaseBytes": 159766207,
+        "backends": 201,
+        "nodeRssBytes": 103596032
+      },
+      {
+        "elapsedSeconds": 60.310338816000005,
+        "operations": 700,
+        "p95Ms": 59.66367900000478,
+        "databaseBytes": 160924175,
+        "backends": 21,
+        "nodeRssBytes": 106680320
+      },
+      {
+        "elapsedSeconds": 120.30783550700001,
+        "operations": 1300,
+        "p95Ms": 49.15969600001699,
+        "databaseBytes": 161325583,
+        "backends": 21,
+        "nodeRssBytes": 75292672
+      },
+      {
+        "elapsedSeconds": 180.320741125,
+        "operations": 1900,
+        "p95Ms": 43.027765000006184,
+        "databaseBytes": 162158271,
+        "backends": 21,
+        "nodeRssBytes": 77783040
+      },
+      {
+        "elapsedSeconds": 240.42583184499998,
+        "operations": 2500,
+        "p95Ms": 62.95081599999685,
+        "databaseBytes": 162961087,
+        "backends": 21,
+        "nodeRssBytes": 80273408
+      },
+      {
+        "elapsedSeconds": 300.464829684,
+        "operations": 3100,
+        "p95Ms": 53.99422200000845,
+        "databaseBytes": 163690175,
+        "backends": 21,
+        "nodeRssBytes": 83025920
+      },
+      {
+        "elapsedSeconds": 360.444123128,
+        "operations": 3700,
+        "p95Ms": 43.91213199996855,
+        "databaseBytes": 164239039,
+        "backends": 21,
+        "nodeRssBytes": 83419136
+      },
+      {
+        "elapsedSeconds": 420.54891924000003,
+        "operations": 4300,
+        "p95Ms": 65.44367500004591,
+        "databaseBytes": 164910783,
+        "backends": 21,
+        "nodeRssBytes": 83337216
+      },
+      {
+        "elapsedSeconds": 480.58521019100004,
+        "operations": 4900,
+        "p95Ms": 67.50242699997034,
+        "databaseBytes": 165484223,
+        "backends": 21,
+        "nodeRssBytes": 83337216
+      },
+      {
+        "elapsedSeconds": 540.5726947339999,
+        "operations": 5500,
+        "p95Ms": 38.59971500001848,
+        "databaseBytes": 166024895,
+        "backends": 21,
+        "nodeRssBytes": 87801856
+      },
+      {
+        "elapsedSeconds": 600.681582547,
+        "operations": 6100,
+        "p95Ms": 57.350563999963924,
+        "databaseBytes": 166655679,
+        "backends": 21,
+        "nodeRssBytes": 88326144
+      },
+      {
+        "elapsedSeconds": 660.7137851450001,
+        "operations": 6700,
+        "p95Ms": 54.65430399996694,
+        "databaseBytes": 167139007,
+        "backends": 21,
+        "nodeRssBytes": 88588288
+      },
+      {
+        "elapsedSeconds": 720.695802438,
+        "operations": 7300,
+        "p95Ms": 42.33759699994698,
+        "databaseBytes": 168007359,
+        "backends": 21,
+        "nodeRssBytes": 89767936
+      },
+      {
+        "elapsedSeconds": 780.755688082,
+        "operations": 7900,
+        "p95Ms": 40.02580200007651,
+        "databaseBytes": 168859327,
+        "backends": 21,
+        "nodeRssBytes": 84742144
+      },
+      {
+        "elapsedSeconds": 840.842741571,
+        "operations": 8500,
+        "p95Ms": 56.104809000040404,
+        "databaseBytes": 169432767,
+        "backends": 21,
+        "nodeRssBytes": 84742144
+      },
+      {
+        "elapsedSeconds": 900.8850248090001,
+        "operations": 9100,
+        "p95Ms": 71.98132500005886,
+        "databaseBytes": 170178239,
+        "backends": 21,
+        "nodeRssBytes": 84873216
+      },
+      {
+        "elapsedSeconds": 960.86978006,
+        "operations": 9700,
+        "p95Ms": 48.48083699995186,
+        "databaseBytes": 170648079,
+        "backends": 21,
+        "nodeRssBytes": 91267072
+      },
+      {
+        "elapsedSeconds": 1020.9758783540002,
+        "operations": 10300,
+        "p95Ms": 62.855427000205964,
+        "databaseBytes": 171218623,
+        "backends": 21,
+        "nodeRssBytes": 91791360
+      },
+      {
+        "elapsedSeconds": 1081.007522039,
+        "operations": 10900,
+        "p95Ms": 72.23993999999948,
+        "databaseBytes": 171759295,
+        "backends": 21,
+        "nodeRssBytes": 91791360
+      },
+      {
+        "elapsedSeconds": 1140.98891074,
+        "operations": 11500,
+        "p95Ms": 40.23095200001262,
+        "databaseBytes": 172046015,
+        "backends": 21,
+        "nodeRssBytes": 86528000
+      },
+      {
+        "elapsedSeconds": 1201.079529731,
+        "operations": 12100,
+        "p95Ms": 70.05418500001542,
+        "databaseBytes": 172562111,
+        "backends": 21,
+        "nodeRssBytes": 86528000
+      },
+      {
+        "elapsedSeconds": 1261.128729791,
+        "operations": 12700,
+        "p95Ms": 56.785892999963835,
+        "databaseBytes": 172865215,
+        "backends": 21,
+        "nodeRssBytes": 86528000
+      },
+      {
+        "elapsedSeconds": 1321.13834857,
+        "operations": 13300,
+        "p95Ms": 43.2172089999076,
+        "databaseBytes": 173225663,
+        "backends": 21,
+        "nodeRssBytes": 92737536
+      },
+      {
+        "elapsedSeconds": 1381.1800956990003,
+        "operations": 13900,
+        "p95Ms": 48.18074900005013,
+        "databaseBytes": 173536959,
+        "backends": 21,
+        "nodeRssBytes": 92737536
+      },
+      {
+        "elapsedSeconds": 1441.27438461,
+        "operations": 14500,
+        "p95Ms": 52.946320000104606,
+        "databaseBytes": 173889215,
+        "backends": 21,
+        "nodeRssBytes": 93917184
+      },
+      {
+        "elapsedSeconds": 1501.322621367,
+        "operations": 15100,
+        "p95Ms": 66.91343499999493,
+        "databaseBytes": 174200511,
+        "backends": 21,
+        "nodeRssBytes": 89956352
+      },
+      {
+        "elapsedSeconds": 1561.321574707,
+        "operations": 15700,
+        "p95Ms": 43.56221200013533,
+        "databaseBytes": 174503615,
+        "backends": 21,
+        "nodeRssBytes": 89956352
+      },
+      {
+        "elapsedSeconds": 1621.415808187,
+        "operations": 16300,
+        "p95Ms": 53.674512000055984,
+        "databaseBytes": 175027903,
+        "backends": 21,
+        "nodeRssBytes": 89956352
+      },
+      {
+        "elapsedSeconds": 1681.465156213,
+        "operations": 16900,
+        "p95Ms": 60.82289499999024,
+        "databaseBytes": 175437503,
+        "backends": 21,
+        "nodeRssBytes": 89956352
+      },
+      {
+        "elapsedSeconds": 1741.439518823,
+        "operations": 17500,
+        "p95Ms": 49.70103499991819,
+        "databaseBytes": 175822527,
+        "backends": 21,
+        "nodeRssBytes": 94855168
+      },
+      {
+        "elapsedSeconds": 1801.542639803,
+        "operations": 18100,
+        "p95Ms": 67.61804300011136,
+        "databaseBytes": 176174783,
+        "backends": 21,
+        "nodeRssBytes": 94887936
+      },
+      {
+        "elapsedSeconds": 1861.591458535,
+        "operations": 18700,
+        "p95Ms": 58.33719400013797,
+        "databaseBytes": 176625343,
+        "backends": 21,
+        "nodeRssBytes": 94887936
+      },
+      {
+        "elapsedSeconds": 1921.583722291,
+        "operations": 19300,
+        "p95Ms": 43.14320799987763,
+        "databaseBytes": 176993983,
+        "backends": 21,
+        "nodeRssBytes": 89956352
+      },
+      {
+        "elapsedSeconds": 1981.620549626,
+        "operations": 19900,
+        "p95Ms": 62.05765400012024,
+        "databaseBytes": 177370815,
+        "backends": 21,
+        "nodeRssBytes": 89956352
+      },
+      {
+        "elapsedSeconds": 2041.719748515,
+        "operations": 20500,
+        "p95Ms": 71.27462400007062,
+        "databaseBytes": 177804991,
+        "backends": 21,
+        "nodeRssBytes": 89956352
+      },
+      {
+        "elapsedSeconds": 2101.76952698,
+        "operations": 21100,
+        "p95Ms": 67.84047199971974,
+        "databaseBytes": 178075327,
+        "backends": 21,
+        "nodeRssBytes": 89956352
+      },
+      {
+        "elapsedSeconds": 2161.744599238,
+        "operations": 21700,
+        "p95Ms": 49.53968899976462,
+        "databaseBytes": 178419391,
+        "backends": 21,
+        "nodeRssBytes": 94855168
+      },
+      {
+        "elapsedSeconds": 2221.8374652439998,
+        "operations": 22300,
+        "p95Ms": 54.82838199986145,
+        "databaseBytes": 178845375,
+        "backends": 21,
+        "nodeRssBytes": 94924800
+      },
+      {
+        "elapsedSeconds": 2281.8889979630003,
+        "operations": 22900,
+        "p95Ms": 59.5660410001874,
+        "databaseBytes": 179156671,
+        "backends": 21,
+        "nodeRssBytes": 89989120
+      },
+      {
+        "elapsedSeconds": 2341.869662406,
+        "operations": 23500,
+        "p95Ms": 44.17006799997762,
+        "databaseBytes": 179558079,
+        "backends": 21,
+        "nodeRssBytes": 89989120
+      },
+      {
+        "elapsedSeconds": 2401.977030548,
+        "operations": 24100,
+        "p95Ms": 62.09336999990046,
+        "databaseBytes": 179902143,
+        "backends": 21,
+        "nodeRssBytes": 89989120
+      },
+      {
+        "elapsedSeconds": 2462.0185026560002,
+        "operations": 24700,
+        "p95Ms": 69.84294500015676,
+        "databaseBytes": 180319935,
+        "backends": 21,
+        "nodeRssBytes": 89989120
+      },
+      {
+        "elapsedSeconds": 2522.009097903,
+        "operations": 25300,
+        "p95Ms": 44.01319899968803,
+        "databaseBytes": 180688575,
+        "backends": 21,
+        "nodeRssBytes": 94752768
+      },
+      {
+        "elapsedSeconds": 2582.0556548649997,
+        "operations": 25900,
+        "p95Ms": 49.23237999994308,
+        "databaseBytes": 181089983,
+        "backends": 21,
+        "nodeRssBytes": 94752768
+      },
+      {
+        "elapsedSeconds": 2642.152071693,
+        "operations": 26500,
+        "p95Ms": 56.001468000002205,
+        "databaseBytes": 181540543,
+        "backends": 21,
+        "nodeRssBytes": 95801344
+      },
+      {
+        "elapsedSeconds": 2702.17944185,
+        "operations": 27100,
+        "p95Ms": 55.986920999828726,
+        "databaseBytes": 182064831,
+        "backends": 21,
+        "nodeRssBytes": 89956352
+      },
+      {
+        "elapsedSeconds": 2762.163969644,
+        "operations": 27700,
+        "p95Ms": 46.41013199975714,
+        "databaseBytes": 182441663,
+        "backends": 21,
+        "nodeRssBytes": 89956352
+      },
+      {
+        "elapsedSeconds": 2822.267032186,
+        "operations": 28300,
+        "p95Ms": 66.04584300005808,
+        "databaseBytes": 182843071,
+        "backends": 21,
+        "nodeRssBytes": 89956352
+      },
+      {
+        "elapsedSeconds": 2882.304615708,
+        "operations": 28900,
+        "p95Ms": 64.37353499978781,
+        "databaseBytes": 183359167,
+        "backends": 21,
+        "nodeRssBytes": 89956352
+      },
+      {
+        "elapsedSeconds": 2942.293426183,
+        "operations": 29500,
+        "p95Ms": 50.63078500004485,
+        "databaseBytes": 183711423,
+        "backends": 21,
+        "nodeRssBytes": 94851072
+      },
+      {
+        "elapsedSeconds": 3002.388880424,
+        "operations": 30100,
+        "p95Ms": 75.91585200000554,
+        "databaseBytes": 184153791,
+        "backends": 21,
+        "nodeRssBytes": 95899648
+      },
+      {
+        "elapsedSeconds": 3062.4463692530003,
+        "operations": 30700,
+        "p95Ms": 57.780141999945045,
+        "databaseBytes": 184719039,
+        "backends": 21,
+        "nodeRssBytes": 89927680
+      },
+      {
+        "elapsedSeconds": 3122.438750387,
+        "operations": 31300,
+        "p95Ms": 53.88198900036514,
+        "databaseBytes": 185063103,
+        "backends": 21,
+        "nodeRssBytes": 89927680
+      },
+      {
+        "elapsedSeconds": 3182.485294258,
+        "operations": 31900,
+        "p95Ms": 55.07581900013611,
+        "databaseBytes": 185472703,
+        "backends": 21,
+        "nodeRssBytes": 89927680
+      },
+      {
+        "elapsedSeconds": 3242.574488648,
+        "operations": 32500,
+        "p95Ms": 61.114785000216216,
+        "databaseBytes": 186169023,
+        "backends": 21,
+        "nodeRssBytes": 89927680
+      },
+      {
+        "elapsedSeconds": 3302.8035985580004,
+        "operations": 33100,
+        "p95Ms": 59.63403500011191,
+        "databaseBytes": 186554047,
+        "backends": 21,
+        "nodeRssBytes": 94732288
+      },
+      {
+        "elapsedSeconds": 3362.6127832889997,
+        "operations": 33700,
+        "p95Ms": 54.35732399998233,
+        "databaseBytes": 187078335,
+        "backends": 21,
+        "nodeRssBytes": 94732288
+      },
+      {
+        "elapsedSeconds": 3422.711438071,
+        "operations": 34300,
+        "p95Ms": 53.95964299980551,
+        "databaseBytes": 187569855,
+        "backends": 21,
+        "nodeRssBytes": 95780864
+      },
+      {
+        "elapsedSeconds": 3482.7588267680003,
+        "operations": 34900,
+        "p95Ms": 54.8902140003629,
+        "databaseBytes": 187840191,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 3542.750707431,
+        "operations": 35500,
+        "p95Ms": 52.9084009998478,
+        "databaseBytes": 187954879,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 3602.850760398,
+        "operations": 36100,
+        "p95Ms": 56.51144800009206,
+        "databaseBytes": 188438207,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 3662.87669547,
+        "operations": 36700,
+        "p95Ms": 59.56984500028193,
+        "databaseBytes": 189167295,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 3722.8841989430002,
+        "operations": 37300,
+        "p95Ms": 65.5157050001435,
+        "databaseBytes": 189757119,
+        "backends": 21,
+        "nodeRssBytes": 94851072
+      },
+      {
+        "elapsedSeconds": 3782.934431404,
+        "operations": 37900,
+        "p95Ms": 51.74903800012544,
+        "databaseBytes": 190052031,
+        "backends": 21,
+        "nodeRssBytes": 94851072
+      },
+      {
+        "elapsedSeconds": 3843.032740971,
+        "operations": 38500,
+        "p95Ms": 61.77613699994981,
+        "databaseBytes": 190609087,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 3903.0803731650003,
+        "operations": 39100,
+        "p95Ms": 60.806907000020146,
+        "databaseBytes": 191166143,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 3963.0730214420005,
+        "operations": 39700,
+        "p95Ms": 41.0447100000456,
+        "databaseBytes": 191455759,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 4023.164376987,
+        "operations": 40300,
+        "p95Ms": 65.10142200021073,
+        "databaseBytes": 191960767,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 4083.207238531,
+        "operations": 40900,
+        "p95Ms": 69.3797280001454,
+        "databaseBytes": 192403135,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 4143.196068232,
+        "operations": 41500,
+        "p95Ms": 49.82963200006634,
+        "databaseBytes": 192829119,
+        "backends": 21,
+        "nodeRssBytes": 94851072
+      },
+      {
+        "elapsedSeconds": 4203.281686364,
+        "operations": 42100,
+        "p95Ms": 57.84204699937254,
+        "databaseBytes": 193156799,
+        "backends": 21,
+        "nodeRssBytes": 95899648
+      },
+      {
+        "elapsedSeconds": 4263.327645085001,
+        "operations": 42700,
+        "p95Ms": 77.50965799950063,
+        "databaseBytes": 193500863,
+        "backends": 21,
+        "nodeRssBytes": 90001408
+      },
+      {
+        "elapsedSeconds": 4323.324454331,
+        "operations": 43300,
+        "p95Ms": 48.775806000456214,
+        "databaseBytes": 193918655,
+        "backends": 21,
+        "nodeRssBytes": 90001408
+      },
+      {
+        "elapsedSeconds": 4383.365739617,
+        "operations": 43900,
+        "p95Ms": 50.49958399962634,
+        "databaseBytes": 194361023,
+        "backends": 21,
+        "nodeRssBytes": 90001408
+      },
+      {
+        "elapsedSeconds": 4443.47144,
+        "operations": 44500,
+        "p95Ms": 70.94511299952865,
+        "databaseBytes": 194737855,
+        "backends": 21,
+        "nodeRssBytes": 90001408
+      },
+      {
+        "elapsedSeconds": 4503.671119858001,
+        "operations": 45100,
+        "p95Ms": 59.796440000645816,
+        "databaseBytes": 195081919,
+        "backends": 21,
+        "nodeRssBytes": 94883840
+      },
+      {
+        "elapsedSeconds": 4563.503224151001,
+        "operations": 45700,
+        "p95Ms": 54.063693000003695,
+        "databaseBytes": 195606207,
+        "backends": 21,
+        "nodeRssBytes": 94883840
+      },
+      {
+        "elapsedSeconds": 4623.598317571,
+        "operations": 46300,
+        "p95Ms": 63.81137999985367,
+        "databaseBytes": 196073151,
+        "backends": 21,
+        "nodeRssBytes": 94842880
+      },
+      {
+        "elapsedSeconds": 4683.649285453,
+        "operations": 46900,
+        "p95Ms": 71.0544029995799,
+        "databaseBytes": 196392639,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 4743.650446978,
+        "operations": 47500,
+        "p95Ms": 50.22677499987185,
+        "databaseBytes": 196859583,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 4803.727917554999,
+        "operations": 48100,
+        "p95Ms": 62.085124000906944,
+        "databaseBytes": 197269183,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 4863.783430456,
+        "operations": 48700,
+        "p95Ms": 71.1136130001396,
+        "databaseBytes": 197588671,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 4923.781757998,
+        "operations": 49300,
+        "p95Ms": 52.270502999424934,
+        "databaseBytes": 197957311,
+        "backends": 21,
+        "nodeRssBytes": 94892032
+      },
+      {
+        "elapsedSeconds": 4983.829097516,
+        "operations": 49900,
+        "p95Ms": 47.83887100033462,
+        "databaseBytes": 198301375,
+        "backends": 21,
+        "nodeRssBytes": 94892032
+      },
+      {
+        "elapsedSeconds": 5043.927691202,
+        "operations": 50500,
+        "p95Ms": 70.74843300040811,
+        "databaseBytes": 198620863,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 5103.981171819,
+        "operations": 51100,
+        "p95Ms": 62.38103799987584,
+        "databaseBytes": 198915775,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 5163.971506912,
+        "operations": 51700,
+        "p95Ms": 47.513305000029504,
+        "databaseBytes": 199177919,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 5224.061240582,
+        "operations": 52300,
+        "p95Ms": 61.93418200034648,
+        "databaseBytes": 199481023,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 5284.10205653,
+        "operations": 52900,
+        "p95Ms": 70.61541600059718,
+        "databaseBytes": 199833279,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 5344.084529117999,
+        "operations": 53500,
+        "p95Ms": 65.46154600009322,
+        "databaseBytes": 200373951,
+        "backends": 21,
+        "nodeRssBytes": 94842880
+      },
+      {
+        "elapsedSeconds": 5404.176679246,
+        "operations": 54100,
+        "p95Ms": 62.15094699990004,
+        "databaseBytes": 200783551,
+        "backends": 21,
+        "nodeRssBytes": 94797824
+      },
+      {
+        "elapsedSeconds": 5464.217770032,
+        "operations": 54700,
+        "p95Ms": 64.41151199955493,
+        "databaseBytes": 201365183,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 5524.2013848550005,
+        "operations": 55300,
+        "p95Ms": 63.325395999476314,
+        "databaseBytes": 201692863,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 5584.233940127,
+        "operations": 55900,
+        "p95Ms": 48.49927700031549,
+        "databaseBytes": 202053311,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 5644.323678875,
+        "operations": 56500,
+        "p95Ms": 65.2718219999224,
+        "databaseBytes": 202356415,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 5704.52563339,
+        "operations": 57100,
+        "p95Ms": 65.33640400040895,
+        "databaseBytes": 202749631,
+        "backends": 21,
+        "nodeRssBytes": 95105024
+      },
+      {
+        "elapsedSeconds": 5764.349157623999,
+        "operations": 57700,
+        "p95Ms": 50.76051799952984,
+        "databaseBytes": 203085503,
+        "backends": 21,
+        "nodeRssBytes": 95105024
+      },
+      {
+        "elapsedSeconds": 5824.4475720870005,
+        "operations": 58300,
+        "p95Ms": 63.63219799939543,
+        "databaseBytes": 203404991,
+        "backends": 21,
+        "nodeRssBytes": 89915392
+      },
+      {
+        "elapsedSeconds": 5884.48931883,
+        "operations": 58900,
+        "p95Ms": 66.95351899974048,
+        "databaseBytes": 203749055,
+        "backends": 21,
+        "nodeRssBytes": 89915392
+      },
+      {
+        "elapsedSeconds": 5944.474619337,
+        "operations": 59500,
+        "p95Ms": 50.62249600049108,
+        "databaseBytes": 204076735,
+        "backends": 21,
+        "nodeRssBytes": 89915392
+      },
+      {
+        "elapsedSeconds": 6004.585217685,
+        "operations": 60100,
+        "p95Ms": 75.19363799970597,
+        "databaseBytes": 204592831,
+        "backends": 21,
+        "nodeRssBytes": 89915392
+      },
+      {
+        "elapsedSeconds": 6064.6042152850005,
+        "operations": 60700,
+        "p95Ms": 60.108177000656724,
+        "databaseBytes": 204928703,
+        "backends": 21,
+        "nodeRssBytes": 89915392
+      },
+      {
+        "elapsedSeconds": 6124.616507129001,
+        "operations": 61300,
+        "p95Ms": 55.37320899963379,
+        "databaseBytes": 205264575,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 6184.653440229999,
+        "operations": 61900,
+        "p95Ms": 50.04796000011265,
+        "databaseBytes": 205756095,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 6244.7467559120005,
+        "operations": 62500,
+        "p95Ms": 60.398963999934494,
+        "databaseBytes": 206051007,
+        "backends": 21,
+        "nodeRssBytes": 91340800
+      },
+      {
+        "elapsedSeconds": 6304.779929108,
+        "operations": 63100,
+        "p95Ms": 61.649232000112534,
+        "databaseBytes": 206550719,
+        "backends": 21,
+        "nodeRssBytes": 91340800
+      },
+      {
+        "elapsedSeconds": 6364.802540976,
+        "operations": 63700,
+        "p95Ms": 51.683740000240505,
+        "databaseBytes": 206911167,
+        "backends": 21,
+        "nodeRssBytes": 91340800
+      },
+      {
+        "elapsedSeconds": 6424.889214862,
+        "operations": 64300,
+        "p95Ms": 60.44699800014496,
+        "databaseBytes": 207541951,
+        "backends": 21,
+        "nodeRssBytes": 91340800
+      },
+      {
+        "elapsedSeconds": 6484.930457703,
+        "operations": 64900,
+        "p95Ms": 74.39729500003159,
+        "databaseBytes": 208074431,
+        "backends": 21,
+        "nodeRssBytes": 91340800
+      },
+      {
+        "elapsedSeconds": 6544.913377264001,
+        "operations": 65500,
+        "p95Ms": 54.01257700007409,
+        "databaseBytes": 208524991,
+        "backends": 21,
+        "nodeRssBytes": 95092736
+      },
+      {
+        "elapsedSeconds": 6605.004481028,
+        "operations": 66100,
+        "p95Ms": 59.89757699985057,
+        "databaseBytes": 208959167,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 6665.038108042,
+        "operations": 66700,
+        "p95Ms": 70.08217099960893,
+        "databaseBytes": 209344191,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 6725.03544222,
+        "operations": 67300,
+        "p95Ms": 49.30201299954206,
+        "databaseBytes": 209663679,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 6785.073109051001,
+        "operations": 67900,
+        "p95Ms": 59.11989000067115,
+        "databaseBytes": 210114239,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 6845.142601516,
+        "operations": 68500,
+        "p95Ms": 70.56112400069833,
+        "databaseBytes": 210441919,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 6905.371154202,
+        "operations": 69100,
+        "p95Ms": 56.476861000061035,
+        "databaseBytes": 210794175,
+        "backends": 21,
+        "nodeRssBytes": 94838784
+      },
+      {
+        "elapsedSeconds": 6965.182348025,
+        "operations": 69700,
+        "p95Ms": 49.372387000359595,
+        "databaseBytes": 211187391,
+        "backends": 21,
+        "nodeRssBytes": 94838784
+      },
+      {
+        "elapsedSeconds": 7025.267724656,
+        "operations": 70300,
+        "p95Ms": 75.52458900026977,
+        "databaseBytes": 211498687,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 7085.307046192,
+        "operations": 70900,
+        "p95Ms": 65.83159200008959,
+        "databaseBytes": 211744447,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      },
+      {
+        "elapsedSeconds": 7145.311362726,
+        "operations": 71500,
+        "p95Ms": 46.07759100012481,
+        "databaseBytes": 212309695,
+        "backends": 21,
+        "nodeRssBytes": 89960448
+      }
+    ],
+    "elapsedSeconds": 7200.000482654,
+    "completed": true
+  },
+  "passed": true,
+  "localClusterRemoved": true
+}

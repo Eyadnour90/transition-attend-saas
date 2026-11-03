@@ -11,3 +11,5 @@ test('approved request is not deducted from a balance twice',()=>{const s=review
 test('free trial ends at fifteen days without a paid renewal grace period',()=>{const end=Date.parse('2026-11-16T00:00:00Z');assert.equal(billingState({expiresAt:new Date(end).toISOString(),billingStatus:'trial'},end-1),'active');assert.equal(billingState({expiresAt:new Date(end).toISOString(),billingStatus:'trial'},end),'blocked')});
 
 test('money rounding follows PostgreSQL at negative half cents too',async()=>{const{round}=await import('../lib/domain.ts');assert.equal(round(-1.005),-1.01);assert.equal(round(1.005),1.01)});
+
+test('branch summary never calculates hidden colleague salaries and keeps personal payroll available',async()=>{const{summarize}=await import('../lib/domain.ts');const s=reviewSeed();s.me={id:'manager',role:'manager',employeeId:'e2',branchId:'b1',name:'QA manager'};for(const e of s.employees)if(e.id!=='e2'){delete e.salary;delete e.leaveBalance;delete e.permissionBalance}const x=summarize(s,'2026-11-18','2026-11');assert.equal(x.net,12500);assert(Number.isFinite(x.net));assert.equal(x.employees,3)});

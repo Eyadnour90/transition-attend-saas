@@ -82,6 +82,16 @@ try{
  assert.equal(Number((await control.query("select(payload->>'leaveBalance')::numeric balance from attend_private.employees where id=$1",[leaveFixture.employee])).rows[0].balance),20);report.races.push({name:'50 approvals for one leave request',accepted:1,expectedRejections:49,balanceDebits:1});
  const overlapFixture=fixtures[6],overlapIds=[await leave(overlapFixture,'QA overlap A'),await leave(overlapFixture,'QA overlap B')];
  const overlap=await batch(2,2,i=>execute(overlapFixture,{type:'request.decide',id:overlapIds[i],approve:true,reason:'QA overlap decision'}));assert.equal(overlap.filter(r=>r.ok).length,1);assert.equal(overlap.filter(r=>!r.ok&&r.error==='OVERLAPPING_LEAVE').length,1);report.races.push({name:'two overlapping leave approvals',accepted:1,overlapRejected:1});await save();
+ // Concurrent final approvals must create one waiver effect and preserve decision audit.
+ const waiverFixture=fixtures[7],waiverDay=(await control.query("select(now()at time zone 'Africa/Cairo')::date::text d")).rows[0].d;
+ await execute(waiverFixture,{type:'attendance.manual',employeeId:waiverFixture.employee,day:waiverDay,inTime:'09:35',outTime:'17:00',reason:'QA waiver race'});
+ const waiverRecord=(await control.query('select id,payload from attend_private.records where tenant_id=$1 and employee_id=$2 and day=$3',[waiverFixture.tenant,waiverFixture.employee,waiverDay])).rows[0];assert(Number(waiverRecord.payload.deduction)>0);
+ const waiverId=(await execute(waiverFixture,{type:'waiver.request',recordId:waiverRecord.id,reason:'QA waiver storm'})).result.id;
+ const waiverApprovals=await batch(50,50,()=>execute(waiverFixture,{type:'waiver.review',id:waiverId,approve:true,reason:'QA final approval'}));
+ assert.equal(waiverApprovals.filter(r=>r.ok).length,1);assert(waiverApprovals.filter(r=>!r.ok).every(r=>r.error==='REQUEST_ALREADY_DECIDED'));
+ assert.equal((await control.query('select payload from attend_private.records where id=$1',[waiverRecord.id])).rows[0].payload.waived,true);
+ assert.equal((await control.query('select status,final_reviewer from attend_private.deduction_waivers where id=$1',[waiverId])).rows[0].final_reviewer,waiverFixture.owner);
+ report.races.push({name:'50 final approvals for one deduction waiver',accepted:1,expectedRejections:49,waiverEffects:1});await save();
  if(soakSeconds){
   const started=performance.now(),deadline=started+soakSeconds*1000,eligible=fixtures.filter(x=>x.tenant!==closeFixture.tenant),initialReceipts=Number((await control.query('select count(*)n from attend_private.receipts')).rows[0].n);
   const today=(await control.query("select(now()at time zone 'Africa/Cairo')::date::text d")).rows[0].d;

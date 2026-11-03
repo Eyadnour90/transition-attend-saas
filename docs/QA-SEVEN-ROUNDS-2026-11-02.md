@@ -1,6 +1,6 @@
 # Hodoory seven-round adversarial audit — 2026-11-02
 
-**Status: rounds 1–6 passed; the real two-hour round 7 is running and is NOT yet certified.** No result below claims zero vulnerabilities or Supabase Free capacity. All business identities/tenants used for destructive and concurrent tests were fictional, in disposable databases or rollback-only transactions.
+**Status: all seven rounds passed; final two-hour evidence retrieved on 2026-11-03.** No result below claims zero vulnerabilities or Supabase Free capacity. All business identities/tenants used for destructive and concurrent tests were fictional, in disposable databases or rollback-only transactions.
 
 ## Execution status
 
@@ -12,9 +12,9 @@
 | 4. Conflicting operations | Real PostgreSQL at 5/10/25/50/100/200 distinct connections, 2,000 writes per stage, eight contention scenarios including stale employee forms, 50 concurrent approvals and overlapping leave decisions | Passed after stale-form protection |
 | 5. Current identity | Changed Auth email, removal of email confirmation, role downgrade/deactivation against an already-known user identity, revoked support access; plus existing company-entry/platform tests | Passed after current-identity guard |
 | 6. Independent accounting | 10,000 deterministic attendance cases compared against an integer-rational oracle and the actual SQL calculation; 2,000 random monthly payroll ledgers and frozen snapshots; negative half-cent rounding | Passed after decimal fixes |
-| 7. Sustained workload | 7,200 real wall-clock seconds; 20-worker bursts of 100 mixed operations every ten seconds, about ten operations/second average; half reads, other operations bonus, requests, attendance and local support | RUNNING — completion result pending |
+| 7. Sustained workload | 7,200 real wall-clock seconds; 20-worker bursts of 100 mixed operations every ten seconds, about ten operations/second average; half reads, other operations bonus, requests, attendance and local support | Passed — 72,000 operations, 7,200.00048 seconds, zero unexpected failures |
 
-The current isolated audit run is **41528556278**, job **125563066540**, branch `qa/seven-round-audit`, source commit `efdc8fe76c99ddf0ea995c4e2d3a51201c496f31`. Its workflow executes all seven rounds sequentially. Run **41527327249** was superseded after repairing test-runtime shutdown; do not use the cancelled run as the final soak result.
+The completed isolated audit run is **41528556278**, job **125563066540**, branch `qa/seven-round-audit`, source commit `efdc8fe76c99ddf0ea995c4e2d3a51201c496f31`. Its workflow executes all seven rounds sequentially. Run **41527327249** was superseded after repairing test-runtime shutdown; do not use the cancelled run as the final soak result.
 
 ## Demonstrated defects fixed
 
@@ -63,4 +63,4 @@ The fixture contains 2,000 companies; sustained writes exclude the company whose
 
 Security advisors still report private RLS-enabled tables without direct policies (intentional deny-direct access), `pg_net` in public, and disabled leaked-password protection. No unchecked grants or extension catalog edits were made. Remediation references: [private-table RLS](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy), [extension schema](https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public), [password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
 
-A follow-up result check is scheduled to retrieve the final long-run logs and update this report. Until that evidence exists, round 7 remains pending.
+The final log reported `passed: true`, `soak.completed: true`, `elapsedSeconds: 7200.000482654`, 36,000 writes, 36,000 reads, zero unexpected failures and `localClusterRemoved: true`. It contains 120 samples; the final sample at 7,145 seconds recorded p95 46.08 ms and database size 212,309,695 bytes. Full aggregate evidence is in `QA-SEVEN-SOAK-2026-11-02.json`. This completed soak used the source commit above, before the subsequent HR/waiver feature; the new feature has separate functional and concurrency validation. These are isolated runner results, not certification of hosted Supabase Free capacity.
