@@ -1,5 +1,5 @@
 import{companyPath,validCompanyId}from'./company-portal.ts';
-export type PaymentReceipt={status:'confirmed';mode:'test';transactionId:string;tenantId:string;companyName:string;amountMinor:number;currency:'EGP';confirmedAt:string};
+export type PaymentReceipt={status:'confirmed';mode:'test';transactionId:string;tenantId:string;companyName:string;amountMinor:number;currency:'EGP';confirmedAt:string;purpose?:'setup'|'renew'};
 export function paymentTransaction(search:string){const id=new URLSearchParams(search).get('id')||'';return /^[1-9][0-9]{0,31}$/.test(id)?id:''}
 export function confirmedPayment(data:unknown,transactionId:string):PaymentReceipt|null{
  if(!/^[1-9][0-9]{0,31}$/.test(transactionId)||!data||typeof data!=='object')return null;const r=data as Record<string,unknown>;

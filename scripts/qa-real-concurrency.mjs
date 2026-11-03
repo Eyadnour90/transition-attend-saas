@@ -92,6 +92,25 @@ try{
  assert.equal((await control.query('select payload from attend_private.records where id=$1',[waiverRecord.id])).rows[0].payload.waived,true);
  assert.equal((await control.query('select status,final_reviewer from attend_private.deduction_waivers where id=$1',[waiverId])).rows[0].final_reviewer,waiverFixture.owner);
  report.races.push({name:'50 final approvals for one deduction waiver',accepted:1,expectedRejections:49,waiverEffects:1});await save();
+ // Real multi-connection payment ledger races. Synthetic TEST callbacks, no gateway or money.
+ const billingOwner=crypto.randomUUID();await control.query('insert into auth.users(id,email,email_confirmed_at)values($1,$2,now())',[billingOwner,billingOwner+'@example.invalid']);
+ await control.query('insert into vault.decrypted_secrets(name,decrypted_secret)values($1,$2)',['hodoory_paymob_test_v1',JSON.stringify({mode:'test',integrationId:12345,publicKey:'egy_pk_test_fixture',secretKey:'egy_sk_test_fixture',hmac:'fictional-hmac-fixture-only'})]);
+ async function billingRpc(role,name,args){const client=await pool.connect();try{await client.query('begin');await client.query("set local statement_timeout='8s'");await client.query("select set_config('request.jwt.claim.sub',$1,true)",[billingOwner]);await client.query('set local role '+role);const result=(await client.query(`select public.${name}(${args.map((_,i)=>'$'+(i+1)).join(',')})result`,args)).rows[0].result;await client.query('commit');return{result}}catch(e){await client.query('rollback').catch(()=>{});throw e}finally{client.release()}}
+ const billingTenant=(await billingRpc('authenticated','hodoory_start',[{name:'QA owner',company:'QA billing race',address:'Fictional QA street',city:'Cairo',postalCode:'11511',phone:'01000000000',country:'EG',plan:'premium',paymentMethod:'card',consent:true}])).result;
+ const preparations=await batch(50,50,()=>billingRpc('authenticated','hodoory_checkout_prepare',[billingTenant,'premium','setup']));assert.equal(preparations.filter(r=>r.ok).length,1);assert(preparations.filter(r=>!r.ok).every(r=>r.error==='CHECKOUT_IN_PROGRESS'));
+ const billingAttempt=preparations.find(r=>r.ok).result;
+ await billingRpc('service_role','hodoory_billing_service',['bind',{id:billingAttempt.id,orderId:'123456789',intentionId:'qa-intention',url:'https://accept.paymob.com/unifiedcheckout/?publicKey=egy_pk_test_fixture&clientSecret=fictional'}]);
+ const billingBody={mode:'test',orderId:'123456789',transactionId:'987654321',integrationId:'12345',amountMinor:99900,currency:'EGP',state:'confirmed'};
+ const callbacks=await batch(50,50,()=>billingRpc('service_role','hodoory_billing_service',['callback',billingBody]));assert(callbacks.every(r=>r.ok));
+ assert.equal(Number((await control.query('select count(*)n from attend_private.trial_claims where tenant_id=$1',[billingTenant])).rows[0].n),1);assert.equal(Number((await control.query('select count(*)n from attend_private.payment_events where tenant_id=$1',[billingTenant])).rows[0].n),1);
+ report.races.push({name:'50 checkout preparations and 50 repeated TEST setup callbacks',intentions:1,trialClaims:1,paymentEffects:1,realGateway:false});
+ const renewalAttempt=(await billingRpc('authenticated','hodoory_checkout_prepare',[billingTenant,'premium','renew'])).result;
+ await billingRpc('service_role','hodoory_billing_service',['bind',{id:renewalAttempt.id,orderId:'123456790',intentionId:'qa-renewal',url:'https://accept.paymob.com/unifiedcheckout/?publicKey=egy_pk_test_fixture&clientSecret=fictional'}]);
+ const expectedExpiry=(await control.query("select((payload->>'expiresAt')::timestamptz+interval '1 month')::text expected from attend_private.tenants where id=$1",[billingTenant])).rows[0].expected;
+ const renewals=await batch(50,50,()=>billingRpc('service_role','hodoory_billing_service',['callback',{...billingBody,orderId:'123456790',transactionId:'987654322'}]));assert(renewals.every(r=>r.ok));
+ assert.equal(new Date((await control.query('select payload from attend_private.tenants where id=$1',[billingTenant])).rows[0].payload.expiresAt).getTime(),new Date(expectedExpiry).getTime());
+ assert.equal(Number((await control.query("select count(*)n from attend_private.audit where tenant_id=$1 and event='subscription.test.renewed'",[billingTenant])).rows[0].n),1);
+ report.races.push({name:'50 repeated TEST renewal callbacks',monthsAdded:1,renewalAuditEffects:1,realGateway:false});await save();
  if(soakSeconds){
   const started=performance.now(),deadline=started+soakSeconds*1000,eligible=fixtures.filter(x=>x.tenant!==closeFixture.tenant),initialReceipts=Number((await control.query('select count(*)n from attend_private.receipts')).rows[0].n);
   const today=(await control.query("select(now()at time zone 'Africa/Cairo')::date::text d")).rows[0].d;
