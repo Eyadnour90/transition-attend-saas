@@ -13,4 +13,4 @@ export const BOOTSTRAP_SQL=`create role anon;create role authenticated;create ro
  create function realtime.send(jsonb,text,text,boolean)returns void language plpgsql as $$begin return;end$$;
  create schema vault;create table vault.decrypted_secrets(name text,decrypted_secret text);
  create schema extensions;`;
-export const SCHEMA_FILES=['schema.sql','storage.sql','hodoory.sql','media-variable-fix.sql','company-portal.sql','quality-fixes.sql','input-integrity.sql','policy-integer-guards.sql','performance.sql','queue-performance.sql','media-revocation.sql','session-and-edit-guards.sql','decimal-accounting.sql','staff-permissions.sql','payment-return.sql','paymob-test.sql'];
+export const SCHEMA_FILES=['schema.sql','storage.sql','hodoory.sql','media-variable-fix.sql','company-portal.sql','quality-fixes.sql','input-integrity.sql','policy-integer-guards.sql','performance.sql','queue-performance.sql','media-revocation.sql','session-and-edit-guards.sql','decimal-accounting.sql','staff-permissions.sql','payment-return.sql','paymob-test.sql','maintenance-reconciliation.sql'];

@@ -1,0 +1,125 @@
+{
+  "scope": "Anonymous or unsigned JWT HTTP guards only; not real authenticated sessions, token expiry, password reset delivery or capacity",
+  "passed": true,
+  "results": [
+    {
+      "name": "anonymous workspace",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 7711.698297000001
+    },
+    {
+      "name": "anonymous identity",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 199.62375900000006
+    },
+    {
+      "name": "anonymous commands",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 472.82934399999885
+    },
+    {
+      "name": "private worker wrapper",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 479.07160099999965
+    },
+    {
+      "name": "private service wrapper",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 475.8647369999999
+    },
+    {
+      "name": "anonymous media",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 364.12642199999937
+    },
+    {
+      "name": "unsigned JWT media",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 178.71995099999913
+    },
+    {
+      "name": "unsigned JWT workspace",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 220.7877099999987
+    },
+    {
+      "name": "unsigned JWT Auth user",
+      "status": 403,
+      "expected": 403,
+      "passed": true,
+      "elapsedMs": 205.9211090000008
+    },
+    {
+      "name": "anonymous checkout",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 307.7663270000012
+    },
+    {
+      "name": "unauthorized maintenance",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 256.98025400000006
+    },
+    {
+      "name": "unauthorized push",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 374.9732779999995
+    },
+    {
+      "name": "malformed billing webhook",
+      "status": 400,
+      "expected": 400,
+      "passed": true,
+      "elapsedMs": 279.6555179999996
+    },
+    {
+      "name": "anonymous billing writer",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 184.4977089999993
+    },
+    {
+      "name": "anonymous checkout preparation",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 178.3557209999999
+    },
+    {
+      "name": "anonymous payment proof",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 420.8948110000001
+    },
+    {
+      "name": "invalid webhook signature",
+      "status": 401,
+      "expected": 401,
+      "passed": true,
+      "elapsedMs": 914.4433360000003
+    }
+  ]
+}

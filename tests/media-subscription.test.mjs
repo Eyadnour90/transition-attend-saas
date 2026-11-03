@@ -1,0 +1,6 @@
+import{test}from'node:test';import assert from'node:assert/strict';import{mediaSubscriptionActive}from'../supabase/functions/_shared/media-subscription.ts';import{billingState}from'../lib/domain.ts';
+const now=Date.parse('2026-11-03T12:00:00Z'),company=(offset,billingStatus)=>({expiresAt:new Date(now+offset).toISOString(),billingStatus});
+test('trial uploads stop exactly at expiry without a three-day paid grace',()=>{assert(mediaSubscriptionActive(company(1,'trial'),now));assert(!mediaSubscriptionActive(company(0,'trial'),now));assert(!mediaSubscriptionActive(company(-3600000,'trial'),now))});
+test('paid media grace ends exactly at three days',()=>{assert(mediaSubscriptionActive(company(-3*86400000+1,'active'),now));assert(!mediaSubscriptionActive(company(-3*86400000,'active'),now))});
+test('pending and malformed subscription cannot initiate a media upload',()=>{assert(!mediaSubscriptionActive(company(86400000,'pending_verification'),now));for(const expiresAt of[undefined,'','not-a-date'])assert(!mediaSubscriptionActive({expiresAt,billingStatus:'trial'},now))});
+test('media subscription gate agrees with UI billing boundaries',()=>{for(const status of['trial','active'])for(const offset of[-4*86400000,-3*86400000,-3*86400000+1,-1,0,1,86400000]){const c=company(offset,status);assert.equal(mediaSubscriptionActive(c,now),billingState(c,now)!=='blocked')}});

@@ -1,0 +1,1320 @@
+{
+  "scope": "Disposable seeded Auth accounts, real HTTPS sessions and fictional company data; SMTP and real payment not exercised",
+  "reports": {
+    "onboard": {
+      "phase": "onboard",
+      "marker": "qa-live-20261103-02462d64",
+      "scope": "Real Auth password sessions and hosted HTTPS RPCs using disposable fictional seeded identities. No SMTP delivery, real customers or real money.",
+      "checks": [
+        {
+          "name": "password login std-owner",
+          "passed": true
+        },
+        {
+          "name": "password login std-manager",
+          "passed": true
+        },
+        {
+          "name": "password login std-hr",
+          "passed": true
+        },
+        {
+          "name": "password login std-employee",
+          "passed": true
+        },
+        {
+          "name": "password login pre-owner",
+          "passed": true
+        },
+        {
+          "name": "password login pre-manager",
+          "passed": true
+        },
+        {
+          "name": "password login pre-hr",
+          "passed": true
+        },
+        {
+          "name": "password login pre-employee",
+          "passed": true
+        },
+        {
+          "name": "password login outsider",
+          "passed": true
+        },
+        {
+          "name": "onboarding standard",
+          "passed": true
+        },
+        {
+          "name": "pending verification blocks company standard",
+          "passed": true
+        },
+        {
+          "name": "onboarding premium",
+          "passed": true
+        },
+        {
+          "name": "pending verification blocks company premium",
+          "passed": true
+        }
+      ],
+      "companies": [
+        {
+          "short": "std",
+          "plan": "standard",
+          "id": "a90df016-ac07-4b62-94c0-26e61e7c39d6"
+        },
+        {
+          "short": "pre",
+          "plan": "premium",
+          "id": "4d3f33d7-d494-4215-afe3-3eeb34121c52"
+        }
+      ],
+      "passed": true
+    },
+    "exercise": {
+      "phase": "exercise",
+      "marker": "qa-live-20261103-02462d64",
+      "scope": "Real Auth password sessions and hosted HTTPS RPCs using disposable fictional seeded identities. No SMTP delivery, real customers or real money.",
+      "checks": [
+        {
+          "name": "password login std-owner",
+          "passed": true
+        },
+        {
+          "name": "password login std-manager",
+          "passed": true
+        },
+        {
+          "name": "password login std-hr",
+          "passed": true
+        },
+        {
+          "name": "password login std-employee",
+          "passed": true
+        },
+        {
+          "name": "password login pre-owner",
+          "passed": true
+        },
+        {
+          "name": "password login pre-manager",
+          "passed": true
+        },
+        {
+          "name": "password login pre-hr",
+          "passed": true
+        },
+        {
+          "name": "password login pre-employee",
+          "passed": true
+        },
+        {
+          "name": "password login outsider",
+          "passed": true
+        },
+        {
+          "name": "trial activated standard",
+          "passed": true
+        },
+        {
+          "name": "claim standard manager",
+          "passed": true
+        },
+        {
+          "name": "claim standard hr",
+          "passed": true
+        },
+        {
+          "name": "claim standard employee",
+          "passed": true
+        },
+        {
+          "name": "current role std-manager",
+          "passed": true
+        },
+        {
+          "name": "attendance deduction applies std-manager",
+          "passed": true
+        },
+        {
+          "name": "current role std-hr",
+          "passed": true
+        },
+        {
+          "name": "attendance deduction applies std-hr",
+          "passed": true
+        },
+        {
+          "name": "current role std-employee",
+          "passed": true
+        },
+        {
+          "name": "attendance deduction applies std-employee",
+          "passed": true
+        },
+        {
+          "name": "employee sees self only standard",
+          "passed": true
+        },
+        {
+          "name": "manager peer salary redacted standard",
+          "passed": true
+        },
+        {
+          "name": "HR sees full roster standard",
+          "passed": true
+        },
+        {
+          "name": "employee cannot edit branding standard",
+          "passed": true
+        },
+        {
+          "name": "outsider cannot read company standard",
+          "passed": true
+        },
+        {
+          "name": "manager request needs HR standard",
+          "passed": true
+        },
+        {
+          "name": "HR approval preserves deduction standard",
+          "passed": true
+        },
+        {
+          "name": "CEO final waiver standard",
+          "passed": true
+        },
+        {
+          "name": "one bonus after replay standard",
+          "passed": true
+        },
+        {
+          "name": "stale salary edit standard",
+          "passed": true
+        },
+        {
+          "name": "trial activated premium",
+          "passed": true
+        },
+        {
+          "name": "claim premium manager",
+          "passed": true
+        },
+        {
+          "name": "claim premium hr",
+          "passed": true
+        },
+        {
+          "name": "claim premium employee",
+          "passed": true
+        },
+        {
+          "name": "current role pre-manager",
+          "passed": true
+        },
+        {
+          "name": "attendance deduction applies pre-manager",
+          "passed": true
+        },
+        {
+          "name": "current role pre-hr",
+          "passed": true
+        },
+        {
+          "name": "attendance deduction applies pre-hr",
+          "passed": true
+        },
+        {
+          "name": "current role pre-employee",
+          "passed": true
+        },
+        {
+          "name": "attendance deduction applies pre-employee",
+          "passed": true
+        },
+        {
+          "name": "employee sees self only premium",
+          "passed": true
+        },
+        {
+          "name": "manager peer salary redacted premium",
+          "passed": true
+        },
+        {
+          "name": "HR sees full roster premium",
+          "passed": true
+        },
+        {
+          "name": "employee cannot edit branding premium",
+          "passed": true
+        },
+        {
+          "name": "outsider cannot read company premium",
+          "passed": true
+        },
+        {
+          "name": "manager request needs HR premium",
+          "passed": true
+        },
+        {
+          "name": "HR approval preserves deduction premium",
+          "passed": true
+        },
+        {
+          "name": "CEO final waiver premium",
+          "passed": true
+        },
+        {
+          "name": "one bonus after replay premium",
+          "passed": true
+        },
+        {
+          "name": "stale salary edit premium",
+          "passed": true
+        },
+        {
+          "name": "foreign owner read standard",
+          "passed": true
+        },
+        {
+          "name": "foreign employee write standard",
+          "passed": true
+        },
+        {
+          "name": "foreign owner read premium",
+          "passed": true
+        },
+        {
+          "name": "foreign employee write premium",
+          "passed": true
+        },
+        {
+          "name": "authenticated HTTP concurrency 1",
+          "passed": true
+        },
+        {
+          "name": "authenticated HTTP concurrency 3",
+          "passed": true
+        },
+        {
+          "name": "authenticated HTTP concurrency 6",
+          "passed": true
+        }
+      ],
+      "companies": [
+        {
+          "short": "std",
+          "plan": "standard",
+          "id": "a90df016-ac07-4b62-94c0-26e61e7c39d6",
+          "branch": "27336244-3c95-4874-871a-1a32d3f448a8",
+          "staff": [
+            {
+              "role": "manager",
+              "id": "5c85bddb-ff78-4fa1-936b-7f2ac8d1e5ed",
+              "label": "std-manager"
+            },
+            {
+              "role": "hr",
+              "id": "e391e110-874e-404e-885b-18800f22060d",
+              "label": "std-hr"
+            },
+            {
+              "role": "employee",
+              "id": "acbdb180-ca31-4421-864d-0c64945aa87c",
+              "label": "std-employee"
+            }
+          ]
+        },
+        {
+          "short": "pre",
+          "plan": "premium",
+          "id": "4d3f33d7-d494-4215-afe3-3eeb34121c52",
+          "branch": "9a17f134-13bc-4523-ad51-35b477fb09d7",
+          "staff": [
+            {
+              "role": "manager",
+              "id": "9db09d71-adc2-4245-8781-94015e43029a",
+              "label": "pre-manager"
+            },
+            {
+              "role": "hr",
+              "id": "77ccc996-f0d8-48b9-9afb-3ada59cc82fb",
+              "label": "pre-hr"
+            },
+            {
+              "role": "employee",
+              "id": "d85837f6-e43f-40b7-8e87-4dd8bcefd1fe",
+              "label": "pre-employee"
+            }
+          ]
+        }
+      ],
+      "pressure": [
+        {
+          "concurrency": 1,
+          "requests": 24,
+          "p95Ms": 4935.8481079999765,
+          "elapsedMs": 14285.323450000025,
+          "unexpectedErrors": 0
+        },
+        {
+          "concurrency": 3,
+          "requests": 24,
+          "p95Ms": 4576.843302000023,
+          "elapsedMs": 4583.778631000023,
+          "unexpectedErrors": 0
+        },
+        {
+          "concurrency": 6,
+          "requests": 24,
+          "p95Ms": 4889.719580000034,
+          "elapsedMs": 4901.485711999994,
+          "unexpectedErrors": 0
+        }
+      ],
+      "passed": true
+    },
+    "storage": {
+      "phase": "storage",
+      "marker": "qa-live-20261103-02462d64",
+      "scope": "Real Auth password sessions and hosted HTTPS RPCs using disposable fictional seeded identities. No SMTP delivery, real customers or real money.",
+      "checks": [
+        {
+          "name": "password login std-owner",
+          "passed": true
+        },
+        {
+          "name": "password login std-manager",
+          "passed": true
+        },
+        {
+          "name": "password login std-hr",
+          "passed": true
+        },
+        {
+          "name": "password login std-employee",
+          "passed": true
+        },
+        {
+          "name": "password login pre-owner",
+          "passed": true
+        },
+        {
+          "name": "password login pre-manager",
+          "passed": true
+        },
+        {
+          "name": "password login pre-hr",
+          "passed": true
+        },
+        {
+          "name": "password login pre-employee",
+          "passed": true
+        },
+        {
+          "name": "password login outsider",
+          "passed": true
+        },
+        {
+          "name": "Standard cannot upload attendance",
+          "passed": true
+        },
+        {
+          "name": "worker cannot upload logo",
+          "passed": true
+        },
+        {
+          "name": "foreign tenant cannot upload photo",
+          "passed": true
+        },
+        {
+          "name": "fake JPEG rejected",
+          "passed": true
+        },
+        {
+          "name": "9 actual attendance JPEG uploads",
+          "passed": true
+        },
+        {
+          "name": "owner reads real private image",
+          "passed": true
+        },
+        {
+          "name": "foreign owner cannot download private image",
+          "passed": true
+        },
+        {
+          "name": "anonymous cannot read photo",
+          "passed": true
+        },
+        {
+          "name": "support attachment linked standard",
+          "passed": true
+        },
+        {
+          "name": "creator reads support attachment standard",
+          "passed": true
+        },
+        {
+          "name": "support attachment linked premium",
+          "passed": true
+        },
+        {
+          "name": "creator reads support attachment premium",
+          "passed": true
+        }
+      ],
+      "companies": [
+        {
+          "short": "std",
+          "plan": "standard",
+          "id": "a90df016-ac07-4b62-94c0-26e61e7c39d6",
+          "staff": [
+            {
+              "id": "5c85bddb-ff78-4fa1-936b-7f2ac8d1e5ed",
+              "role": "manager",
+              "label": "std-manager"
+            },
+            {
+              "id": "e391e110-874e-404e-885b-18800f22060d",
+              "role": "hr",
+              "label": "std-hr"
+            },
+            {
+              "id": "acbdb180-ca31-4421-864d-0c64945aa87c",
+              "role": "employee",
+              "label": "std-employee"
+            }
+          ]
+        },
+        {
+          "short": "pre",
+          "plan": "premium",
+          "id": "4d3f33d7-d494-4215-afe3-3eeb34121c52",
+          "staff": [
+            {
+              "id": "9db09d71-adc2-4245-8781-94015e43029a",
+              "role": "manager",
+              "label": "pre-manager"
+            },
+            {
+              "id": "77ccc996-f0d8-48b9-9afb-3ada59cc82fb",
+              "role": "hr",
+              "label": "pre-hr"
+            },
+            {
+              "id": "d85837f6-e43f-40b7-8e87-4dd8bcefd1fe",
+              "role": "employee",
+              "label": "pre-employee"
+            }
+          ]
+        }
+      ],
+      "media": [
+        {
+          "id": "fa894885-3541-4a88-8e83-5728c6c30966",
+          "path": "4d3f33d7-d494-4215-afe3-3eeb34121c52/86163d9a-a039-485c-9574-4ec3c96af281/47c1c3aa-1407-4be3-8e03-1638875f1b58.jpg",
+          "bucket": "attend-attendance"
+        },
+        {
+          "id": "9455670b-cfe3-42c7-8c80-1676a77ab35d",
+          "path": "4d3f33d7-d494-4215-afe3-3eeb34121c52/86163d9a-a039-485c-9574-4ec3c96af281/de8a70f9-fb10-4c6e-be51-e2a5c3c3679e.jpg",
+          "bucket": "attend-attendance"
+        },
+        {
+          "id": "19e42c89-e59b-467e-9ef9-4f405b9e327e",
+          "path": "4d3f33d7-d494-4215-afe3-3eeb34121c52/86163d9a-a039-485c-9574-4ec3c96af281/fcf65eb4-89f8-431a-bffd-f12c5e3ad745.jpg",
+          "bucket": "attend-attendance"
+        },
+        {
+          "id": "d48f9d28-e9c4-4b52-9da4-eac8119679c2",
+          "path": "4d3f33d7-d494-4215-afe3-3eeb34121c52/d9db42a0-6a01-4317-830f-bbc81eacdec6/c5fd92e2-c7ad-453d-beb3-d67791603578.jpg",
+          "bucket": "attend-attendance"
+        },
+        {
+          "id": "d219c591-775c-4aa1-bb26-1d067e82e1bd",
+          "path": "4d3f33d7-d494-4215-afe3-3eeb34121c52/d9db42a0-6a01-4317-830f-bbc81eacdec6/de0008c5-9386-42bd-9170-510b686dd8bb.jpg",
+          "bucket": "attend-attendance"
+        },
+        {
+          "id": "c37051f4-4b8e-44f0-9c38-38e2899c6451",
+          "path": "4d3f33d7-d494-4215-afe3-3eeb34121c52/d9db42a0-6a01-4317-830f-bbc81eacdec6/3aee5f66-35ff-4cc6-b612-a095b0806e31.jpg",
+          "bucket": "attend-attendance"
+        },
+        {
+          "id": "91993eaf-6e65-4cee-b2ab-8795f8a70fce",
+          "path": "4d3f33d7-d494-4215-afe3-3eeb34121c52/3d5db7fc-9cfc-4354-8f68-cf8df65be52a/32db31b2-c6e6-4a1a-9ce4-a6a71c0e8766.jpg",
+          "bucket": "attend-attendance"
+        },
+        {
+          "id": "9e678b41-0995-4143-be88-48d6093ee34d",
+          "path": "4d3f33d7-d494-4215-afe3-3eeb34121c52/3d5db7fc-9cfc-4354-8f68-cf8df65be52a/bf21657b-131d-463a-9a3e-48c8ffcdefd3.jpg",
+          "bucket": "attend-attendance"
+        },
+        {
+          "id": "33db31d5-e31c-48e1-8fe4-ac416b8ed5af",
+          "path": "4d3f33d7-d494-4215-afe3-3eeb34121c52/3d5db7fc-9cfc-4354-8f68-cf8df65be52a/41d8698c-d2bc-4abb-b636-a75ca441d748.jpg",
+          "bucket": "attend-attendance"
+        },
+        {
+          "id": "9c86ae7d-7c41-48e6-8add-d1daeaf7caf4",
+          "path": "a90df016-ac07-4b62-94c0-26e61e7c39d6/79bd5ceb-bfeb-4002-b1a2-a239aad92fb0/173541a0-8ea9-4637-8b58-5822ec487629.jpg",
+          "bucket": "attend-support"
+        },
+        {
+          "id": "e4ee4299-f815-4364-9c14-bc656b25468a",
+          "path": "4d3f33d7-d494-4215-afe3-3eeb34121c52/3d5db7fc-9cfc-4354-8f68-cf8df65be52a/0b542c45-0866-47ca-82f5-11ea1391e9fd.jpg",
+          "bucket": "attend-support"
+        }
+      ],
+      "uploadMs": 6866.540427000002,
+      "passed": true
+    },
+    "refresh": {
+      "phase": "refresh",
+      "marker": "qa-live-20261103-02462d64",
+      "scope": "Real Auth password sessions and hosted HTTPS RPCs using disposable fictional seeded identities. No SMTP delivery, real customers or real money.",
+      "checks": [
+        {
+          "name": "password login std-owner",
+          "passed": true
+        },
+        {
+          "name": "password login pre-owner",
+          "passed": true
+        },
+        {
+          "name": "refresh token std-owner",
+          "passed": true
+        },
+        {
+          "name": "workspace after refresh std-owner",
+          "passed": true
+        },
+        {
+          "name": "refresh token pre-owner",
+          "passed": true
+        },
+        {
+          "name": "workspace after refresh pre-owner",
+          "passed": true
+        }
+      ],
+      "companies": [
+        {
+          "short": "std",
+          "plan": "standard",
+          "id": "a90df016-ac07-4b62-94c0-26e61e7c39d6",
+          "staff": [
+            {
+              "id": "5c85bddb-ff78-4fa1-936b-7f2ac8d1e5ed",
+              "role": "manager",
+              "label": "std-manager"
+            },
+            {
+              "id": "e391e110-874e-404e-885b-18800f22060d",
+              "role": "hr",
+              "label": "std-hr"
+            },
+            {
+              "id": "acbdb180-ca31-4421-864d-0c64945aa87c",
+              "role": "employee",
+              "label": "std-employee"
+            }
+          ]
+        },
+        {
+          "short": "pre",
+          "plan": "premium",
+          "id": "4d3f33d7-d494-4215-afe3-3eeb34121c52",
+          "staff": [
+            {
+              "id": "9db09d71-adc2-4245-8781-94015e43029a",
+              "role": "manager",
+              "label": "pre-manager"
+            },
+            {
+              "id": "77ccc996-f0d8-48b9-9afb-3ada59cc82fb",
+              "role": "hr",
+              "label": "pre-hr"
+            },
+            {
+              "id": "d85837f6-e43f-40b7-8e87-4dd8bcefd1fe",
+              "role": "employee",
+              "label": "pre-employee"
+            }
+          ]
+        }
+      ],
+      "passed": true
+    },
+    "expired-media": {
+      "phase": "expired-media",
+      "marker": "qa-live-20261103-02462d64",
+      "scope": "Real Auth password sessions and hosted HTTPS RPCs using disposable fictional seeded identities. No SMTP delivery, real customers or real money.",
+      "checks": [
+        {
+          "name": "password login std-owner",
+          "passed": true
+        },
+        {
+          "name": "password login pre-owner",
+          "passed": true
+        },
+        {
+          "name": "expired media denied fa894885-3541-4a88-8e83-5728c6c30966",
+          "passed": true
+        },
+        {
+          "name": "expired media denied 9455670b-cfe3-42c7-8c80-1676a77ab35d",
+          "passed": true
+        },
+        {
+          "name": "expired media denied 19e42c89-e59b-467e-9ef9-4f405b9e327e",
+          "passed": true
+        },
+        {
+          "name": "expired media denied d48f9d28-e9c4-4b52-9da4-eac8119679c2",
+          "passed": true
+        },
+        {
+          "name": "expired media denied d219c591-775c-4aa1-bb26-1d067e82e1bd",
+          "passed": true
+        },
+        {
+          "name": "expired media denied c37051f4-4b8e-44f0-9c38-38e2899c6451",
+          "passed": true
+        },
+        {
+          "name": "expired media denied 91993eaf-6e65-4cee-b2ab-8795f8a70fce",
+          "passed": true
+        },
+        {
+          "name": "expired media denied 9e678b41-0995-4143-be88-48d6093ee34d",
+          "passed": true
+        },
+        {
+          "name": "expired media denied 33db31d5-e31c-48e1-8fe4-ac416b8ed5af",
+          "passed": true
+        },
+        {
+          "name": "expired media denied 9c86ae7d-7c41-48e6-8add-d1daeaf7caf4",
+          "passed": true
+        },
+        {
+          "name": "expired media denied e4ee4299-f815-4364-9c14-bc656b25468a",
+          "passed": true
+        }
+      ],
+      "companies": [
+        {
+          "short": "std",
+          "plan": "standard",
+          "id": "a90df016-ac07-4b62-94c0-26e61e7c39d6",
+          "staff": [
+            {
+              "id": "5c85bddb-ff78-4fa1-936b-7f2ac8d1e5ed",
+              "role": "manager",
+              "label": "std-manager"
+            },
+            {
+              "id": "e391e110-874e-404e-885b-18800f22060d",
+              "role": "hr",
+              "label": "std-hr"
+            },
+            {
+              "id": "acbdb180-ca31-4421-864d-0c64945aa87c",
+              "role": "employee",
+              "label": "std-employee"
+            }
+          ]
+        },
+        {
+          "short": "pre",
+          "plan": "premium",
+          "id": "4d3f33d7-d494-4215-afe3-3eeb34121c52",
+          "staff": [
+            {
+              "id": "9db09d71-adc2-4245-8781-94015e43029a",
+              "role": "manager",
+              "label": "pre-manager"
+            },
+            {
+              "id": "77ccc996-f0d8-48b9-9afb-3ada59cc82fb",
+              "role": "hr",
+              "label": "pre-hr"
+            },
+            {
+              "id": "d85837f6-e43f-40b7-8e87-4dd8bcefd1fe",
+              "role": "employee",
+              "label": "pre-employee"
+            }
+          ]
+        }
+      ],
+      "passed": true
+    },
+    "expiry-fixed": {
+      "phase": "expiry",
+      "marker": "qa-live-20261103-02462d64",
+      "scope": "Real Auth password sessions and hosted HTTPS RPCs using disposable fictional seeded identities. No SMTP delivery, real customers or real money.",
+      "checks": [
+        {
+          "name": "password login std-owner",
+          "passed": true
+        },
+        {
+          "name": "password login pre-owner",
+          "passed": true
+        },
+        {
+          "name": "expired trial workspace marked blocked",
+          "passed": true
+        },
+        {
+          "name": "expired trial photo rejected before storage",
+          "passed": true
+        }
+      ],
+      "companies": [
+        {
+          "short": "std",
+          "plan": "standard",
+          "id": "a90df016-ac07-4b62-94c0-26e61e7c39d6",
+          "staff": [
+            {
+              "id": "5c85bddb-ff78-4fa1-936b-7f2ac8d1e5ed",
+              "role": "manager",
+              "label": "std-manager"
+            },
+            {
+              "id": "e391e110-874e-404e-885b-18800f22060d",
+              "role": "hr",
+              "label": "std-hr"
+            },
+            {
+              "id": "acbdb180-ca31-4421-864d-0c64945aa87c",
+              "role": "employee",
+              "label": "std-employee"
+            }
+          ]
+        },
+        {
+          "short": "pre",
+          "plan": "premium",
+          "id": "4d3f33d7-d494-4215-afe3-3eeb34121c52",
+          "staff": [
+            {
+              "id": "9db09d71-adc2-4245-8781-94015e43029a",
+              "role": "manager",
+              "label": "pre-manager"
+            },
+            {
+              "id": "77ccc996-f0d8-48b9-9afb-3ada59cc82fb",
+              "role": "hr",
+              "label": "pre-hr"
+            },
+            {
+              "id": "d85837f6-e43f-40b7-8e87-4dd8bcefd1fe",
+              "role": "employee",
+              "label": "pre-employee"
+            }
+          ]
+        }
+      ],
+      "mediaBlock": {
+        "status": 403,
+        "error": "SUBSCRIPTION_BLOCKED"
+      },
+      "passed": true
+    },
+    "realtime": {
+      "phase": "realtime",
+      "marker": "qa-live-20261103-02462d64",
+      "scope": "Real Auth password sessions and hosted HTTPS RPCs using disposable fictional seeded identities. No SMTP delivery, real customers or real money.",
+      "checks": [
+        {
+          "name": "password login std-owner",
+          "passed": true
+        },
+        {
+          "name": "password login pre-owner",
+          "passed": true
+        },
+        {
+          "name": "password login pre-employee",
+          "passed": true
+        },
+        {
+          "name": "private realtime subscription",
+          "passed": true
+        },
+        {
+          "name": "foreign realtime subscription denied",
+          "passed": true
+        },
+        {
+          "name": "authenticated realtime broadcast delivered",
+          "passed": true
+        }
+      ],
+      "companies": [
+        {
+          "short": "std",
+          "plan": "standard",
+          "id": "a90df016-ac07-4b62-94c0-26e61e7c39d6",
+          "staff": [
+            {
+              "id": "5c85bddb-ff78-4fa1-936b-7f2ac8d1e5ed",
+              "role": "manager",
+              "label": "std-manager"
+            },
+            {
+              "id": "e391e110-874e-404e-885b-18800f22060d",
+              "role": "hr",
+              "label": "std-hr"
+            },
+            {
+              "id": "acbdb180-ca31-4421-864d-0c64945aa87c",
+              "role": "employee",
+              "label": "std-employee"
+            }
+          ]
+        },
+        {
+          "short": "pre",
+          "plan": "premium",
+          "id": "4d3f33d7-d494-4215-afe3-3eeb34121c52",
+          "staff": [
+            {
+              "id": "9db09d71-adc2-4245-8781-94015e43029a",
+              "role": "manager",
+              "label": "pre-manager"
+            },
+            {
+              "id": "77ccc996-f0d8-48b9-9afb-3ada59cc82fb",
+              "role": "hr",
+              "label": "pre-hr"
+            },
+            {
+              "id": "d85837f6-e43f-40b7-8e87-4dd8bcefd1fe",
+              "role": "employee",
+              "label": "pre-employee"
+            }
+          ]
+        }
+      ],
+      "realtime": {
+        "ownStatus": "SUBSCRIBED",
+        "foreignStatus": "CHANNEL_ERROR"
+      },
+      "passed": true
+    },
+    "revocation": {
+      "phase": "revocation",
+      "marker": "qa-live-20261103-02462d64",
+      "scope": "Real Auth password sessions and hosted HTTPS RPCs using disposable fictional seeded identities. No SMTP delivery, real customers or real money.",
+      "checks": [
+        {
+          "name": "password login std-owner",
+          "passed": true
+        },
+        {
+          "name": "password login std-manager",
+          "passed": true
+        },
+        {
+          "name": "password login std-hr",
+          "passed": true
+        },
+        {
+          "name": "password login std-employee",
+          "passed": true
+        },
+        {
+          "name": "password login pre-owner",
+          "passed": true
+        },
+        {
+          "name": "password login pre-manager",
+          "passed": true
+        },
+        {
+          "name": "password login pre-hr",
+          "passed": true
+        },
+        {
+          "name": "password login pre-employee",
+          "passed": true
+        },
+        {
+          "name": "password login outsider",
+          "passed": true
+        },
+        {
+          "name": "wrong password rejected",
+          "passed": true
+        },
+        {
+          "name": "delegated HR direct waiver works",
+          "passed": true
+        },
+        {
+          "name": "revoked HR direct waiver rejected",
+          "passed": true
+        },
+        {
+          "name": "employee has access before disable",
+          "passed": true
+        },
+        {
+          "name": "existing signed session loses disabled employee access",
+          "passed": true
+        },
+        {
+          "name": "reactivated employee regains own scope",
+          "passed": true
+        }
+      ],
+      "companies": [
+        {
+          "short": "std",
+          "plan": "standard",
+          "id": "a90df016-ac07-4b62-94c0-26e61e7c39d6",
+          "staff": [
+            {
+              "id": "5c85bddb-ff78-4fa1-936b-7f2ac8d1e5ed",
+              "role": "manager",
+              "label": "std-manager"
+            },
+            {
+              "id": "e391e110-874e-404e-885b-18800f22060d",
+              "role": "hr",
+              "label": "std-hr"
+            },
+            {
+              "id": "acbdb180-ca31-4421-864d-0c64945aa87c",
+              "role": "employee",
+              "label": "std-employee"
+            }
+          ]
+        },
+        {
+          "short": "pre",
+          "plan": "premium",
+          "id": "4d3f33d7-d494-4215-afe3-3eeb34121c52",
+          "staff": [
+            {
+              "id": "9db09d71-adc2-4245-8781-94015e43029a",
+              "role": "manager",
+              "label": "pre-manager"
+            },
+            {
+              "id": "77ccc996-f0d8-48b9-9afb-3ada59cc82fb",
+              "role": "hr",
+              "label": "pre-hr"
+            },
+            {
+              "id": "d85837f6-e43f-40b7-8e87-4dd8bcefd1fe",
+              "role": "employee",
+              "label": "pre-employee"
+            }
+          ]
+        }
+      ],
+      "passed": true
+    },
+    "clock": {
+      "phase": "clock",
+      "marker": "qa-live-20261103-02462d64",
+      "scope": "Real Auth password sessions and hosted HTTPS RPCs using disposable fictional seeded identities. No SMTP delivery, real customers or real money.",
+      "checks": [
+        {
+          "name": "password login std-owner",
+          "passed": true
+        },
+        {
+          "name": "password login pre-owner",
+          "passed": true
+        },
+        {
+          "name": "outside geofence rejected without consuming photo",
+          "passed": true
+        },
+        {
+          "name": "authenticated photo check-in with synthetic in-range coordinates",
+          "passed": true
+        },
+        {
+          "name": "used check-in photo cannot be reused",
+          "passed": true
+        },
+        {
+          "name": "check-out stored on same attendance record",
+          "passed": true
+        }
+      ],
+      "companies": [
+        {
+          "short": "std",
+          "plan": "standard",
+          "id": "a90df016-ac07-4b62-94c0-26e61e7c39d6",
+          "staff": [
+            {
+              "id": "5c85bddb-ff78-4fa1-936b-7f2ac8d1e5ed",
+              "role": "manager",
+              "label": "std-manager"
+            },
+            {
+              "id": "e391e110-874e-404e-885b-18800f22060d",
+              "role": "hr",
+              "label": "std-hr"
+            },
+            {
+              "id": "acbdb180-ca31-4421-864d-0c64945aa87c",
+              "role": "employee",
+              "label": "std-employee"
+            }
+          ]
+        },
+        {
+          "short": "pre",
+          "plan": "premium",
+          "id": "4d3f33d7-d494-4215-afe3-3eeb34121c52",
+          "staff": [
+            {
+              "id": "9db09d71-adc2-4245-8781-94015e43029a",
+              "role": "manager",
+              "label": "pre-manager"
+            },
+            {
+              "id": "77ccc996-f0d8-48b9-9afb-3ada59cc82fb",
+              "role": "hr",
+              "label": "pre-hr"
+            },
+            {
+              "id": "d85837f6-e43f-40b7-8e87-4dd8bcefd1fe",
+              "role": "employee",
+              "label": "pre-employee"
+            }
+          ]
+        }
+      ],
+      "media": [
+        {
+          "id": "d9be0d15-80d6-45b1-a738-c0fedd12b3fa",
+          "path": "4d3f33d7-d494-4215-afe3-3eeb34121c52/d8488d7f-dfa1-4410-b087-e93cb3ae3bbd/91074fe7-f69b-44eb-95ec-cf19ab50b38f.jpg",
+          "bucket": "attend-attendance"
+        },
+        {
+          "id": "85b8faab-676d-4e1f-8918-97b39785f887",
+          "path": "4d3f33d7-d494-4215-afe3-3eeb34121c52/d8488d7f-dfa1-4410-b087-e93cb3ae3bbd/a39dfcc9-675f-4114-918b-1c25db6858fc.jpg",
+          "bucket": "attend-attendance"
+        }
+      ],
+      "syntheticLocation": true,
+      "cameraHardware": false,
+      "passed": true
+    },
+    "logout": {
+      "phase": "logout",
+      "marker": "qa-live-20261103-02462d64",
+      "scope": "Real Auth password sessions and hosted HTTPS RPCs using disposable fictional seeded identities. No SMTP delivery, real customers or real money.",
+      "checks": [
+        {
+          "name": "password login std-owner",
+          "passed": true
+        },
+        {
+          "name": "password login std-manager",
+          "passed": true
+        },
+        {
+          "name": "password login std-hr",
+          "passed": true
+        },
+        {
+          "name": "password login std-employee",
+          "passed": true
+        },
+        {
+          "name": "password login pre-owner",
+          "passed": true
+        },
+        {
+          "name": "password login pre-manager",
+          "passed": true
+        },
+        {
+          "name": "password login pre-hr",
+          "passed": true
+        },
+        {
+          "name": "password login pre-employee",
+          "passed": true
+        },
+        {
+          "name": "password login outsider",
+          "passed": true
+        },
+        {
+          "name": "global logout std-owner",
+          "passed": true
+        },
+        {
+          "name": "local session cleared std-owner",
+          "passed": true
+        },
+        {
+          "name": "signed out refresh token rejected std-owner",
+          "passed": true
+        },
+        {
+          "name": "global logout std-manager",
+          "passed": true
+        },
+        {
+          "name": "local session cleared std-manager",
+          "passed": true
+        },
+        {
+          "name": "signed out refresh token rejected std-manager",
+          "passed": true
+        },
+        {
+          "name": "global logout std-hr",
+          "passed": true
+        },
+        {
+          "name": "local session cleared std-hr",
+          "passed": true
+        },
+        {
+          "name": "signed out refresh token rejected std-hr",
+          "passed": true
+        },
+        {
+          "name": "global logout std-employee",
+          "passed": true
+        },
+        {
+          "name": "local session cleared std-employee",
+          "passed": true
+        },
+        {
+          "name": "signed out refresh token rejected std-employee",
+          "passed": true
+        },
+        {
+          "name": "global logout pre-owner",
+          "passed": true
+        },
+        {
+          "name": "local session cleared pre-owner",
+          "passed": true
+        },
+        {
+          "name": "signed out refresh token rejected pre-owner",
+          "passed": true
+        },
+        {
+          "name": "global logout pre-manager",
+          "passed": true
+        },
+        {
+          "name": "local session cleared pre-manager",
+          "passed": true
+        },
+        {
+          "name": "signed out refresh token rejected pre-manager",
+          "passed": true
+        },
+        {
+          "name": "global logout pre-hr",
+          "passed": true
+        },
+        {
+          "name": "local session cleared pre-hr",
+          "passed": true
+        },
+        {
+          "name": "signed out refresh token rejected pre-hr",
+          "passed": true
+        },
+        {
+          "name": "global logout pre-employee",
+          "passed": true
+        },
+        {
+          "name": "local session cleared pre-employee",
+          "passed": true
+        },
+        {
+          "name": "signed out refresh token rejected pre-employee",
+          "passed": true
+        },
+        {
+          "name": "global logout outsider",
+          "passed": true
+        },
+        {
+          "name": "local session cleared outsider",
+          "passed": true
+        },
+        {
+          "name": "signed out refresh token rejected outsider",
+          "passed": true
+        }
+      ],
+      "companies": [
+        {
+          "short": "std",
+          "plan": "standard",
+          "id": "a90df016-ac07-4b62-94c0-26e61e7c39d6",
+          "staff": [
+            {
+              "id": "5c85bddb-ff78-4fa1-936b-7f2ac8d1e5ed",
+              "role": "manager",
+              "label": "std-manager"
+            },
+            {
+              "id": "e391e110-874e-404e-885b-18800f22060d",
+              "role": "hr",
+              "label": "std-hr"
+            },
+            {
+              "id": "acbdb180-ca31-4421-864d-0c64945aa87c",
+              "role": "employee",
+              "label": "std-employee"
+            }
+          ]
+        },
+        {
+          "short": "pre",
+          "plan": "premium",
+          "id": "4d3f33d7-d494-4215-afe3-3eeb34121c52",
+          "staff": [
+            {
+              "id": "9db09d71-adc2-4245-8781-94015e43029a",
+              "role": "manager",
+              "label": "pre-manager"
+            },
+            {
+              "id": "77ccc996-f0d8-48b9-9afb-3ada59cc82fb",
+              "role": "hr",
+              "label": "pre-hr"
+            },
+            {
+              "id": "d85837f6-e43f-40b7-8e87-4dd8bcefd1fe",
+              "role": "employee",
+              "label": "pre-employee"
+            }
+          ]
+        }
+      ],
+      "passed": true
+    }
+  }
+}

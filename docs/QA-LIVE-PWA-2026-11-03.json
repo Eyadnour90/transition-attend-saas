@@ -1,0 +1,36 @@
+{
+  "scope": "Live HTTP manifest and icon bytes only; not a native device installation",
+  "passed": true,
+  "results": [
+    {
+      "resource": "manifest",
+      "status": 200,
+      "name": "Hodoory | حضوري",
+      "mime": "application/manifest+json"
+    },
+    {
+      "resource": "/brand/hodoory-install-192-v2.png",
+      "status": 200,
+      "width": 192,
+      "height": 192,
+      "purpose": "any",
+      "mime": "image/png"
+    },
+    {
+      "resource": "/brand/hodoory-install-512-v2.png",
+      "status": 200,
+      "width": 512,
+      "height": 512,
+      "purpose": "any",
+      "mime": "image/png"
+    },
+    {
+      "resource": "/brand/hodoory-install-maskable-v2.png",
+      "status": 200,
+      "width": 512,
+      "height": 512,
+      "purpose": "maskable",
+      "mime": "image/png"
+    }
+  ]
+}

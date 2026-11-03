@@ -17,7 +17,11 @@ const probes=[
  ['anonymous checkout','/functions/v1/billing-checkout',401,{tenantId:fake,plan:'premium'}],
  ['unauthorized maintenance','/functions/v1/maintenance',401,{}],
  ['unauthorized push','/functions/v1/push-dispatch',401,{}],
- ['unconfigured billing webhook','/functions/v1/billing-webhook',503,{}]
+ ['malformed billing webhook','/functions/v1/billing-webhook',400,{}],
+ ['anonymous billing writer','/rest/v1/rpc/hodoory_billing_service',401,{p_action:'config',p_body:{}}],
+ ['anonymous checkout preparation','/rest/v1/rpc/hodoory_checkout_prepare',401,{p_tenant:fake,p_plan:'premium',p_purpose:'auto'}],
+ ['anonymous payment proof','/rest/v1/rpc/hodoory_payment_status',401,{p_transaction_id:'1234567'}],
+ ['invalid webhook signature','/functions/v1/billing-webhook?hmac='+('0'.repeat(128)),401,{type:'TRANSACTION',obj:{id:1234567}}]
 ];
 const results=[];for(const[name,path,expected,body,token]of probes){const started=performance.now(),response=await fetch(base+path,{method:body===null?'GET':'POST',headers:{apikey:key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body===null?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)});const responseText=await response.text();if(name==='unsigned JWT Auth user')assert.equal(JSON.parse(responseText).error_code,'bad_jwt');results.push({name,status:response.status,expected,passed:response.status===expected,elapsedMs:performance.now()-started});console.log(name+': '+response.status+(response.status===expected?' PASS':' FAIL'))}
 const report={scope:'Anonymous or unsigned JWT HTTP guards only; not real authenticated sessions, token expiry, password reset delivery or capacity',passed:results.every(x=>x.passed),results};if(process.argv[2])await writeFile(process.argv[2],JSON.stringify(report,null,2)+'\n');assert(report.passed,'HTTP_GUARD_FAILED');
