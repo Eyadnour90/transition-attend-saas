@@ -19,6 +19,16 @@ test('signup admission limits repeated email attempts and blocks invited employe
 });
 before(async()=>{db=await currentDatabase({extensions:{pgcrypto}});h=harness(db);await db.exec('create extension pgcrypto with schema extensions;alter table auth.users add column encrypted_password text;');await db.exec(await readFile(new URL('../supabase/payment-enrollment.sql',import.meta.url),'utf8'));await db.query('insert into vault.decrypted_secrets values($1,$2)',['hodoory_paymob_test_v1',JSON.stringify({mode:'test',integrationId:12345,publicKey:'egy_pk_test_fixture',secretKey:'egy_sk_test_fixture',hmac:'fixture-only-hmac-secret'})])});after(async()=>db?.close());
 const call=(a,b)=>h.as(null,()=>h.rpc('hodoory_enrollment_service',[a,b]),'service_role');
+test('payment-activated identity cannot claim an unrelated company invitation without email ownership verification',async()=>{
+ await db.exec("alter table auth.users add column raw_app_meta_data jsonb default '{}';");
+ await db.exec(await readFile(new URL('../supabase/payment-enrollment-invites.sql',import.meta.url),'utf8'));
+ const f=await pending(),other=await h.fixture();
+ await db.query("update auth.users set email_confirmed_at=now(),raw_app_meta_data='{\"email_ownership_verified\":false}'where id=$1",[f.owner]);
+ await h.command(other,{type:'employee.save',id:uid(),name:'Invited QA',email:f.owner+'@example.invalid',title:'QA',role:'employee',branchId:other.branch,salary:1000,active:true,leaveBalance:0,permissionBalance:0});
+ await assert.rejects(h.as(f.owner,()=>h.rpc('hodoory_employee_claim',[other.tenant,'Unverified purchaser'])),/VERIFY_EMAIL_FIRST/);
+ const ownTenant=(await db.query('select tenant_id from attend_private.billing_attempts where id=$1',[f.a.id])).rows[0].tenant_id;
+ assert.equal(await h.as(f.owner,()=>h.rpc('hodoory_employee_claim',[ownTenant,'QA owner'])),ownTenant);
+});
 const billing=(a,b)=>h.as(null,()=>h.rpc('hodoory_billing_service',[a,b]),'service_role');
 async function pending(){const owner=uid(),tokenHash=uid().replaceAll('-','').repeat(2);await db.query('insert into auth.users(id,email)values($1,$2)',[owner,owner+'@example.invalid']);const a=await call('prepare',{userId:owner,profile,tokenHash});const orderId=String(serial++),transactionId=String(serial++);await billing('bind',{id:a.id,orderId,intentionId:'fixture',url:'https://accept.paymob.com/unifiedcheckout/?publicKey=egy_pk_test_fixture&clientSecret=fixture'});return{owner,tokenHash,a,event:{mode:'test',transactionId,orderId,integrationId:'12345',amountMinor:99900,currency:'EGP',state:'confirmed'}}}
 test('checkout-first pending owner stays unconfirmed and cannot enter workspace or consume handoff',async()=>{const f=await pending();assert.equal((await call('consume',{tokenHash:f.tokenHash,transactionId:f.event.transactionId})).state,'pending');assert.equal((await db.query('select email_confirmed_at from auth.users where id=$1',[f.owner])).rows[0].email_confirmed_at,null);assert.equal((await db.query("select payload->>'billingStatus' state from attend_private.tenants t join attend_private.billing_attempts a on a.tenant_id=t.id where a.id=$1",[f.a.id])).rows[0].state,'pending_verification');await assert.rejects(h.as(f.owner,()=>h.rpc('hodoory_start',[profile])),/VERIFY_EMAIL_FIRST/);});
