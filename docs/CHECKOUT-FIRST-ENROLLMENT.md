@@ -15,9 +15,9 @@ Prepared for Hodoory. This change requires applying `supabase/payment-enrollment
 
 ## Validation
 The six focused SQL integration tests cover real bcrypt admission, duplicate/invited identities, throttling, pending activation, exact transaction binding, token secrecy, single use, expiry, refund denial, public-role denial and safe retry.
-The prior full 168-test run (before adding the two admission tests) passed, TypeScript checking passed and the production static build passed.
+All 170 tests passed, TypeScript checking passed and the production static build passed. A genuine hosted enrollment created a Paymob TEST Premium checkout (HTTP 200, EGP 99900 minor units) without confirming its Auth identity. Attempting finish with an unpaid transaction returned pending; the company remained pending and payment events stayed zero.
 No real card charge or actual end-to-end Paymob payment has been performed for this change.
 
 ## Rollout status
-The first native migration confirmation expired without applying the schema. The public site has not switched to this flow. Deploy the schema and function, run hosted checks, then merge the reviewed source branch to main for the Hostinger workflow.
+The native migration checkout_first_pending_enrollment was applied and billing-enroll v1 deployed. Hosted pending-payment guards passed. The frontend is published through the main branch Hostinger workflow. The single hosted QA fixture is targeted by a guarded cleanup; its result must be verified before claiming deletion. Actual paid callback-to-session completion remains to be tested using Paymob TEST cards.
 
