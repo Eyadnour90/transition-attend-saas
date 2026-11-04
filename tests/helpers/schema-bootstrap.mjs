@@ -1,5 +1,5 @@
 // Local-only stubs for Supabase identity/storage/Realtime. Never a deployed Auth service.
-export const BOOTSTRAP_SQL=`create role anon;create role authenticated;create role service_role;
+export const BOOTSTRAP_SQL=`set timezone='Africa/Cairo';create role anon;create role authenticated;create role service_role;
  create schema auth;grant usage on schema auth to authenticated;
  create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb default '{}');
  create function auth.uid()returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
@@ -13,4 +13,5 @@ export const BOOTSTRAP_SQL=`create role anon;create role authenticated;create ro
  create function realtime.send(jsonb,text,text,boolean)returns void language plpgsql as $$begin return;end$$;
  create schema vault;create table vault.decrypted_secrets(name text,decrypted_secret text);
  create schema extensions;`;
-export const SCHEMA_FILES=['schema.sql','storage.sql','hodoory.sql','media-variable-fix.sql','company-portal.sql','quality-fixes.sql','input-integrity.sql','policy-integer-guards.sql','performance.sql','queue-performance.sql','media-revocation.sql','session-and-edit-guards.sql','decimal-accounting.sql','staff-permissions.sql','payment-return.sql','paymob-test.sql','maintenance-reconciliation.sql'];
+export const SCHEMA_FILES=['schema.sql','storage.sql','hodoory.sql','media-variable-fix.sql','company-portal.sql','quality-fixes.sql','input-integrity.sql','policy-integer-guards.sql','performance.sql','queue-performance.sql','media-revocation.sql','session-and-edit-guards.sql','decimal-accounting.sql','staff-permissions.sql','payment-return.sql','paymob-test.sql','maintenance-reconciliation.sql','onboarding-local-date.sql'];
+
