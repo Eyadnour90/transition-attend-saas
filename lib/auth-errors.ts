@@ -1,8 +1,9 @@
 // Display only known user-facing messages; never surface raw provider errors or credentials.
-export function authErrorText(error:unknown,lang:'ar'|'en'){
+export function authErrorText(error:unknown,lang:'ar'|'en',context:'account'|'subscriber'='account'){
  const e=error as{code?:string;message?:string;name?:string}|null;
  const code=e?.code||'',message=e?.message||'';
  const say=(ar:string,en:string)=>lang==='ar'?ar:en;
+ if(context==='subscriber'&&(code==='email_not_confirmed'||message==='VERIFY_EMAIL_FIRST'||/email not confirmed/i.test(message)))return say('هذا الإيميل غير مسجل لدينا. أكمل الاشتراك والدفع أولًا.','This email is not registered with us. Complete your subscription and payment first.');
  if(code==='email_not_confirmed'||message==='VERIFY_EMAIL_FIRST'||/email not confirmed/i.test(message))return say('أكّد بريدك الإلكتروني من رسالة حضوري أولًا، ثم سجّل الدخول. راجع الرسائل غير المرغوب فيها أيضًا.','Confirm your email using the Hodoory message first, then sign in. Check your spam folder too.');
  if(message==='ACCOUNT_EXISTS')return say('الإيميل مستخدم بالفعل أو مرتبط بموظف. سجّل الدخول بحسابك الحالي.','This email already belongs to an account or invited employee. Sign in with your existing account.');
  if(message==='ENROLLMENT_RATE_LIMIT')return say('محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.','Too many attempts. Wait before trying again.');
