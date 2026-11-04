@@ -91,3 +91,15 @@
   .app .conversation header {flex-wrap:wrap}
   .app .conversation header select {font-size:16px;width:auto;max-width:100%}
 }
+
+/* Required company setup is a warning in every theme. */
+.app .setup-banner{background:#fff1f2;border-color:#fda4af;color:#991b1b}
+.app .setup-banner h2,.app .setup-banner p{color:#991b1b}
+.app .setup-banner .button.primary{background:#b91c1c;border-color:#b91c1c;color:#fff;box-shadow:none}
+.app .setup-banner .button.primary:hover{background:#991b1b}
+.entry .password-control{position:relative;width:100%}
+.entry .password-control input{padding-inline-end:104px}
+.entry .password-toggle{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;gap:6px;min-width:88px;min-height:44px;padding:6px 9px;border:0;border-radius:8px;background:transparent;color:#50472f;font:inherit;cursor:pointer}
+.entry .password-toggle:hover{background:#f0ebdf}
+.entry .password-toggle:focus-visible{outline:2px solid #8c6b27;outline-offset:1px}
+
