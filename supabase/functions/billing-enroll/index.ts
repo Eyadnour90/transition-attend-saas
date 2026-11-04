@@ -12,6 +12,7 @@ Deno.serve(async request=>{
 let a:Parameters<typeof intentionBody>[0]&{state?:string;url?:string},token='';
 if(b.action==='retry'){if(typeof b.token!=='string'||!/^([0-9a-f-]{36}){2}$/.test(b.token))throw Error('INVALID_ENROLLMENT');token=b.token;enrollmentToken=token;a=await rpc('retry',{tokenHash:await hash(token)});if(a.state==='signin')throw Error('INVALID_ENROLLMENT');}
 else{
+   if(b.profile?.termsAccepted!==true||b.profile?.termsVersion!=='2026-11-04.1'||!['ar','en'].includes(b.profile?.termsLanguage))throw Error('TERMS_REQUIRED');
    const email=String(b.email||'').trim().toLowerCase(),password=b.password;
    if(typeof password!=='string'||password.length<10||password.length>128||!b.profile||b.profile.paymentMethod!=='card')throw Error('INVALID_ENROLLMENT');
    const ip=(request.headers.get('x-forwarded-for')||request.headers.get('cf-connecting-ip')||'unknown').split(',')[0].trim();
@@ -44,7 +45,7 @@ if(a.state==='reuse')return response(request,{url:a.url,mode:'test',amountMinor:
   return response(request,{state:'confirmed',session:{access_token:session.data.session.access_token,refresh_token:session.data.session.refresh_token}});
  }catch(e){
   if(attempt){try{await billing('failure',{id:attempt})}catch{}}
-  const known=['ACCOUNT_EXISTS','INVALID_PROFILE','INVALID_ENROLLMENT','ENROLLMENT_RATE_LIMIT','BILLING_NOT_CONFIGURED'];
+  const known=['TERMS_REQUIRED','ACCOUNT_EXISTS','INVALID_PROFILE','INVALID_ENROLLMENT','ENROLLMENT_RATE_LIMIT','BILLING_NOT_CONFIGURED'];
   const code=e&&typeof e==='object'&&'message'in e?String(e.message):'';
   return response(request,{error:known.includes(code)?code:'PAYMOB_UNAVAILABLE',...(enrollmentToken?{enrollmentToken}:{})},enrollmentToken?200:409);
  }

@@ -1,0 +1,95 @@
+{
+  "version": "2026-11-04.1",
+  "sections": [
+    [
+      "الأطراف والموافقة",
+      "Parties and acceptance",
+      "حضوري خدمة إلكترونية لإدارة الحضور والموارد البشرية يقدمها إياد نور، ويُشار إليها بالمنصة. الدعم: support@hodoory.com. المشترك هو الشركة أو الشخص المخوّل بالتعاقد عنها. بتحديد مربع الموافقة وإرسال الطلب تقبل هذه الشروط وإشعار الخصوصية المضمن، وتقر بأهليتك وصلاحية تمثيل شركتك وصحة بياناتك. يُحفظ وقت الموافقة ونسخة المستند، ولا يُشترط فتح الملف لإتمام الموافقة.",
+      "Hodoory is an online attendance and HR service provided by Eyad Nour (the Platform). Contact: support@hodoory.com. The Subscriber is the business or its authorized representative. By selecting the acceptance box and submitting, you accept these terms and the included privacy notice, confirm legal capacity and authority, and warrant accurate information. Acceptance time and document version are recorded; opening the PDF is optional."
+    ],
+    [
+      "الخدمة وحدود الباقات",
+      "Service and plan limits",
+      "تمنح المنصة حق استخدام محدودًا وغير حصري طوال مدة الاشتراك، وفق الباقة المعروضة وقت الطلب: Standard حتى ٣٠ موظفًا وفرع واحد؛ Premium حتى ١٠٠ موظف وخمسة فروع. المزايا المتاحة والمبالغ الموضحة عند الطلب هي المرجع. لا يتضمن الاشتراك تخصيصًا برمجيًا أو استشارات قانونية أو محاسبية أو ضمان اعتماد حكومي، إلا باتفاق مكتوب مستقل.",
+      "A limited, non-exclusive right to use the service is granted during the subscription, within the selected plan: Standard up to 30 employees and one branch; Premium up to 100 employees and five branches. Features and charges disclosed at checkout govern. Custom development, legal or accounting advice, and regulatory certification are excluded unless separately agreed in writing."
+    ],
+    [
+      "الأسعار والتجربة والدفع الحالي",
+      "Prices, trial and current payment mode",
+      "السعر الأساسي المعروض Standard بمبلغ ٦٩٩ جنيهًا وPremium بمبلغ ٩٩٩ جنيه شهريًا، وتجربة أولى ١٥ يومًا تبدأ بعد تأكيد بوابة الدفع. الوضع الحالي اختبار Test فقط: المعاملة محاكاة، ولا تُحصّل أموال حقيقية ولا يوجد تجديد تلقائي. مبلغ الاختبار ليس رسمًا حقيقيًا على التجربة. قبل تشغيل الدفع الحقيقي يلزم بيان الرسوم والضرائب وتاريخ التحصيل وشروط التجديد وأخذ تفويض صريح منفصل؛ لا تمثل هذه الموافقة تفويضًا لخصم تلقائي مستقبلي. Apple Pay غير متاح حاليًا في اختبار البطاقة.",
+      "Displayed base prices are EGP 699/month for Standard and EGP 999/month for Premium, with an initial 15-day trial after provider confirmation. Current mode is TEST ONLY: transactions are simulated, no real money is collected and no automatic renewal is enabled. A test amount is not a real trial charge. Live charging requires advance disclosure of fees, taxes, charge dates and renewal terms and separate express authorization; accepting these terms does not authorize future automatic charges. Apple Pay is unavailable in the current card test."
+    ],
+    [
+      "تأكيد الدفع والإلغاء والاسترداد",
+      "Payment confirmation, cancellation and refunds",
+      "لا يُعد الرجوع من بوابة الدفع أو ظهور رسالة محلية دليلًا على السداد؛ يعتمد التفعيل على تحقق المنصة من إشعار البوابة. المعاملة الفاشلة أو المعلقة لا تفعّل الاشتراك. لطلب الإلغاء أو الاعتراض أو تصحيح تحصيل خاطئ تواصل مع الدعم مع مرجع المعاملة دون بيانات البطاقة. يُوقف الإلغاء التجديد المستقبلي إن وُجد. لا تُرد رسوم مدة خدمة مستخدمة لمجرد عدم استخدامها اختياريًا، مع حفظ الحقوق الإلزامية القانونية ورد التحصيل المكرر أو غير المستحق. لا توجد أموال حقيقية لردها في Test.",
+      "A provider return or local message is not proof of payment; activation relies on server verification of the provider notification. Failed or pending payments do not activate access. Contact support to cancel, dispute or correct a charge, quoting its reference without card details. Cancellation stops future renewal where applicable. Charges for a delivered service period are not refunded solely for voluntary non-use, subject to mandatory rights and correction of duplicate or undue charges. Test transactions involve no real funds to refund."
+    ],
+    [
+      "انتهاء الاشتراك والتعليق",
+      "Expiry and suspension",
+      "تنتهي التجربة في تاريخها المعروض دون تحصيل تلقائي في الوضع الحالي. في الاشتراكات المدفوعة، قد تتوقف صلاحيات الشركة والموظفين بعد انتهاء الاشتراك ومهلة السداد المعلنة، وهي ثلاثة أيام حاليًا خارج التجربة. يجوز تعليق الوصول عند إساءة الاستخدام أو تهديد الأمان أو طلب قانوني، بصورة متناسبة، مع الإخطار متى كان ذلك ممكنًا. لا تُمحى مستحقات الموظفين أو الحقوق القانونية بسبب تعليق البرنامج.",
+      "The trial expires on its displayed date without automatic collection in the current mode. Paid subscriptions may be blocked after expiry and the disclosed grace period, currently three days outside the trial. Access may be proportionately suspended for abuse, security threats or legal requirements, with notice where practicable. Suspension does not extinguish employee entitlements or statutory rights."
+    ],
+    [
+      "مسؤولية الشركة والصلاحيات",
+      "Business responsibilities and permissions",
+      "الشركة وحدها تقرر قواعد الدوام والأجور والإجازات والخصومات وتتحقق من قانونيتها ودقة المدخلات والمخرجات قبل الاعتماد أو الصرف. المنصة أداة حساب وتنظيم ولا تتخذ قرارًا وظيفيًا بدلًا من صاحب العمل. الشركة مسؤولة عن تعيين المديرين وHR والفروع والتفويضات وإلغائها، وإخطار الموظفين بسياساتها. لا يجوز اعتبار صلاحية داخل النظام تفويضًا قانونيًا أوسع من التفويض الحقيقي.",
+      "The business determines working hours, pay, leave and deductions, verifies their legality, and checks inputs and outputs before approval or payment. The service is a calculation and administration tool and does not make employment decisions for the employer. The business assigns and revokes administrators, HR, branch scopes and delegated permissions and informs employees of its policies. In-app permissions do not extend actual legal authority."
+    ],
+    [
+      "الصور والموقع وإشعار الموظفين",
+      "Photos, location and employee notice",
+      "تتعهد الشركة بوجود أساس قانوني مناسب لجمع ومعالجة بيانات الموظفين، وبإخطارهم بأغراض الحضور والصورة والموقع ومدد الحفظ ومن يمكنه الاطلاع عليها، والحصول على الموافقات حيث يلزم. لا يجوز استخدام المنصة للمراقبة الخفية أو التمييز أو الخصومات غير المشروعة. لا تضمن بيانات الموقع أو الصورة وحدها صحة الواقعة، وقد تتأثر بالجهاز والشبكة والإعدادات.",
+      "The business must establish a lawful basis for employee processing, explain attendance, photo and location purposes, retention and access, and obtain consent where required. Covert monitoring, discrimination and unlawful deductions are prohibited. A photo or location signal alone does not guarantee an event is genuine and may be affected by device, network or settings."
+    ],
+    [
+      "إشعار الخصوصية ومعالجة البيانات",
+      "Privacy notice and data processing",
+      "تُعالج بيانات الحساب والشركة والتواصل والفوترة والموظفين والحضور والأجور والطلبات والصور والموقع عند استخدام الميزة، وسجلات الأمان والموافقة، لتقديم الخدمة وحمايتها والدعم وتوثيق المعاملات والالتزامات القانونية. الشركة تحدد أغراض بيانات موظفيها؛ تعالج حضوري تلك البيانات لتقديم الخدمة وفق تعليماتها المشروعة، وتحدد أغراض بيانات الحساب والأمان والفوترة. لا نبيع البيانات ولا نستخدم محتوى الموظفين لتدريب نماذج عامة.",
+      "Account, business, contact, billing, employee, attendance, payroll, request, photo and feature-related location data, plus security and consent records, are processed to deliver and protect the service, support users, document transactions and meet legal duties. The business controls the purposes of employee data; Hodoory processes it to provide the service under lawful instructions and determines account, security and billing purposes. We do not sell data or use employee content to train public models."
+    ],
+    [
+      "مقدمو الخدمة والوصول",
+      "Providers and access",
+      "تُستخدم خدمات Supabase للاستضافة الخلفية والهوية والبيانات، وHostinger لتقديم الواجهة والبريد، وPaymob للدفع؛ قد تتطلب الخدمة نقل البيانات خارج بلد المستخدم وفق الضمانات والمتطلبات القانونية السارية. بيانات البطاقة السرية تُدخل لدى بوابة الدفع ولا تحفظها حضوري. يُقيد الوصول بصلاحيات الحسابات، وقد يصل فريق الدعم المخوّل إلى مساحة الشركة بالقدر اللازم لحل مشكلة أو الأمان أو التزام قانوني، مع تسجيل العمليات المتاح تقنيًا.",
+      "Providers include Supabase for backend, identity and data, Hostinger for frontend and email, and Paymob for payments. Service delivery may involve processing outside the user country, subject to applicable legal requirements and safeguards. Secret card details are entered with the payment provider and are not stored by Hodoory. Account permissions restrict access; authorized support personnel may access a workspace as necessary for support, security or legal obligations, with technically available operation logging."
+    ],
+    [
+      "الحفظ والحذف وحقوق البيانات",
+      "Retention, deletion and data rights",
+      "الصور المرفوعة مؤقتة ومجدولة للحذف بعد ٧٢ ساعة؛ قد يبقى سجل الحضور دون الصورة. لا تعتمد على المنصة كأرشيف دائم للصور، وصدّر التقارير الضرورية من الأدوات المتاحة. لا يضمن الاشتراك نسخًا احتياطية مخصصة أو استعادة كل عنصر محذوف ما لم يُتفق عليها. لطلبات الاطلاع والتصحيح والتصدير أو الحذف تواصل مع الدعم؛ تُتحقق الهوية والسلطة وتراعى حقوق الآخرين ومدد الحفظ القانونية وسجلات الدفع والأمان والنسخ الاحتياطية. تُحفظ البيانات الأخرى بقدر الغرض المشروع وتُراجع للحذف عند انتهاء الحاجة.",
+      "Uploads are temporary and scheduled for deletion after 72 hours; attendance records may remain without images. Do not rely on the service as a permanent image archive; export required reports using available tools. A subscription does not promise dedicated backups or restoration of every deleted item unless agreed. Contact support for access, correction, export or deletion requests. Identity and authority are verified, subject to others’ rights, legal retention, payment/security records and backups. Other data is retained only as needed for legitimate purposes and reviewed for deletion when no longer needed."
+    ],
+    [
+      "الأمان والاستخدام المقبول",
+      "Security and acceptable use",
+      "يلتزم المستخدم بحماية كلمات المرور والأجهزة، وعدم مشاركة حسابه أو اختبار اختراق أو تجاوز الحدود أو إرسال محتوى ضار أو الدخول لبيانات شركة أخرى دون تصريح. أبلغ الدعم فور الاشتباه في وصول غير مشروع. نتخذ تدابير فنية وتنظيمية معقولة، لكن لا يوجد نظام يضمن أمانًا مطلقًا أو خلوًا دائمًا من الأخطاء. نحقق في الحوادث ونتخذ الإجراءات والإخطارات التي يوجبها القانون.",
+      "Users must protect credentials and devices and must not share accounts, perform unauthorized security testing, bypass limits, send harmful content or access another business’s data without permission. Report suspected unauthorized access promptly. Reasonable technical and organizational measures are used, but no system guarantees absolute security or perpetual error-free operation. Incidents are investigated and handled with legally required actions and notices."
+    ],
+    [
+      "التوافر والتحديثات والجهات الخارجية",
+      "Availability, updates and third parties",
+      "قد تتوقف الخدمة أو تتأخر بسبب الصيانة أو الأعطال أو الإنترنت أو الأجهزة أو مزود خارجي أو ظروف خارجة عن السيطرة. لا يوجد ضمان تشغيل مستمر أو مستوى توافر محدد أو زمن دعم محدد إلا باتفاق مكتوب. نبذل عناية معقولة للإصلاح والإخطار بالصيانة المؤثرة عندما يكون ذلك ممكنًا. الإشعارات وGPS والتثبيت تعتمد أيضًا على دعم الجهاز وأذوناته، ويجب وجود وسيلة بديلة لتوثيق الحضور عند التعطل.",
+      "Maintenance, outages, connectivity, devices, third parties or events beyond control may interrupt or delay service. Continuous operation, a specific availability level or support response time is not guaranteed without a written agreement. Reasonable efforts are made to fix issues and notify planned material maintenance where practicable. Notifications, GPS and installation depend on device support and permissions. Businesses should maintain an alternative attendance record during interruptions."
+    ],
+    [
+      "حدود المسؤولية",
+      "Liability limits",
+      "في الحدود التي يجيزها القانون، لا تتحمل المنصة الخسائر غير المباشرة أو الأرباح الفائتة الناتجة عن مدخلات أو سياسات الشركة أو إساءة الاستخدام أو اعتماد المخرجات دون مراجعة. ولا تتجاوز مسؤوليتها التعاقدية الإجمالية عن المطالبات المرتبطة بالخدمة رسوم الخدمة المدفوعة فعليًا عن الأشهر الثلاثة السابقة للواقعة، ما لم يوجب القانون غير ذلك. لا تسري هذه القيود على الغش أو الخطأ الجسيم الصادر منا أو المسؤولية التقصيرية أو حقوق حماية البيانات والمستهلك أو أي مسؤولية لا يجوز قانونًا استبعادها. لا يعفي هذا البند المنصة من واجباتها القانونية.",
+      "To the extent permitted by law, the Platform excludes indirect loss or lost profits caused by business inputs/policies, misuse or reliance on unchecked outputs. Aggregate contractual liability connected with the service is limited to service fees actually paid in the three months preceding the event unless law requires otherwise. These limits do not exclude our fraud or gross negligence, tort liability, mandatory data protection/consumer rights or any liability that cannot lawfully be excluded. This clause does not remove statutory duties."
+    ],
+    [
+      "الملكية والتعديلات",
+      "Ownership and changes",
+      "تبقى بيانات الشركة ملكًا لأصحاب حقوقها، وتُمنح المنصة فقط الصلاحيات اللازمة لتقديم الخدمة. البرمجيات والتصميم وهوية حضوري محمية، ولا يجوز نسخها أو إعادة بيعها دون تصريح. تسري التغييرات الجوهرية للشروط أو السعر بعد إخطار واضح وقبل التجديد المعني، مع طلب موافقة جديدة متى لزم؛ لا تغيّر الشروط بأثر رجعي الحقوق المكتسبة. تبقى النسخة التي وافقت عليها قابلة للرجوع إليها.",
+      "Business data remains with its rights holders; the Platform receives only permissions necessary to provide the service. Software, design and Hodoory branding are protected and may not be copied or resold without authorization. Material terms or price changes require clear notice before the relevant renewal and new acceptance where needed; accrued rights are not changed retroactively. The accepted version remains available."
+    ],
+    [
+      "القانون والشكاوى",
+      "Law and complaints",
+      "تخضع العلاقة للقانون المصري، مع عدم الإخلال بالقواعد الإلزامية واجبة التطبيق وحقوق المستهلك أو العامل أو صاحب البيانات. تُرسل الشكاوى إلى support@hodoory.com لمحاولة حلها وديًا دون تقييد الحق في اللجوء للجهات الرقابية أو المحاكم المختصة قانونًا. بطلان بند لا يبطل باقي الشروط. العربية هي النسخة المرجحة عند التعارض ما لم يوجب القانون غير ذلك.",
+      "Egyptian law governs, without prejudice to applicable mandatory rules and consumer, worker or data subject rights. Send complaints to support@hodoory.com for an attempted amicable resolution without restricting recourse to competent regulators or courts. Invalidity of one provision does not invalidate the remainder. The Arabic text prevails in a conflict unless applicable law requires otherwise."
+    ]
+  ]
+}

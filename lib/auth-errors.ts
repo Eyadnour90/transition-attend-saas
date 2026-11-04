@@ -12,6 +12,7 @@ export function authErrorText(error:unknown,lang:'ar'|'en',context:'account'|'su
  if(code==='weak_password')return say('اختَر كلمة مرور أقوى، بطول ١٠ أحرف على الأقل.','Choose a stronger password with at least 10 characters.');
  if(message==='PASSWORD_MISMATCH')return say('كلمتا المرور غير متطابقتين.','Passwords do not match.');
  if(code==='over_request_rate_limit'||code==='over_email_send_rate_limit')return say('طلبات كثيرة في وقت قصير. انتظر قليلًا ثم حاول مرة أخرى.','Too many requests. Wait a little, then try again.');
+ if(message==='TERMS_REQUIRED')return say('وافق على الشروط والأحكام وإشعار الخصوصية أولًا.','Accept the Terms and Conditions and Privacy Notice first.');
  if(message==='INVALID_PROFILE')return say('راجع بيانات الشركة والحقول المطلوبة ثم حاول مرة أخرى.','Check the company details and required fields, then try again.');
  if(message==='NOT_CONNECTED'||e?.name==='TypeError'||/failed to fetch|network request failed/i.test(message))return say('تعذر الاتصال بالخدمة. تأكد من الإنترنت وحاول مرة أخرى.','Unable to connect. Check your internet connection and retry.');
  return say('تعذر إكمال الخطوة. راجع البيانات أو تواصل مع دعم حضوري.','Unable to complete this step. Check your details or contact Hodoory support.');
