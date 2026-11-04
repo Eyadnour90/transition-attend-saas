@@ -19,8 +19,7 @@ async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();if(
 if(mode==='login'){const{error}=await c.auth.signInWithPassword({email:String(d.email),password:String(d.password)});if(error)throw error;await onSignedIn();return}
 const profile={name:String(d.name),company:String(d.company),address:String(d.address),city:String(d.city),postalCode:String(d.postalCode),country:String(d.country),phone:String(d.phone),plan,paymentMethod:String(d.paymentMethod||'card'),consent:true};
 sessionStorage.setItem('hodoory-profile-draft',JSON.stringify(profile));if(!signedIn){if(d.password!==d.confirmPassword)throw Error('PASSWORD_MISMATCH');
-const pending=sessionStorage.getItem('hodoory-enrollment-token');
-const result=await c.functions.invoke('billing-enroll',{body:pending?{action:'retry',token:pending}:{action:'begin',email:String(d.email).trim(),password:String(d.password),profile}});
+const result=await c.functions.invoke('billing-enroll',{body:{action:'begin',email:String(d.email).trim(),password:String(d.password),profile}});
 if(result.data?.enrollmentToken)sessionStorage.setItem('hodoory-enrollment-token',result.data.enrollmentToken);
 if(result.error||!result.data?.url)throw Error(result.data?.error||'PAYMOB_UNAVAILABLE');
 sessionStorage.setItem('hodoory-enrollment-token',result.data.enrollmentToken);sessionStorage.removeItem('hodoory-profile-draft');
