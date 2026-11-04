@@ -1,8 +1,8 @@
 import{BOOTSTRAP_SQL,SCHEMA_FILES}from'./schema-bootstrap.mjs';
 import{PGlite}from'@electric-sql/pglite';
 import{readFile}from'node:fs/promises';
-export async function currentDatabase({skip=[]}={}){
- const db=new PGlite();
+export async function currentDatabase({skip=[],extensions={}}={}){
+ const db=new PGlite({extensions});
  try{
  await db.exec(BOOTSTRAP_SQL);
  for(const file of SCHEMA_FILES){
@@ -12,3 +12,4 @@ export async function currentDatabase({skip=[]}={}){
  return db;
  }catch(error){await db.close();throw error}
 }
+

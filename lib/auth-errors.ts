@@ -4,6 +4,9 @@ export function authErrorText(error:unknown,lang:'ar'|'en'){
  const code=e?.code||'',message=e?.message||'';
  const say=(ar:string,en:string)=>lang==='ar'?ar:en;
  if(code==='email_not_confirmed'||message==='VERIFY_EMAIL_FIRST'||/email not confirmed/i.test(message))return say('أكّد بريدك الإلكتروني من رسالة حضوري أولًا، ثم سجّل الدخول. راجع الرسائل غير المرغوب فيها أيضًا.','Confirm your email using the Hodoory message first, then sign in. Check your spam folder too.');
+ if(message==='ACCOUNT_EXISTS')return say('الإيميل مستخدم بالفعل أو مرتبط بموظف. سجّل الدخول بحسابك الحالي.','This email already belongs to an account or invited employee. Sign in with your existing account.');
+ if(message==='ENROLLMENT_RATE_LIMIT')return say('محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.','Too many attempts. Wait before trying again.');
+ if(message==='PAYMOB_UNAVAILABLE')return say('تعذر فتح Paymob. الاشتراك لم يتفعّل ولم يتم تأكيد الدفع.','Unable to open Paymob. Your subscription and payment are not confirmed.');
  if(code==='invalid_credentials')return say('البريد الإلكتروني أو كلمة المرور غير صحيحين.','The email or password is incorrect.');
  if(code==='weak_password')return say('اختَر كلمة مرور أقوى، بطول ١٠ أحرف على الأقل.','Choose a stronger password with at least 10 characters.');
  if(message==='PASSWORD_MISMATCH')return say('كلمتا المرور غير متطابقتين.','Passwords do not match.');
@@ -12,3 +15,4 @@ export function authErrorText(error:unknown,lang:'ar'|'en'){
  if(message==='NOT_CONNECTED'||e?.name==='TypeError'||/failed to fetch|network request failed/i.test(message))return say('تعذر الاتصال بالخدمة. تأكد من الإنترنت وحاول مرة أخرى.','Unable to connect. Check your internet connection and retry.');
  return say('تعذر إكمال الخطوة. راجع البيانات أو تواصل مع دعم حضوري.','Unable to complete this step. Check your details or contact Hodoory support.');
 }
+
