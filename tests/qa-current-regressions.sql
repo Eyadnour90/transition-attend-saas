@@ -8,7 +8,7 @@ set local role authenticated;t:=public.hodoory_start(jsonb_build_object('name','
 set local role service_role;perform public.hodoory_worker('trial.activate',jsonb_build_object('tenantId',t,'providerReference','qa-test-not-real-card'));reset role;
 select payload->'policy'into p from attend_private.tenants where id=t;p:=p||jsonb_build_object('weekdays',jsonb_build_array(0,1,2,3,4,5,6));
 set local role authenticated;perform public.attend_command(t,gen_random_uuid(),jsonb_build_object('type','policy.save','policy',p));s:=public.attend_workspace(t,mon);b:=(s->'branches'->0->>'id')::uuid;
-perform public.attend_command(t,gen_random_uuid(),jsonb_build_object('type','employee.save','id',e,'name','QA Worker','email',w||'@example.invalid','title','QA','branchId',b,'role','employee','salary',12000,'leaveBalance',21,'permissionBalance',4,'active',true));reset role;
+perform public.attend_command(t,gen_random_uuid(),jsonb_build_object('type','employee.save','id',e,'name','QA Worker','email',w||'@example.invalid','title','QA','branchId',b,'role','employee','salary',12000,'leaveBalance',21,'permissionBalance',100,'active',true));reset role;
 perform set_config('request.jwt.claim.sub',w::text,true);set local role authenticated;perform public.hodoory_employee_claim(t,'QA Worker');reset role;perform set_config('request.jwt.claim.sub',u::text,true);set local role authenticated;
 perform public.attend_command(t,gen_random_uuid(),jsonb_build_object('type','attendance.manual','employeeId',e,'day',target_day,'inTime','09:10','outTime','17:00','reason','Exact grace boundary'));s:=public.attend_workspace(t,mon);
 if(s->'records'->0->>'deduction')::numeric<>0 then raise exception 'GRACE_BOUNDARY_REGRESSION';end if;checks:=checks+1;
@@ -38,3 +38,4 @@ perform set_config('qa_regression.report',jsonb_build_object('checks',checks,'fi
 end$qa$;
 select current_setting('qa_regression.report')::jsonb as report;
 rollback;
+
