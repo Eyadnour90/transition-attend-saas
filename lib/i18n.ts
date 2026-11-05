@@ -1,4 +1,5 @@
 export const words={
+ schedules:['مواعيد استثنائية','Special working hours'],
  'employee-file':['ملف الموظف','Employee file'],
  accessRole:['نطاق الصلاحيات','Access scope'],hr:['الموارد البشرية HR','Human resources'],waiverRequests:['طلبات إلغاء الخصومات','Deduction waiver requests'],requestWaiver:['طلب إلغاء الخصم','Request deduction waiver'],directWaiver:['تفعيل إلغاء الخصومات مباشرة','Enable direct deduction waivers'],waiverHelp:['بدون التفعيل: طلب ومراجعة HR ثم اعتماد CEO. التفعيل يسمح بالإلغاء المباشر في نطاق صلاحيات الشخص فقط.','Disabled: HR review followed by CEO approval. Enabled: direct waivers within this person’s scope only.'],roleHelp:['كل الفئات تخضع للحضور والانصراف والخصومات. المسمى الوظيفي مستقل عن صلاحية عرض البيانات.','Every role follows attendance and payroll rules. Job title is separate from data access.'],pendingHR:['بانتظار مراجعة HR','Awaiting HR review'],pendingCEO:['بانتظار اعتماد CEO','Awaiting CEO approval'],preliminaryApproval:['موافقة مبدئية','Preliminary approval'],finalApproval:['اعتماد نهائي','Final approval'],noWaivers:['لا توجد طلبات إلغاء خصم.','No deduction waiver requests.'],
 
