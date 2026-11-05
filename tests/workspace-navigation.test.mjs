@@ -1,0 +1,3 @@
+import{test}from'node:test';import assert from'node:assert/strict';import{workspacePages}from'../lib/workspace-navigation.ts';
+test('employee detail pages remain reachable without adding a redundant sidebar item',()=>{for(const visible of [['overview','employees','payroll'],['overview','attendance','requests']]){const allowed=workspacePages(visible,false,false);assert(allowed.includes('employee-file'));assert(visible.every(p=>allowed.includes(p)));assert(!visible.includes('employee-file'));}});
+test('policy setup and platform support do not acquire employee file routes',()=>{assert.deepEqual(workspacePages(['overview','employees'],true,false),['settings','support']);assert(!workspacePages(['support'],false,true).includes('employee-file'));});
