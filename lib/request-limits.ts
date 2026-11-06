@@ -1,6 +1,6 @@
 import type {Employee,Policy,Snapshot,RequestRow} from './types.ts';
 export type RequestLimits={leaveMaxConsecutive:number;leaveMaxMonthlyDays:number;leaveMaxMonthlyRequests:number;leaveNoticeDays:number;permissionMaxWeeklyCount:number;permissionMaxMonthlyCount:number;permissionMaxHours:number;permissionMaxMonthlyHours:number};
-export type RequestException=Partial<RequestLimits>&{leaveDays?:number;permissionHours?:number};
+export type RequestException=Partial<RequestLimits>&{leaveDays?:number;permissionHours?:number;sickDays?:number;casualDays?:number;unpaidDays?:number};
 export const EMPTY_REQUEST_LIMITS:RequestLimits={leaveMaxConsecutive:0,leaveMaxMonthlyDays:0,leaveMaxMonthlyRequests:0,leaveNoticeDays:0,permissionMaxWeeklyCount:0,permissionMaxMonthlyCount:0,permissionMaxHours:0,permissionMaxMonthlyHours:0};
 export const LIMIT_FIELDS:{key:keyof RequestLimits;ar:string;en:string;max:number;step?:string}[]=[
 {key:'leaveMaxConsecutive',ar:'أقصى أيام عمل متصلة',en:'Maximum consecutive workdays',max:366},
@@ -11,7 +11,7 @@ export const LIMIT_FIELDS:{key:keyof RequestLimits;ar:string;en:string;max:numbe
 {key:'permissionMaxMonthlyCount',ar:'أقصى مرات إذن في الشهر',en:'Maximum permission occurrences per month',max:100},
 {key:'permissionMaxHours',ar:'أقصى ساعات في الإذن الواحد',en:'Maximum hours per occurrence',max:24,step:'.25'},
 {key:'permissionMaxMonthlyHours',ar:'أقصى ساعات أذونات في الشهر',en:'Maximum permission hours per month',max:1000,step:'.25'}];
-export function validateRequestLimits(value:unknown,exception=false){if(value===undefined)return;if(!value||typeof value!=='object'||Array.isArray(value))throw Error('INVALID_REQUEST_LIMITS');const v=value as Record<string,unknown>;for(const[k,n]of Object.entries(v)){const f=LIMIT_FIELDS.find(f=>f.key===k),max=f?.max??(exception&&k==='leaveDays'?366:exception&&k==='permissionHours'?1000:-1);if(typeof n!=='number'||!Number.isFinite(n)||n<0||n>max||(!f?.step&&k!=='permissionHours'&&k!=='leaveDays'&&!Number.isInteger(n)))throw Error('INVALID_REQUEST_LIMITS')}}
+export function validateRequestLimits(value:unknown,exception=false){if(value===undefined)return;if(!value||typeof value!=='object'||Array.isArray(value))throw Error('INVALID_REQUEST_LIMITS');const v=value as Record<string,unknown>;for(const[k,n]of Object.entries(v)){const f=LIMIT_FIELDS.find(f=>f.key===k),max=f?.max??(exception&&['leaveDays','sickDays','casualDays','unpaidDays'].includes(k)?366:exception&&k==='permissionHours'?1000:-1);if(typeof n!=='number'||!Number.isFinite(n)||n<0||n>max||(!f?.step&&k!=='permissionHours'&&k!=='leaveDays'&&!Number.isInteger(n)))throw Error('INVALID_REQUEST_LIMITS')}}
 export function employeeLimits(p:Policy,e?:Employee):RequestLimits{return{...EMPTY_REQUEST_LIMITS,...p.requestLimits,...e?.requestException}}
 export function allowance(p:Policy,e:Employee){return{leaveDays:e.requestException?.leaveDays??p.leaveDays,permissionHours:e.requestException?.permissionHours??p.permissionHours}}
 export function canManageEntitlements(s:Snapshot){return['owner','platform_owner'].includes(s.me.role)||s.me.role==='hr'&&!!s.employees.find(e=>e.id===s.me.employeeId)?.canManageEntitlements}
