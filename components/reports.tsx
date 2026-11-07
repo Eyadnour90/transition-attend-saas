@@ -1,4 +1,6 @@
 'use client';
+import dynamic from 'next/dynamic';
+const AskHodoory=dynamic(()=>import('./ask-hodoory'),{loading:()=> <p role="status">جاري فتح اسأل حضوري…</p>});
 import{useEffect,useRef,useState}from'react';
 import{Clock3,CalendarDays,Wallet,FileSpreadsheet,FileDown,Search,LockKeyhole,Users,ChartNoAxesCombined}from'lucide-react';
 import type{Snapshot,Lang}from'../lib/types';
@@ -9,7 +11,7 @@ import{companyReader}from'../lib/staff-access';
 import{getClient}from'../lib/client';
 import{readRequest}from'../lib/read-request';
 type Result={data:ReportData;bundle:ReportBundle;filters:SelectedReportFilters};
-export default function Reports({state,lang,month,review,logo}:{state:Snapshot;lang:Lang;month:string;review:boolean;logo:string}){
+function NormalReports({state,lang,month,review,logo}:{state:Snapshot;lang:Lang;month:string;review:boolean;logo:string}){
  const ar=lang==='ar',w=(a:string,b:string)=>ar?a:b;
  const[kind,setKind]=useState<SelectedReportKind>('attendance'),[mode,setMode]=useState('month'),[chosenMonth,setMonth]=useState(month),[from,setFrom]=useState(monthRange(month).from),[to,setTo]=useState(monthRange(month).to),[branch,setBranch]=useState('all'),[employee,setEmployee]=useState('all'),[status,setStatus]=useState('all'),[busy,setBusy]=useState(false),[exporting,setExporting]=useState(''),[error,setError]=useState(''),[result,setResult]=useState<Result|null>(null);
  const sequence=useRef(0);useEffect(()=>()=>{sequence.current++},[]);
@@ -54,4 +56,11 @@ export default function Reports({state,lang,month,review,logo}:{state:Snapshot;l
  <footer className="report-downloads"><p>{w('التحميل يشمل كل النتائج المطابقة، وليس الصفحة المعروضة فقط.','Downloads include all matching results, not just the displayed page.')}</p><div><button className="button"disabled={!!exporting}onClick={()=>void exportFile('xlsx')}><FileSpreadsheet size={18}/>{exporting==='xlsx'?w('جاري التجهيز…','Preparing…'):w('تحميل Excel','Download Excel')}</button><button className="button primary"disabled={!!exporting}onClick={()=>void exportFile('pdf')}><FileDown size={18}/>{exporting==='pdf'?w('جاري تجهيز PDF…','Preparing PDF…'):w('تحميل PDF','Download PDF')}</button></div></footer>
  </div>:!busy&&<div className="report-placeholder"><FileSpreadsheet size={32}/><h2>{w('اختَر التقرير والفترة','Choose a report and period')}</h2><p>{w('اضغط «عرض التقرير» لقراءة البيانات، ثم حمّل Excel أو PDF.','Select Show report to load data, then download Excel or PDF.')}</p></div>}</div>
  </section>;
+}
+
+type ReportCenterProps={state:Snapshot;lang:Lang;month:string;review:boolean;logo:string};
+export default function Reports(props:ReportCenterProps){
+ const[tab,setTab]=useState<'normal'|'ask'>('normal'),[opened,setOpened]=useState(false);const select=(value:'normal'|'ask')=>{setTab(value);if(value==='ask')setOpened(true)};
+ if(!companyReader(props.state))return null;
+ return <div className="report-center-shell"><div className="report-mode-tabs"role="tablist"aria-label={props.lang==='ar'?'طرق عرض التقارير':'Report modes'}>{(['normal','ask']as const).map(mode=><button type="button"key={mode}id={'reports-tab-'+mode}role="tab"aria-selected={tab===mode}aria-controls={'reports-panel-'+mode}tabIndex={tab===mode?0:-1}className={tab===mode?'selected':''}onClick={()=>select(mode)}onKeyDown={event=>{let next:'normal'|'ask'|undefined;if(event.key==='ArrowLeft'||event.key==='ArrowRight')next=tab==='normal'?'ask':'normal';if(event.key==='Home')next='normal';if(event.key==='End')next='ask';if(next){event.preventDefault();select(next);document.getElementById('reports-tab-'+next)?.focus()}}}>{mode==='normal'?(props.lang==='ar'?'التقارير العادية':'Standard reports'):(props.lang==='ar'?'اسأل حضوري':'Ask Hodoory')}</button>)}</div><div role="tabpanel"id="reports-panel-normal"aria-labelledby="reports-tab-normal"hidden={tab!=='normal'}><NormalReports {...props}/></div><div role="tabpanel"id="reports-panel-ask"aria-labelledby="reports-tab-ask"hidden={tab!=='ask'}>{opened&&<AskHodoory {...props}/>}</div></div>;
 }
