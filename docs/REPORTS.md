@@ -1,6 +1,6 @@
 # Hodoory reports
 
-Six independent report buttons: attendance, lateness, payroll, leave, permissions, and Premium advances/installments. Existing payroll actions remain in Payroll, not Reports.
+Eight independent report buttons: attendance, lateness, payroll, leave, permissions, Premium advances/installments, a complete employee report, and a monthly management summary. Existing payroll actions remain in Payroll, not Reports.
 
 Reports are available to company owners, HR and platform owners. Employees, branch managers, support, foreign tenants and expired subscriptions are rejected by the report RPC. No new role or direct table access is granted.
 
@@ -18,3 +18,14 @@ Definitions:
 Downloads: actual XLSX with typed numeric cells, literal text cells, RTL, filters, company branding, period and generation timestamp; PDF downloads directly, renders Arabic using the app's font with repeated headers, pagination and definition notes. PDF tables are rasterized to preserve Arabic shaping. Export libraries are loaded only on demand.
 
 Validation: reports.test.mjs covers domain accounting/period semantics, grace/waiver/overnight behavior, role/tenant/subscription denial and datasets beyond recent-item caps. report-export.test.mjs reads the generated XLSX back and checks all 121 rows, RTL, types and formula-looking text.
+
+## Complete employee report and monthly management summary
+
+Two additional report buttons reuse the same checked RPC and calculation functions; no new database privileges or business writes.
+
+- Complete employee report requires one employee and full calendar months. It contains identity/current branch and balances, attendance, lateness, payroll, leave, permissions, Premium advances/installments, and manual financial adjustment reasons. Each month uses its own frozen payroll when closed. Current identities and balances are not historical snapshots.
+- Management summary covers one month and reads the previous month in the same checked RPC. For the current month, operations compare through the company-local current day with the corresponding previous-month day, capped at that month's end. Completed months compare complete operational months. Payroll and installments always compare full months; payroll open/closed state is explicit. Future management months are rejected.
+- Management includes current filtered/active headcount, operational metrics, payroll components, per-currency installment totals, current-branch breakdown, late-event employee details, and current payroll. Unknown historical headcounts are not invented. Zero previous denominators are labelled No prior baseline.
+- Each screen section paginates independently. One XLSX includes a worksheet for the summary and every section; one PDF includes every section with repeated metadata and independent page breaks, plus paginated definitions.
+
+report-composites.test.mjs covers elapsed-period comparisons, Cairo-local cutoff, leap/year transitions, prior-month clamping, zero denominators, frozen payroll, multi-month totals, Premium currency separation, Standard exclusions, employee scoping, missing/foreign/unauthorized snapshots, and actual multi-sheet XLSX roundtrips.
