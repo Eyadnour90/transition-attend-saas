@@ -16,7 +16,7 @@ export default function Reports({state,lang,month,review,logo}:{state:Snapshot;l
  const kinds=(Object.keys(reportTitles)as ReportKind[]),monthly=kind==='payroll'||kind==='loans';
  const range=mode==='month'?monthRange(chosenMonth):monthly?{from:monthRange(from.slice(0,7)).from,to:monthRange(to.slice(0,7)).to}:{from,to};
  const filters:ReportFilters={kind,...range,branch,employee,status};
- const statuses=kind==='late'?['late']:kind==='attendance'?['present','late','absent','open']:kind==='payroll'?['draft','closed','paid','unpaid']:kind==='loans'?['pending','approved','rejected','cancelled','disbursed','settled']:['pending','approved','rejected'];
+ const statuses=kind==='late'?['late']:kind==='attendance'?['present','late','absent','leave','open']:kind==='payroll'?['draft','closed','paid','unpaid']:kind==='loans'?['pending','approved','rejected','cancelled','disbursed','settled']:['pending','approved','rejected'];
  async function show(){
   if(busy)return;const id=++sequence.current;setBusy(true);setResult(null);setError('');setPage(0);
   try{let bundle:ReportBundle;if(review){const months=(await import('../lib/reports')).reportMonths(range.from,range.to);bundle={...range,generatedAt:new Date().toISOString(),snapshots:months.map(m=>({month:m,state}))}}else{const client=getClient();if(!client)throw Error('NOT_CONNECTED');const{data,error}=await readRequest(signal=>client.rpc('hodoory_reports',{p_tenant:state.company.id,p_from:range.from,p_to:range.to}).abortSignal(signal),30000);if(error)throw error;bundle=data as ReportBundle}
