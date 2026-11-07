@@ -47,8 +47,9 @@ export function answerAskQuestion(bundle:ReportBundle,plan:AskPlan):AskAnswer{
   const records=raw.filter(r=>plan.kind==='late'?reportRecordStatus(r,requests)==='late':plan.status==='absent'?reportRecordStatus(r,requests)==='absent':plan.status==='open'?!!r.inTime&&!r.outTime:!!r.inTime);
   const groups=new Map<string,{id:string;name:string;branch:string;events:number;minutes:number;deduction:number}>();
   for(const r of records){const e=emap.get(r.employeeId)!,g=groups.get(e.id)||{id:e.id,name:e.name,branch:bmap.get(e.branchId)||'—',events:0,minutes:0,deduction:0};g.events++;g.minutes+=r.lateMinutes||0;g.deduction=round(g.deduction+(r.waived?0:r.deduction));groups.set(e.id,g)}
-  const t=plan.threshold;const matches=[...groups.values()].filter(g=>{if(!t)return true;const value=g[t.unit];return t.operator==='gt'?value>t.value:t.operator==='gte'?value>=t.value:t.operator==='lt'?value<t.value:value<=t.value});
-  matches.sort((a,b)=>(plan.metric==='minutes'?b.minutes-a.minutes:b.events-a.events)||b.minutes-a.minutes||a.name.localeCompare(b.name));const displayed=plan.top?matches.slice(0,plan.top):matches,shownIds=new Set(displayed.map(g=>g.id));
+  const t=plan.threshold,conditions=[...(t?[t]:[]),...(plan.conditions||[])];const absentIds=new Set(raw.filter(r=>reportRecordStatus(r,requests)==='absent').map(r=>r.employeeId));
+  const matches=[...groups.values()].filter(g=>(!plan.requiresAbsence||absentIds.has(g.id))&&conditions.every(t=>{const value=g[t.unit];return t.operator==='gt'?value>t.value:t.operator==='gte'?value>=t.value:t.operator==='lt'?value<t.value:value<=t.value}));
+  const sorting=plan.sort;matches.sort((a,b)=>sorting?(sorting.field==='name'?a.name.localeCompare(b.name,'ar'):a[sorting.field]-b[sorting.field])*(sorting.direction==='asc'?1:-1)||a.id.localeCompare(b.id):(plan.metric==='minutes'?b.minutes-a.minutes:b.events-a.events)||b.minutes-a.minutes||a.name.localeCompare(b.name));const displayed=plan.top?matches.slice(0,plan.top):matches,shownIds=new Set(displayed.map(g=>g.id));
   const detailIds=new Set(records.filter(r=>shownIds.has(r.employeeId)).map(r=>r.id)),baseRows=plan.kind==='late'?raw.filter(r=>reportRecordStatus(r,requests)==='late'):raw;
   if(baseRows.length!==underlying.rows.length)throw Error('INCOMPLETE_REPORT');
   const detail={...underlying,rows:underlying.rows.filter((_,index)=>detailIds.has(baseRows[index].id))};
@@ -60,7 +61,14 @@ export function answerAskQuestion(bundle:ReportBundle,plan:AskPlan):AskAnswer{
   const value=plan.metric==='events'?eventTotal:plan.metric==='minutes'?minuteTotal:matches.length;
   text=(plan.metric==='events'?'عدد الحالات المسجلة المطابقة هو ':plan.metric==='minutes'?'إجمالي دقائق التأخير المطابقة هو ':'عدد الموظفين المطابقين هو ')+num(value)+(plan.metric==='employees'?' موظفًا.':plan.metric==='minutes'?' دقيقة.':' حالة.');
   if(plan.top)text+=' أعرض أعلى '+num(displayed.length)+' من إجمالي '+num(matches.length)+' موظفًا مطابقًا.';
+  if(plan.requiresAbsence)data.notes.unshift('يشترط وجود يوم غياب مسجل دون إجازة معتمدة، إلى جانب التأخير في الفترة نفسها.');
+  for(const c of conditions)data.notes.unshift('شرط لكل موظف: '+c.unit+' '+({gt:'>',gte:'≥',lt:'<',lte:'≤'}[c.operator])+' '+c.value);
   if(t)data.notes.unshift('الشرط مطبق على إجمالي '+(t.unit==='events'?'مرات':'دقائق')+' التأخير لكل موظف خلال الفترة، وليس على كل يوم منفردًا.');
+  if(plan.group==='branch'){
+   const branches=new Map<string,{name:string;people:number;events:number;minutes:number;deduction:number}>();for(const g of matches){const bid=emap.get(g.id)!.branchId,b=branches.get(bid)||{name:bmap.get(bid)||'—',people:0,events:0,minutes:0,deduction:0};b.people++;b.events+=g.events;b.minutes+=g.minutes;b.deduction=round(b.deduction+g.deduction);branches.set(bid,b)}
+   const rows=[...branches.values()].sort((a,b)=>(plan.sort?.field==='name'?a.name.localeCompare(b.name,'ar')*(plan.sort.direction==='asc'?1:-1):(plan.sort?.field==='minutes'?b.minutes-a.minutes:b.events-a.events)*(plan.sort?.direction==='asc'?-1:1))||a.name.localeCompare(b.name,'ar')).map(b=>[b.name,b.people,b.events,b.minutes,b.deduction]);
+   data={...data,title:'مقارنة الفروع — '+title,headers:['الفرع الحالي','الموظفون المطابقون','الحالات المسجلة','دقائق التأخير','الخصومات الفعلية'],rows,sections:[{...data,sections:undefined,title:'الموظفون المطابقون'},...(data.sections||[])],notes:[...data.notes,'التجميع حسب الفرع الحالي؛ لا يثبت انتقالات الموظفين التاريخية. كل الشروط تطبق على الموظف أولًا.']};text='المقارنة تشمل '+rows.length+' فروع و'+matches.length+' موظفين مطابقين للشروط.';
+  }
  }else if(plan.kind==='payroll'){
   data=buildReport(bundle,filters,'ar');if(plan.metric==='employees'&&plan.payComponent&&plan.payComponent!=='net'){const c={base:3,deduction:4,bonus:6,overtime:7}[plan.payComponent];data={...data,rows:data.rows.filter(r=>Number(r[c])+(plan.payComponent==='deduction'?Number(r[5]):0)>0)}}const column={net:8,base:3,deduction:4,bonus:6,overtime:7}[plan.metric as'net']??8;
   if(plan.metric==='employees'){
