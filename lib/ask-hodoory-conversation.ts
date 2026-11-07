@@ -41,6 +41,7 @@ export function parseConversationQuestion(raw:string,s:Snapshot,now:string,overr
  }else parsed=parseAskQuestion(q,s,now,overrides,previous);
  if(!parsed.ok)return parsed;
  const p=parsed.plan;
+ if(previous&&!continuation&&/^(?:و)?(?:الشهر اللي فات|الشهر الماضي|الشهر السابق|الشهر ده|هذا الشهر|امبارح|امس|النهارده|اليوم)$/.test(tail)&&p.kind===previous.kind){p.conditions=previous.conditions;p.sort=previous.sort;p.group=previous.group;p.requiresAbsence=previous.requiresAbsence;p.top=previous.top;}
  if((conditions.length||absent||sort||group)&&!['late','attendance'].includes(p.kind))return fail('شروط الدقائق والمرات وتجميع الفروع متاحة للحضور والتأخير. اطلب تقرير الرواتب منفردًا.');
  if((group||p.group)&&p.top)return fail('اطلب تجميع الفروع دون تحديد أعلى عدد من الموظفين، حتى تشمل المقارنة كل المطابقين.');
  if((conditions.length||absent||sort||group)&&p.comparison)return fail('اطلب المقارنة الشهرية وحدها، أو تقرير التأخير بشروطه وتجميعه.');
