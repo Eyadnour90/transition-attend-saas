@@ -1,0 +1,2 @@
+import type{Snapshot}from'./types.ts';
+export function reviewPolicySnapshot(s:Snapshot,day:string):Snapshot{return{...s,reportPolicyDay:day,reportPolicies:Object.fromEntries(s.employees.map(e=>[e.id,{...s.company.policy,...s.currentSchedules?.[e.id]}])),reportEntitlementPolicies:Object.fromEntries(s.employees.map(e=>[e.id,{leaveDays:s.company.policy.leaveDays,permissionHours:s.company.policy.permissionHours,...s.company.policy.requestLimits,...s.entitlements?.[e.id],...e.requestException}]))}}

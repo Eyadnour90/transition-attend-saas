@@ -2,6 +2,8 @@
 
 This extension is available to every authorized company from its first use. It requires no customer dictionary or historical customer questions, and adds no language-model provider or credit usage.
 
+Additional effective-policy, individual-payslip, linked-condition and data-review capabilities are documented in `ask-hodoory-capabilities.md`.
+
 ## Language and question library
 
 `ask-hodoory-vocabulary.ts` defines shared HR aliases (incentives/bonuses, deductions, overtime work, permission requests, payroll and attendance). Full stored employee and branch names are protected before alias replacement. Unsupported hour totals, end-of-service payments and unexplained conditions still ask for clarification. A searchable, categorized question library advertises only tested formulations; advance questions are hidden from Standard.

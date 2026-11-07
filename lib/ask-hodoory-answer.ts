@@ -1,4 +1,5 @@
 import type{Snapshot}from'./types.ts';
+import{answerCapability}from'./ask-hodoory-capabilities-answer.ts';
 import{explainPayrollChange}from'./ask-hodoory-payroll.ts';
 import{round}from'./domain.ts';
 import{companyReader}from'./staff-access.ts';
@@ -21,7 +22,7 @@ export function answerAskQuestion(bundle:ReportBundle,plan:AskPlan):AskAnswer{
  const scope=plan.from+' — '+plan.to+' | '+branchName+' | '+employeeName;
  const filters:ReportFilters={kind:plan.kind==='headcount'?'attendance':plan.kind==='employee'||plan.kind==='executive'?'payroll':plan.kind,from:plan.from,to:plan.to,branch:plan.branch,employee:plan.employee,status:plan.status};
  let data:ReportData,text='';
- if(plan.explainPayroll){const explanation=explainPayrollChange(bundle,plan);data=explanation.report;text=explanation.text;}else if(plan.kind==='employee'||plan.kind==='executive'||plan.comparison){
+ if(plan.capability){const result=answerCapability(bundle,plan);if('clarification'in result)return{ok:false,message:result.clarification,choices:[]};data=result.report;text=result.text;}else if(plan.explainPayroll){const explanation=explainPayrollChange(bundle,plan);data=explanation.report;text=explanation.text;}else if(plan.kind==='employee'||plan.kind==='executive'||plan.comparison){
   const kind=plan.comparison?'executive':plan.kind;
   data=buildSelectedReport(bundle,{...plan,kind}as SelectedReportFilters,'ar');
   if(plan.kind!=='executive'&&plan.kind!=='employee'){

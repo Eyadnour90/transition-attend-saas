@@ -1,10 +1,11 @@
+import type{AskCapability}from'./ask-hodoory-capability-types.ts';
 import type{Snapshot}from'./types.ts';
 import{monthRange,validRange,type ReportFilters}from'./reports.ts';
 import{previousReportMonth,type SelectedReportKind}from'./report-composites.ts';
 import{companyReader}from'./staff-access.ts';
 export type AskMetric='employees'|'events'|'minutes'|'net'|'base'|'deduction'|'bonus'|'overtime'|'requests'|'requestDays'|'balance'|'due'|'paid'|'outstanding'|'report';
 export type AskCondition={unit:'events'|'minutes';value:number;operator:'gt'|'gte'|'lt'|'lte'};
-export type AskPlan={explainPayroll?:boolean;sort?:{field:'events'|'minutes'|'name';direction:'asc'|'desc'};group?:'branch';conditions?:AskCondition[];requiresAbsence?:boolean;tenantId:string;actorId:string;kind:SelectedReportKind|'headcount';metric:AskMetric;from:string;to:string;branch:string;employee:string;status:string;activity:'all'|'active'|'inactive';payComponent?:'net'|'base'|'deduction'|'bonus'|'overtime';requestType?:string;leaveType?:string;top?:number;threshold?:{unit:'events'|'minutes';value:number;operator:'gt'|'gte'|'lt'|'lte'};comparison:boolean;question:string;asOfDay:string;resolvedEmployeeName?:string;resolvedBranchName?:string;notes:string[]};
+export type AskPlan={capability?:AskCapability;explainPayroll?:boolean;sort?:{field:'events'|'minutes'|'name';direction:'asc'|'desc'};group?:'branch';conditions?:AskCondition[];requiresAbsence?:boolean;tenantId:string;actorId:string;kind:SelectedReportKind|'headcount';metric:AskMetric;from:string;to:string;branch:string;employee:string;status:string;activity:'all'|'active'|'inactive';payComponent?:'net'|'base'|'deduction'|'bonus'|'overtime';requestType?:string;leaveType?:string;top?:number;threshold?:{unit:'events'|'minutes';value:number;operator:'gt'|'gte'|'lt'|'lte'};comparison:boolean;question:string;asOfDay:string;resolvedEmployeeName?:string;resolvedBranchName?:string;notes:string[]};
 export type AskChoice={label:string;employee?:string;branch?:string;question?:string};
 export type AskParse={ok:true;plan:AskPlan}|{ok:false;message:string;choices:AskChoice[]};
 export type AskOverrides={employee?:string;branch?:string};

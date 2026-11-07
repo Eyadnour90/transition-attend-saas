@@ -5,10 +5,10 @@ The assistant uses a bounded Arabic report parser and the same checked accountin
 ## Supported additions
 
 - A new topic resets scope. Explicit short refinements retain the last successful report's topic, date range and applicable conditions: `طب فرع القاهرة بس`, `رتبهم بالدقايق`, `شيل اللي أقل من نص ساعة`.
-- Up to four AND conditions on employee-level late-event counts and total late minutes. A half hour is 30 minutes. OR expressions are not supported and are clarified.
+- Up to four AND conditions on employee-level late-event counts and total late minutes. A half hour is 30 minutes. Advanced OR conditions and cross-topic joins are described in `ask-hodoory-capabilities.md`; ambiguous mixed AND/OR expressions still clarify.
 - `مين اتأخر وغاب الشهر ده` requires a recorded absence outside approved leave; missing records never prove absence.
 - `التأخير حسب الفروع الشهر ده` groups matched employee IDs by their current branch; daily evidence remains available. It does not reconstruct historical transfers.
-- Sort lateness by minutes, events or name, ascending/descending. Financial filters, arbitrary cross-topic questions and historical balances remain outside this parser's supported scope.
+- Sort lateness by minutes, events or name, ascending/descending. Arbitrary monetary thresholds, unrestricted cross-topic questions and historical balances remain outside this parser's supported scope.
 - Curated domain typo aliases only. Names and branch words from the current roster are protected from correction. Unknown names still require clarification.
 - `نزلهم PDF` / `صدر اكسل` exports the last displayed successful report with its original read timestamp and complete details, without fetching a new snapshot.
 
