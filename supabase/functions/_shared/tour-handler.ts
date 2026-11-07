@@ -15,6 +15,7 @@ export function managedClientIp(request: Request, projectUrl: string): string | 
 
 export function tourHandler(deps: {
   worker: TourWorker;
+  observe?: (request:Request,ip:string,outcome:string)=>void;
   ip: (request: Request) => string | null;
   response: (request: Request, body: unknown, status?: number) => Response;
   cors: (request: Request) => HeadersInit;
@@ -23,7 +24,7 @@ export function tourHandler(deps: {
     const reply = (body: unknown, status = 200) => deps.response(request, body, status);
     if (request.method === 'OPTIONS') return new Response(null, {headers: deps.cors(request)});
     if (request.method !== 'POST') return reply({error: 'METHOD_NOT_ALLOWED'}, 405);
-    let body: {action?: string; token?: string};
+    let body: {action?: string; token?: string;visit?:boolean};
     try { body = await request.json(); } catch { return reply({error: 'INVALID_REQUEST'}, 400); }
     if (!body || !['start', 'check'].includes(body.action || '')) return reply({error: 'INVALID_ACTION'}, 400);
     const ip = deps.ip(request);
@@ -31,14 +32,16 @@ export function tourHandler(deps: {
     if (body.action === 'check' && (typeof body.token !== 'string' || !/^[a-f0-9]{64}$/.test(body.token))) {
       return reply({error: 'TOUR_EXPIRED'}, 410);
     }
+    const observe=(outcome:string)=>{if(body.action==='start'||body.visit===true)try{deps.observe?.(request,ip,outcome)}catch{}};
     try {
-      return reply(await deps.worker(body.action === 'start' ? 'tour.start' : 'tour.check', {ip, token: body.token}));
+      const result=await deps.worker(body.action === 'start' ? 'tour.start' : 'tour.check', {ip, token: body.token});observe(body.action==='start'?'started':'resumed');return reply(result);
     } catch (error) {
       const message = String((error as {message?: string})?.message || '');
-      if (message.includes('TOUR_ALREADY_USED')) return reply({error: 'TOUR_ALREADY_USED'}, 409);
-      if (message.includes('TOUR_EXPIRED')) return reply({error: 'TOUR_EXPIRED'}, 410);
+      if (message.includes('TOUR_ALREADY_USED')){observe('already_used');return reply({error: 'TOUR_ALREADY_USED'}, 409);}
+      if (message.includes('TOUR_EXPIRED')){observe('expired');return reply({error: 'TOUR_EXPIRED'}, 410);}
       // Infrastructure/configuration/database failures are never represented as a used tour.
-      return reply({error: 'TOUR_UNAVAILABLE'}, 503);
+      observe('unavailable');return reply({error: 'TOUR_UNAVAILABLE'}, 503);
     }
   };
 }
+
