@@ -2,6 +2,7 @@
 import{useEffect,useRef,useState}from'react';
 import{Send,MessageSquare,FileDown,FileSpreadsheet,RotateCcw}from'lucide-react';
 import type{Snapshot,Lang}from'../lib/types';
+import{askQuestionNow}from'../lib/ask-hodoory-clock';
 import{companyReader}from'../lib/staff-access';
 import{parseAskQuestion,type AskPlan,type AskChoice,type AskOverrides}from'../lib/ask-hodoory-language';
 import{answerAskQuestion,askReadRange,type AskAnswer}from'../lib/ask-hodoory-answer';
@@ -18,17 +19,17 @@ export default function AskHodoory({state,lang,review,logo}:{state:Snapshot;lang
  async function ask(raw=question,overrides:AskOverrides={}){
   if(busy||exporting||!raw.trim()||!companyReader(state))return;setError('');const id=++sequence.current;setBusy(true);
   try{
-   const parsed=parseAskQuestion(raw,state,new Date().toISOString(),overrides,lastPlan.current);
+   const actualNow=new Date().toISOString(),questionNow=askQuestionNow(state,review,actualNow);const parsed=parseAskQuestion(raw,state,questionNow,overrides,lastPlan.current);
    if(!parsed.ok){if(id===sequence.current)setTurns(t=>[...t.slice(-5),{id,question:raw,answer:parsed}]);return}
    const plan=parsed.plan,range=askReadRange(plan);let bundle:ReportBundle;
-   if(review)bundle={...range,generatedAt:new Date().toISOString(),snapshots:reportMonths(range.from,range.to).map(month=>({month,state}))};
+   if(review)bundle={...range,generatedAt:questionNow,snapshots:reportMonths(range.from,range.to).map(month=>({month,state}))};
    else{const client=getClient();if(!client)throw Error('NOT_CONNECTED');const{data,error}=await readRequest(signal=>client.rpc('hodoory_reports',{p_tenant:state.company.id,p_from:range.from,p_to:range.to}).abortSignal(signal),30000);if(error)throw error;bundle=data as ReportBundle}
-   const answer=answerAskQuestion(bundle,plan);if(id===sequence.current){setTurns(t=>[...t.slice(-5),{id,question:raw,answer}]);if(answer.ok)lastPlan.current=plan;setQuestion('')}
+   let answer=answerAskQuestion(bundle,plan);if(review&&answer.ok)answer={...answer,generatedAt:actualNow,report:{...answer.report,notes:['بيانات عرض تجريبية حسب تاريخ مساحة العرض: '+plan.asOfDay,...answer.report.notes]}};if(id===sequence.current){setTurns(t=>[...t.slice(-5),{id,question:raw,answer}]);if(answer.ok)lastPlan.current=plan;setQuestion('')}
   }catch{if(id===sequence.current)setError('تعذرت قراءة البيانات كاملة الآن. حاول مجددًا أو اختر فترة أقصر. لم يتم إنشاء إجابة من بيانات ناقصة.')}finally{if(id===sequence.current)setBusy(false)}
  }
  async function exportAnswer(turn:Turn,format:'xlsx'|'pdf'){
   if(!turn.answer.ok||exporting||busy)return;const answer=turn.answer;setExporting(turn.id+format);setError('');
-  try{const exports=await import('../lib/report-export');const ctx={company:state.company.name,logo,lang,from:answer.plan.from,to:answer.plan.to,generatedAt:answer.generatedAt,filters:answer.scope};await(format==='xlsx'?exports.exportReportExcel:exports.exportReportPDF)({...answer.report,notes:['السؤال: '+turn.question,'الإجابة: '+answer.text,...answer.report.notes]},ctx)}catch{setError('تعذر تجهيز الملف. يمكنك إعادة التحميل؛ الإجابة ما زالت ظاهرة.')}finally{setExporting('')}
+  try{const exports=await import('../lib/report-export');const ctx={company:state.company.name,logo,lang:'ar' as const,from:answer.plan.from,to:answer.plan.to,generatedAt:answer.generatedAt,filters:answer.scope};await(format==='xlsx'?exports.exportReportExcel:exports.exportReportPDF)({...answer.report,notes:['السؤال: '+turn.question,'الإجابة: '+answer.text,...answer.report.notes]},ctx)}catch{setError('تعذر تجهيز الملف. يمكنك إعادة التحميل؛ الإجابة ما زالت ظاهرة.')}finally{setExporting('')}
  }
  if(!companyReader(state))return null;
  return <section className="ask-hodoory"aria-label="اسأل حضوري">
