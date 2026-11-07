@@ -78,6 +78,65 @@ def upload(ftp, name, content, release):
     ftp.rename(temp, name)
 
 
+
+class ReliableUploader:
+    """Reconnect only on transient transport failures; never relax TLS or permissions."""
+    def __init__(self, connect):
+        self.connect = connect
+        self.ftp = None
+        self.failures = 0
+
+    def close(self):
+        if self.ftp is not None:
+            try:
+                self.ftp.close()
+            except OSError:
+                pass
+            self.ftp = None
+
+    def send(self, relative, content_factory, release):
+        if relative.is_absolute() or '..' in relative.parts or not relative.name:
+            raise ValueError('Unsafe relative upload path')
+        for attempt in range(3):
+            try:
+                if self.ftp is None:
+                    self.ftp = self.connect()
+                ensure_dir(self.ftp, relative.parent)
+                # Reopen from byte zero after each failed transfer. Rename only follows
+                # a complete STOR, so partially transferred files never become entrypoints.
+                with content_factory() as content:
+                    upload(self.ftp, relative.name, content, release)
+                return
+            except ssl.SSLCertVerificationError:
+                self.close()
+                raise
+            except (OSError, EOFError, ftplib.error_temp) as error:
+                self.close()
+                self.failures += 1
+                if attempt == 2 or self.failures >= 8:
+                    raise RuntimeError('FTPS transient retry budget exhausted at ' + str(relative)) from None
+                print('Reconnecting for ' + str(relative) + ' after ' + type(error).__name__, flush=True)
+            except BaseException:
+                self.close()
+                raise
+
+
+def secure_connection(server, user, password):
+    ftp = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=45)
+    try:
+        ftp.connect(server, 21)
+        ftp.host = tls_hostname(server)
+        # Identity is verified before any credential is sent; data stays encrypted.
+        ftp.auth()
+        ftp.login(user, password)
+        ftp.prot_p()
+        ftp.cwd('/public_html')
+        return ftp
+    except BaseException:
+        ftp.close()
+        raise
+
+
 def verify(release):
     for attempt in range(18):
         try:
@@ -105,22 +164,17 @@ def main():
         raise ValueError('Missing FTP secrets or valid release SHA')
     if any(c in server + user + password for c in '\r\n') or '://' in server or '/' in server:
         raise ValueError('Invalid FTP configuration')
-    with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=45) as ftp:
-        ftp.connect(server, 21)
-        ftp.host = tls_hostname(server)
-        # Verify TLS certificate before sending credentials. Protect the data channel too.
-        ftp.auth()
-        ftp.login(user, password)
-        ftp.prot_p()
-        ftp.cwd('/public_html')  # Must already exist: never guess another site's directory.
-        for path in files:
+    uploader = ReliableUploader(lambda: secure_connection(server, user, password))
+    try:
+        for index, path in enumerate(files, 1):
             rel = path.relative_to(OUT)
-            ensure_dir(ftp, rel.parent)
-            with path.open('rb') as content:
-                upload(ftp, rel.name, content, release)
-        ftp.cwd('/public_html')
+            uploader.send(rel, lambda path=path: path.open('rb'), release)
+            if index % 25 == 0 or index == len(files):
+                print('Transferred ' + str(index) + '/' + str(len(files)) + ' static files', flush=True)
         marker = json.dumps({'commit': release}).encode()
-        upload(ftp, 'hodoory-release.json', io.BytesIO(marker), release)
+        uploader.send(Path('hodoory-release.json'), lambda: io.BytesIO(marker), release)
+    finally:
+        uploader.close()
     print('Uploaded ' + str(len(files)) + ' static files; retained existing remote files.')
     verify(release)
 
@@ -133,3 +187,4 @@ if __name__ == '__main__':
     except ftplib.error_perm as error:
         # Avoid echoing a server response that might contain credentials.
         sys.exit('FTP permission/login error ' + str(error)[:3] + '; check credentials and /public_html access.')
+
