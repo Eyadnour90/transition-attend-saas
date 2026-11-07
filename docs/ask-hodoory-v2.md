@@ -22,7 +22,7 @@ Every use reparses the replacement against current roster, role, subscription an
 
 `hodoory_ask_operational` is a restricted read path for non-comparison attendance/lateness/headcount. It validates current identity, report role, live subscription, date bounds and scoped employee/branch ownership. It directly reads only the scoped roster, selected dates' records and overlapping requests; headcount omits records/requests. It does not call the full workspace, serialize support/audit data, compute leave entitlements, or read payroll/loan ledgers. Salary, email and user ID fields are removed from the operational roster.
 
-Financial, request, employee-complete and monthly-comparison questions retain `hodoory_reports` and canonical calculations. Both paths return the same report-bundle shape. There is no shared report cache or cross-user conversation persistence.
+Request, employee-complete and executive-comparison questions retain `hodoory_reports` and canonical calculations. Payroll totals now use the checked aggregate reader described in `ask-hodoory-general.md`. Both paths return the same report-bundle shape. There is no shared report cache or cross-user conversation persistence.
 
 Private security-definer implementations use an empty search path and explicit server-side authorization. Public entry points are security invoker, authenticated only; the private phrase table has RLS and no client table grants.
 

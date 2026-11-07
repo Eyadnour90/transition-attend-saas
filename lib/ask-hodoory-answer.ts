@@ -1,7 +1,8 @@
 import type{Snapshot}from'./types.ts';
+import{explainPayrollChange}from'./ask-hodoory-payroll.ts';
 import{round}from'./domain.ts';
 import{companyReader}from'./staff-access.ts';
-import{buildReport,monthRange,reportStatus,reportRecordStatus,type ReportData,type ReportBundle,type ReportFilters}from'./reports.ts';
+import{buildReport,reportPayroll,monthRange,reportStatus,reportRecordStatus,type ReportData,type ReportBundle,type ReportFilters}from'./reports.ts';
 import{buildSelectedReport,previousReportMonth,reportReadRange,type SelectedReportFilters}from'./report-composites.ts';
 import{askLocalDay,normalizeArabic,type AskPlan,type AskChoice}from'./ask-hodoory-language.ts';
 export type AskAnswer={ok:true;text:string;report:ReportData;generatedAt:string;scope:string;plan:AskPlan}|{ok:false;message:string;choices:AskChoice[]};
@@ -20,7 +21,7 @@ export function answerAskQuestion(bundle:ReportBundle,plan:AskPlan):AskAnswer{
  const scope=plan.from+' — '+plan.to+' | '+branchName+' | '+employeeName;
  const filters:ReportFilters={kind:plan.kind==='headcount'?'attendance':plan.kind==='employee'||plan.kind==='executive'?'payroll':plan.kind,from:plan.from,to:plan.to,branch:plan.branch,employee:plan.employee,status:plan.status};
  let data:ReportData,text='';
- if(plan.kind==='employee'||plan.kind==='executive'||plan.comparison){
+ if(plan.explainPayroll){const explanation=explainPayrollChange(bundle,plan);data=explanation.report;text=explanation.text;}else if(plan.kind==='employee'||plan.kind==='executive'||plan.comparison){
   const kind=plan.comparison?'executive':plan.kind;
   data=buildSelectedReport(bundle,{...plan,kind}as SelectedReportFilters,'ar');
   if(plan.kind!=='executive'&&plan.kind!=='employee'){
@@ -72,7 +73,7 @@ export function answerAskQuestion(bundle:ReportBundle,plan:AskPlan):AskAnswer{
  }else if(plan.kind==='payroll'){
   data=buildReport(bundle,filters,'ar');if(plan.metric==='employees'&&plan.payComponent&&plan.payComponent!=='net'){const c={base:3,deduction:4,bonus:6,overtime:7}[plan.payComponent];data={...data,rows:data.rows.filter(r=>Number(r[c])+(plan.payComponent==='deduction'?Number(r[5]):0)>0)}}const column={net:8,base:3,deduction:4,bonus:6,overtime:7}[plan.metric as'net']??8;
   if(plan.metric==='employees'){
-   const uniqueIds=new Set<string>();for(const snap of bundle.snapshots.filter(x=>x.month>=plan.from.slice(0,7)&&x.month<=plan.to.slice(0,7)))for(const e of es){if(snap.state.closedMonths.includes(snap.month)&&!snap.state.frozenPayroll?.[e.id])continue;const paid=snap.state.salaryDisbursements?.some(x=>x.employeeId===e.id&&x.month===snap.month);if(plan.payComponent&&plan.payComponent!=='net'){const individual=buildReport(bundle,{...filters,employee:e.id,from:snap.month+'-01',to:monthRange(snap.month).to},'ar');const c={base:3,deduction:4,bonus:6,overtime:7}[plan.payComponent];if(!individual.rows.some(r=>Number(r[c])+(plan.payComponent==='deduction'?Number(r[5]):0)>0))continue}if(plan.status==='all'||plan.status==='paid'&&paid||plan.status==='unpaid'&&!paid)uniqueIds.add(e.id)}
+   const uniqueIds=new Set<string>();for(const snap of bundle.snapshots.filter(x=>x.month>=plan.from.slice(0,7)&&x.month<=plan.to.slice(0,7)))for(const e of es){if(snap.state.closedMonths.includes(snap.month)&&!snap.state.frozenPayroll?.[e.id])continue;const paid=snap.state.salaryDisbursements?.some(x=>x.employeeId===e.id&&x.month===snap.month);if(plan.payComponent&&plan.payComponent!=='net'){const individual=reportPayroll(snap.state,e.id,snap.month);if(individual[plan.payComponent]<=0)continue}if(plan.status==='all'||plan.status==='paid'&&paid||plan.status==='unpaid'&&!paid)uniqueIds.add(e.id)}
    text='عدد الموظفين المطابقين للسؤال هو '+num(uniqueIds.size)+' موظفًا.';data.summary=[{label:'الموظفون المطابقون',value:uniqueIds.size},{label:'صافي السجلات المعروضة',value:total(data.rows,8)}];
   }else{const amount=plan.metric==='deduction'?round(total(data.rows,4)+total(data.rows,5)):total(data.rows,column);const label=plan.metric==='deduction'?'الخصومات والأقساط':plan.metric==='base'?'الرواتب الأساسية':plan.metric==='bonus'?'البونص':plan.metric==='overtime'?'الأوفر تايم المعتمد':'صافي الرواتب';text='إجمالي '+label+' هو '+num(amount)+' '+currency+'.';if(plan.status==='paid')text+=' يشمل الرواتب المؤكد صرفها فقط.';else if(plan.status==='unpaid')text+=' يشمل الرواتب التي لم يُؤكد صرفها.';else text+=' المبلغ مستحق محسوب؛ لا يعني أنه صُرف بالفعل.';data.summary.unshift({label,value:amount})}
  }else if(plan.kind==='leave'||plan.kind==='permissions'){
