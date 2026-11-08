@@ -11,7 +11,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      HODOORY_UI_WORKDIR: ${{ runner.temp }}/hodoory-ui-stack
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -27,6 +26,8 @@ jobs:
         run: |
           scripts/qa-ui/node_modules/.bin/supabase --help
           scripts/qa-ui/node_modules/.bin/supabase start --help
+      - name: Choose disposable runner directory
+        run: echo "HODOORY_UI_WORKDIR=$RUNNER_TEMP/hodoory-ui-stack" >> "$GITHUB_ENV"
       - name: Prepare disposable local stack
         run: node scripts/qa-ui/prepare.mjs
       - name: Start real local Supabase services
