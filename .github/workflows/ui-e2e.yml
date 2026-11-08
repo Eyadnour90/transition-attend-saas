@@ -54,7 +54,7 @@ jobs:
         if: failure()
         run: |
           docker ps --format '{{.Names}} {{.Status}}'
-          tail -60 "$RUNNER_TEMP/hodoory-stack-start.log" | sed -E 's/eyJ[A-Za-z0-9_.-]+/[local-token-redacted]/g'
+          tail -60 "$RUNNER_TEMP/hodoory-stack-start.log" | sed -E '/Publishable|Secret|Access Key/d; s/eyJ[A-Za-z0-9_.-]+/[local-token-redacted]/g'
       - name: Remove disposable services and all test data
         if: always()
         run: scripts/qa-ui/node_modules/.bin/supabase stop --workdir "$HODOORY_UI_WORKDIR" --no-backup
