@@ -64,6 +64,17 @@ try{
  assert.equal(missionApprovals.filter(r=>r.ok).length,1);assert(missionApprovals.filter(r=>!r.ok).every(r=>r.error==='REQUEST_ALREADY_DECIDED'));
  assert.equal(Number((await control.query("select count(*)n from attend_private.audit where tenant_id=$1 and event='request.decide'and after_value->>'id'=$2",[missionFixture.tenant,missionRequest])).rows[0].n),1);
  report.races.push({name:'50 simultaneous mission approval decisions',accepted:1,expectedRejections:49,decisionEffects:1});
+ // Premium HR desk creation/replies are idempotent and status edits reject stale writers.
+ const deskTenant=(await control.query("select id from attend_private.tenants where payload->>'plan'='premium'limit 1")).rows[0].id;
+ const deskFixture=fixtures.find(x=>x.tenant===deskTenant),deskKey=crypto.randomUUID(),deskBody={type:'hrdesk.create',category:'other',subject:'Disposable concurrent HR service',body:'QA conversation only'};
+ const deskCreates=await batch(50,50,()=>execute(deskFixture,deskBody,deskKey));assert(deskCreates.every(x=>x.ok));
+ const deskId=deskCreates[0].result.id;assert(deskCreates.every(x=>x.result.id===deskId));
+ const deskReplies=await batch(50,50,i=>execute(deskFixture,{type:'hrdesk.reply',id:deskId,body:'Parallel reply '+i}));assert(deskReplies.every(x=>x.ok));
+ assert.equal(Number((await control.query('select count(*)n from attend_private.hr_service_messages where ticket_id=$1',[deskId])).rows[0].n),51);
+ const deskRevision=(await control.query('select revision from attend_private.hr_service_tickets where id=$1',[deskId])).rows[0].revision;
+ const deskStatuses=await batch(50,50,()=>execute(deskFixture,{type:'hrdesk.status',id:deskId,revision:deskRevision,status:'closed',reason:'QA close once'}));
+ assert.equal(deskStatuses.filter(x=>x.ok).length,1);assert(deskStatuses.filter(x=>!x.ok).every(x=>x.error==='STALE_HR_SERVICE'));
+ report.races.push({name:'HR desk 50 create retries, 50 parallel replies and 50 competing closures',tickets:1,replies:50,closures:1});
  const f=fixtures[0],nonce=crypto.randomUUID();
  const replay=await batch(200,200,()=>execute(f,adjustment(f,37,'QA shared nonce'),nonce));assert(replay.every(r=>r.ok));
  assert.equal(Number((await control.query("select count(*)n from attend_private.adjustments where payload->>'reason'='QA shared nonce'")).rows[0].n),1);
