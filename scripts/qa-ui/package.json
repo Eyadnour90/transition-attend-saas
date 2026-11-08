@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@playwright/test": "1.65.0",
+    "supabase": "2.122.1",
+    "pg": "8.23.1"
+  }
+}

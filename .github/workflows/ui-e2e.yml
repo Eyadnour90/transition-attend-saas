@@ -1,0 +1,59 @@
+name: Hodoory isolated browser tests
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [qa/hodoory-ui-e2e]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HODOORY_UI_WORKDIR: ${{ runner.temp }}/hodoory-ui-stack
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix scripts/qa-ui
+      - name: Discover pinned CLI commands
+        run: |
+          scripts/qa-ui/node_modules/.bin/supabase --help
+          scripts/qa-ui/node_modules/.bin/supabase start --help
+      - name: Prepare disposable local stack
+        run: node scripts/qa-ui/prepare.mjs
+      - name: Start real local Supabase services
+        run: |
+          scripts/qa-ui/node_modules/.bin/supabase start --workdir "$HODOORY_UI_WORKDIR" -x studio,postgres-meta,logflare,vector,supavisor,imgproxy > "$RUNNER_TEMP/hodoory-stack-start.log" 2>&1
+          scripts/qa-ui/node_modules/.bin/supabase status --workdir "$HODOORY_UI_WORKDIR" -o json > "$HODOORY_UI_WORKDIR/status.json"
+      - name: Apply schema and seed fictional authenticated companies
+        run: node scripts/qa-ui/seed.mjs
+      - name: Build actual application against loopback services
+        run: node scripts/qa-ui/build.mjs
+      - name: Install pinned browser
+        run: scripts/qa-ui/node_modules/.bin/playwright install --with-deps chromium
+      - name: Exercise application through browser buttons
+        run: scripts/qa-ui/node_modules/.bin/playwright test --config scripts/qa-ui/playwright.config.mjs
+      - name: Save browser screenshots and results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hodoory-ui-results
+          path: ui-test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Diagnose local services on failure
+        if: failure()
+        run: |
+          docker ps --format '{{.Names}} {{.Status}}'
+          tail -60 "$RUNNER_TEMP/hodoory-stack-start.log" | sed -E 's/eyJ[A-Za-z0-9_.-]+/[local-token-redacted]/g'
+      - name: Remove disposable services and all test data
+        if: always()
+        run: scripts/qa-ui/node_modules/.bin/supabase stop --workdir "$HODOORY_UI_WORKDIR" --no-backup
