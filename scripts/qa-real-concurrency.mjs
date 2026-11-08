@@ -55,6 +55,15 @@ try{
  const custodyReplay=await batch(2,2,()=>execute(custodyFixture,custodyReturn,custodyReturnKey));assert(custodyReplay.every(x=>x.ok));
  assert.equal(Number((await control.query("select count(*)n from attend_private.custody_events where asset_id=$1 and kind='return'",[custodyId])).rows[0].n),1);
  report.races.push({case:'custody double handover / idempotent return',passed:true});
+ // An approved mission must have one decision and one attendance adjustment,
+ // even when independent approver connections race.
+ const missionFixture=fixtures[1999],missionDay=(await control.query("select (now()at time zone 'Africa/Cairo')::date::text d")).rows[0].d;
+ await execute(missionFixture,{type:'request.add',employeeId:missionFixture.employee,kind:'mission',start:missionDay,end:missionDay,fullDay:true,fromTime:'',toTime:'',destination:'Disposable QA client',minutes:0,days:1,weekdays:[],reason:'QA concurrent mission'});
+ const missionRequest=(await control.query("select id from attend_private.requests where tenant_id=$1 and payload->>'reason'='QA concurrent mission'",[missionFixture.tenant])).rows[0].id;
+ const missionApprovals=await batch(50,50,()=>execute(missionFixture,{type:'request.decide',id:missionRequest,approve:true,reason:'QA approve mission'}));
+ assert.equal(missionApprovals.filter(r=>r.ok).length,1);assert(missionApprovals.filter(r=>!r.ok).every(r=>r.error==='REQUEST_ALREADY_DECIDED'));
+ assert.equal(Number((await control.query("select count(*)n from attend_private.audit where tenant_id=$1 and event='request.decide'and after_value->>'id'=$2",[missionFixture.tenant,missionRequest])).rows[0].n),1);
+ report.races.push({name:'50 simultaneous mission approval decisions',accepted:1,expectedRejections:49,decisionEffects:1});
  const f=fixtures[0],nonce=crypto.randomUUID();
  const replay=await batch(200,200,()=>execute(f,adjustment(f,37,'QA shared nonce'),nonce));assert(replay.every(r=>r.ok));
  assert.equal(Number((await control.query("select count(*)n from attend_private.adjustments where payload->>'reason'='QA shared nonce'")).rows[0].n),1);
