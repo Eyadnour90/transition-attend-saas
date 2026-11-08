@@ -46,6 +46,10 @@ jobs:
         run: scripts/qa-ui/node_modules/.bin/playwright install --with-deps chromium
       - name: Exercise application through browser buttons
         run: scripts/qa-ui/node_modules/.bin/playwright test --config scripts/qa-ui/playwright.config.mjs
+      - name: Verify browser evidence is available for upload
+        run: |
+          test -s ui-test-results/junit.xml
+          test -s ui-test-results/report/index.html
       - name: Save browser screenshots and results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
