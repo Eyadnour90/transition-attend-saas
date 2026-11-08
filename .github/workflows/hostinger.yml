@@ -13,6 +13,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  browser:
+    uses: ./.github/workflows/ui-e2e.yml
   sql-concurrency:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -28,7 +30,7 @@ jobs:
       - name: Exercise concurrent checked RPCs on disposable loopback PostgreSQL
         run: node scripts/qa-real-concurrency.mjs "$RUNNER_TEMP/hodoory-qa-db" "$RUNNER_TEMP/hodoory-concurrency.json"
   deploy:
-    needs: sql-concurrency
+    needs: [sql-concurrency, browser]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -72,3 +74,4 @@ jobs:
               cert = subprocess.run(['openssl', 'x509', '-noout', '-subject', '-ext', 'subjectAltName'], input=match.group(), capture_output=True, check=True)
               print(cert.stdout.decode())
           PY
+

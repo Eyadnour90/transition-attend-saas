@@ -1,0 +1,4 @@
+import{readFile}from'node:fs/promises';import{join}from'node:path';
+const f=JSON.parse(await readFile(join(process.env.HODOORY_UI_WORKDIR,'fixtures.json'),'utf8'));
+if(new URL(f.supabaseURL).origin!=='http://127.0.0.1:54321')throw Error('LOOPBACK_ONLY');
+let last='not started';for(let n=0;n<20;n++){try{const r=await fetch(f.supabaseURL+'/functions/v1/company-portal',{method:'POST',headers:{Origin:f.baseURL,apikey:f.anonKey,Authorization:'Bearer '+f.anonKey,'Content-Type':'application/json'},body:JSON.stringify({action:'branding',tenantId:f.companies[0].id}),signal:AbortSignal.timeout(5000)});const body=await r.json();if(r.ok&&body.id===f.companies[0].id&&body.name===f.companies[0].name){console.log('Real portal function, CORS and local service RPC are ready.');process.exit(0)}last=r.status+' '+String(body.error||body.msg||'unexpected branding')}catch(e){last=e.message}await new Promise(r=>setTimeout(r,500))}throw Error('LOCAL_PORTAL_NOT_READY: '+last);

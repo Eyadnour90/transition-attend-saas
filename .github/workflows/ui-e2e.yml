@@ -36,6 +36,10 @@ jobs:
           scripts/qa-ui/node_modules/.bin/supabase status --workdir "$HODOORY_UI_WORKDIR" -o json > "$HODOORY_UI_WORKDIR/status.json"
       - name: Apply schema and seed fictional authenticated companies
         run: node scripts/qa-ui/seed.mjs
+      - name: Serve and verify actual local Edge Functions
+        run: |
+          scripts/qa-ui/node_modules/.bin/supabase functions serve --workdir "$HODOORY_UI_WORKDIR" > "$RUNNER_TEMP/hodoory-functions.log" 2>&1 &
+          node scripts/qa-ui/probe.mjs
       - name: Build actual application against loopback services
         run: node scripts/qa-ui/build.mjs
       - name: Install pinned browser
@@ -54,6 +58,7 @@ jobs:
         if: failure()
         run: |
           docker ps --format '{{.Names}} {{.Status}}'
+          docker logs supabase_edge_runtime_hodoory-ui-ci --tail 60 2>&1 | sed -E 's/eyJ[A-Za-z0-9_.-]+/[local-token-redacted]/g'
           tail -60 "$RUNNER_TEMP/hodoory-stack-start.log" | sed -E '/Publishable|Secret|Access Key/d; s/eyJ[A-Za-z0-9_.-]+/[local-token-redacted]/g'
       - name: Remove disposable services and all test data
         if: always()
