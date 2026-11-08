@@ -11,3 +11,15 @@ Cloudflare metadata does not exist in the local gateway. Preparation changes onl
 Credentials stay in runner temporary files and are masked. Browser traces are disabled to avoid retaining JWT network headers; fixtures and stack status are excluded from artifacts. Reports, screenshots and failure video are retained for 14 days in GitHub Actions. Stack containers and volumes are removed in the final cleanup step.
 
 Run on GitHub using `qa/hodoory-ui-e2e`, workflow dispatch, or the reusable workflow. Local execution requires Docker, Node 22, Python 3, and the exact pinned packages in `scripts/qa-ui/package-lock.json`; follow the workflow steps. The production build helper must never be used for this loopback test build.
+
+## Release-readiness extension
+
+The suite now contains 28 scenarios: the original 16, ten additional customer journeys, and two using WebKit with an iPhone viewport. WebKit emulation is not a physical iPhone, OS installation/uninstallation, or closed-app push-delivery test.
+
+Additional journeys cover private PDF upload/download/delete, cross-company document denial, oversized and renamed non-PDF rejection, saved/unsaved/stale employee profiles, offline failure and retry, a real committed write whose HTTP response is deliberately dropped, confirmed employee activation through local Mailpit email, password recovery through the real Auth callback, subscriber company creation with failed payment-provider access, and clearing client/PWA state without losing server data. The interrupted-write test executes the real backend before dropping transport; it never returns a mocked successful business response.
+
+Local email confirmation is enabled and messages are received only by the disposable Mailpit sink. A new confirmed subscriber fixture makes 121 pre-seeded Auth accounts; account activation creates another through the actual UI. Email rate limits are increased only in the disposable configuration to accommodate fixtures. Production SMTP deliverability is outside this local test.
+
+The copied document function translates only the internal container Storage origin into the host's loopback gateway origin. Its real signed path, token, expiry, permission checks, stored bytes and deletion remain intact. This adapter is never deployed to production.
+
+A green suite supports a controlled HR pilot. It does not certify automated public paid onboarding: current application copy explicitly says Paymob Test mode and no automatic renewal. Live checkout/renewal/refund handling, external email delivery, actual-device closed-app push, and a verified production backup/restore procedure must be independently verified before claiming a complete public paid launch. These are release gates, not assertions that all of those services are broken.
