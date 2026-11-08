@@ -44,6 +44,17 @@ try{
   report.stages.push(stage);await save();assert.equal(stage.failed.length,0);assert.equal(pids.size,concurrency);
   assert.equal(Number((await control.query('select count(*)n from attend_private.adjustments')).rows[0].n)-before,2000);
  }
+ // Two independent backends attempt to hand over the same physical asset.
+ const custodyFixture=fixtures[1];
+ const custodyCreated=await execute(custodyFixture,{type:'custody.create',code:'QA-RACE',name:'Disposable QA laptop',serial:'',category:'QA',condition:'good',notes:''});
+ const custodyId=custodyCreated.result.id;
+ const custodyRace=await batch(2,2,()=>execute(custodyFixture,{type:'custody.assign',id:custodyId,revision:0,employeeId:custodyFixture.employee,condition:'good',notes:'Concurrent handover'}));
+ assert.equal(custodyRace.filter(x=>x.ok).length,1);assert.equal(custodyRace.filter(x=>x.error==='STALE_CUSTODY').length,1);
+ assert.equal(Number((await control.query("select count(*)n from attend_private.custody_events where asset_id=$1 and kind='assign'",[custodyId])).rows[0].n),1);
+ const custodyReturnKey=crypto.randomUUID(),custodyReturn={type:'custody.return',id:custodyId,revision:1,status:'available',condition:'good',notes:'Concurrent replay'};
+ const custodyReplay=await batch(2,2,()=>execute(custodyFixture,custodyReturn,custodyReturnKey));assert(custodyReplay.every(x=>x.ok));
+ assert.equal(Number((await control.query("select count(*)n from attend_private.custody_events where asset_id=$1 and kind='return'",[custodyId])).rows[0].n),1);
+ report.races.push({case:'custody double handover / idempotent return',passed:true});
  const f=fixtures[0],nonce=crypto.randomUUID();
  const replay=await batch(200,200,()=>execute(f,adjustment(f,37,'QA shared nonce'),nonce));assert(replay.every(r=>r.ok));
  assert.equal(Number((await control.query("select count(*)n from attend_private.adjustments where payload->>'reason'='QA shared nonce'")).rows[0].n),1);
@@ -148,4 +159,5 @@ try{
 }catch(e){report.passed=false;report.error=e.message;process.exitCode=1;console.log('QA_CONCURRENCY_FAILURE '+JSON.stringify({error:e.message,completedStages:report.stages.length,completedRaces:report.races.length}));await save().catch(()=>{})}
 finally{try{await closePool?.()}catch(error){backgroundError(error)}await control?.end().catch(backgroundError);if(started){try{await server.stop();report.localClusterRemoved=!(await access(directory).then(()=>true,()=>false))}catch(error){backgroundError(error)}await save()}}
 console.log('QA_CONCURRENCY_RESULT '+JSON.stringify(report));
+
 
