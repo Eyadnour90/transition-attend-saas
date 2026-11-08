@@ -2,7 +2,7 @@ import {test,expect,fixture as f,enter,nav,openFile,uploadPdf,fileData} from './
 
 test('mobile Safari engine opens menu, complete employee report and keeps layout within screen',async({page})=>{
  const c=f.companies[0];await enter(page,c);await page.locator('.mobile-menu').click();await nav(page,'التقارير');await expect(page.locator('.sidebar')).not.toBeVisible();
- await page.locator('.report-kinds').getByRole('button',{name:'تقرير موظف شامل',exact:true}).click();await page.locator('.report-filters').getByLabel('الموظف',{exact:true}).selectOption(c.people.employee.employeeId);await page.getByRole('button',{name:'عرض التقرير',exact:true}).click();await expect(page.locator('.report-result')).toContainText(c.people.employee.name);
+ await page.locator('.report-kinds').getByRole('button',{name:'تقرير موظف شامل',exact:true}).click();await page.locator('.report-filters').getByRole('combobox',{name:'الموظف',exact:true}).selectOption(c.people.employee.employeeId);await page.getByRole('button',{name:'عرض التقرير',exact:true}).click();await expect(page.locator('.report-result')).toContainText(c.people.employee.name);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);await page.locator('.topbar .language-toggle').click();await expect(page.locator('html')).toHaveAttribute('dir','ltr');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 
