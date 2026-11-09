@@ -21,3 +21,17 @@ test('wrong signed amount, currency, order and integration cannot activate; pend
 test('verified setup activates precisely one 15-day trial and idempotent receipt; foreign owner has no proof',async()=>{const f=await fresh(),{b}=await bound(f),other=await fresh();const r=await service('callback',b);assert.equal(r.state,'confirmed');const one=(await db.query('select *from attend_private.trial_claims where tenant_id=$1',[f.tenant])).rows[0];assert.equal((new Date(one.ends_at)-new Date(one.started_at))/86400000,15);await service('callback',b);await service('callback',{...b,state:'pending'});assert.equal((await status(f,b.transactionId)).status,'confirmed');assert.equal((await status(other,b.transactionId)).status,'pending');assert.equal((await db.query("select count(*)::int n from attend_private.payment_events where event_id=$1",[b.transactionId])).rows[0].n,1);await assert.rejects(prepare(f),/TRIAL_ALREADY_USED/)});
 test('renewal is one calendar month, repeat callback does not extend; auto chooses setup for unactivated account',async()=>{const f=await fresh();assert.equal((await prepare(f,'premium','auto')).purpose,'setup');await db.query("update attend_private.billing_attempts set state='failed'where tenant_id=$1",[f.tenant]);const first=await bound(f);await service('callback',first.b);const second=await bound(f,'premium','renew');await service('callback',second.b);const before=(await db.query('select payload from attend_private.tenants where id=$1',[f.tenant])).rows[0].payload;await service('callback',second.b);const after=(await db.query('select payload from attend_private.tenants where id=$1',[f.tenant])).rows[0].payload;assert.equal(before.expiresAt,after.expiresAt);assert.equal(after.billingStatus,'active');assert.equal((await status(f,second.b.transactionId)).purpose,'renew')});
 test('refund/void is terminal, duplicate success cannot revive; two successful transactions on one order require review',async()=>{const f=await fresh(),{b}=await bound(f);await service('callback',b);await service('callback',{...b,state:'reversed'});await service('callback',b);assert.equal((await status(f,b.transactionId)).status,'reversed');const other=await fresh(),pair=await bound(other);await service('callback',pair.b);const another={...pair.b,transactionId:String(serial++)};await service('callback',another);assert.equal((await status(other,another.transactionId)).status,'review');assert.equal((await status(other,pair.b.transactionId)).status,'review')});
+
+
+test('both server prices survive 1/2 EGP, swapped-tier, fractional and excessive callback amounts',async()=>{
+ for(const [plan,amount]of [['standard',69900],['premium',99900]]){
+  const f=await fresh(plan),{a,b}=await bound(f,plan);
+  assert.equal(a.amountMinor,amount);
+  for(const wrong of [1,100,200,amount===69900?99900:69900,amount-1,amount+1,1.5,-100]){
+   await assert.rejects(service('callback',{...b,amountMinor:wrong}),/PAYMENT_MISMATCH|invalid input syntax/);
+   assert.equal((await db.query('select count(*)::int n from attend_private.trial_claims where tenant_id=$1',[f.tenant])).rows[0].n,0);
+  }
+  await service('callback',b);
+  assert.equal((await db.query('select count(*)::int n from attend_private.trial_claims where tenant_id=$1',[f.tenant])).rows[0].n,1);
+ }
+});

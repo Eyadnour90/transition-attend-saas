@@ -1,6 +1,8 @@
 Options -Indexes
 DirectoryIndex index.html
 <IfModule mod_headers.c>
+# HTTPS-only policy for this host. No subdomain or preload commitment.
+Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
 Header always set X-Content-Type-Options "nosniff"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
 Header always set X-Frame-Options "SAMEORIGIN"

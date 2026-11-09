@@ -20,10 +20,10 @@ for(const [plan,amount]of [['standard',69900],['premium',99900]])test('DOM and f
   result=await real.json();return route.fulfill({response:real});
  });
  // Stop at a synthetic checkout page. No request reaches the actual gateway.
- await context.route('https://accept.paymob.com/unifiedcheckout/**',route=>route.fulfill({contentType:'text/html',body:'<h1>Isolated gateway boundary — no payment</h1>'}));
+ await context.route('https://accept.paymob.com/unifiedcheckout/**',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:'<h1>Isolated gateway boundary - no payment</h1>'}));
  await page.locator('.entry-submit').click();
  await expect.poll(()=>!!result).toBe(true);expect(result.error).toBeUndefined();expect(result.amountMinor).toBe(amount);expect(requestSeen).toBe(true);
- await expect(page.getByRole('heading',{name:'Isolated gateway boundary — no payment'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Isolated gateway boundary - no payment'})).toBeVisible();
  const db=new pg.Client({connectionString:dbUrl});await db.connect();try{
   const row=(await db.query(`select a.*,q.body gateway,t.payload company from attend_private.billing_attempts a join auth.users u on u.id=a.user_id join attend_private.qa_gateway_requests q on q.id=a.id join attend_private.tenants t on t.id=a.tenant_id where u.email=$1`,[email])).rows[0];
   expect(row.plan).toBe(plan);expect(Number(row.amount_minor)).toBe(amount);expect(row.gateway.amount).toBe(amount);expect(row.gateway.currency).toBe('EGP');expect(row.gateway.items).toMatchObject([{amount,quantity:1}]);expect(row.company.billingStatus).toBe('pending_verification');
