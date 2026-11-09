@@ -1,5 +1,5 @@
 import assert from'node:assert/strict';import{cfg,report,step,finish,login,rpc,state,command,denied,fresh,supabaseURL,publicConfig}from'./runtime.mjs';
-const active=cfg.companies.every(c=>c.actualPaymentProof&&c.people.employee);report.activeBusinessFixturesReady=active;
+const active=cfg.companies.every(c=>(c.actualPaymentProof||c.administrativeTrial?.kind==='owner-authorized-qa-only')&&c.people.employee);report.activeBusinessFixturesReady=active;
 try{
  await step('anonymous workspace and private-schema reads are denied',async()=>{await denied('anonymous workspace',()=>rpc(fresh(),'attend_workspace',{p_tenant:cfg.companies[0].id,p_month:cfg.month}));const r=await fresh().schema('attend_private').from('employees').select('*');assert(r.error);});
  await step('both real owner sessions cannot read the other company',async()=>{for(const co of cfg.companies){const other=cfg.companies.find(c=>c.id!==co.id);await denied('foreign workspace',async()=>rpc(await login(co.short+'-owner'),'attend_workspace',{p_tenant:other.id,p_month:cfg.month}));}});

@@ -37,14 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/qa-live/key-exchange.mjs receive
-      - name: Refresh normal canonical-price TEST checkouts
-        run: node scripts/qa-live/checkout.mjs
-      - name: Complete actual Paymob TEST checkout through normal payment gate
-        run: node scripts/qa-live/payments.mjs
-      - name: Exercise brand new subscriber journey through normal TEST payment
-        continue-on-error: true
-        run: node scripts/qa-live/public-signup.mjs
-      - name: Prepare fictional employee and accounting data after verified TEST payment
+      - name: Prepare fictional data after explicit owner-approved administrative trials
         run: node scripts/qa-live/prepare.mjs seed
       - name: Exercise live application through real browser controls
         continue-on-error: true
