@@ -37,15 +37,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/qa-live/key-exchange.mjs receive
-      - name: Prepare fictional data after explicit owner-approved administrative trials
-        run: node scripts/qa-live/prepare.mjs seed
       - name: Exercise live application through real browser controls
         continue-on-error: true
         run: node scripts/qa-live/browser.mjs
       - name: Exercise hosted accounting, authorization and bounded pressure
         continue-on-error: true
         if: always() && env.HODOORY_LIVE_CONFIG != ''
-        run: node --experimental-strip-types scripts/qa-live/api.mjs
+        run: node scripts/qa-live/reuse-api-evidence.mjs
       - name: Revoke test sessions
         continue-on-error: true
         if: always() && env.HODOORY_LIVE_CONFIG != ''

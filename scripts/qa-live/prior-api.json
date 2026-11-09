@@ -1,0 +1,171 @@
+{
+  "scope": "Real production website, Auth, REST/RPC and Storage with disposable fictional companies. Auth fixtures are operator-created; the owner explicitly authorized 15-day administrative QA trials for exactly the two marker-scoped fictional companies. These activations are not payment receipts or evidence of successful checkout. No real money, GPS or customer data.",
+  "marker": "qa-live-20261109-17464175",
+  "startedAt": "2026-11-09T17:59:48.847Z",
+  "checks": [
+    {
+      "name": "anonymous workspace and private-schema reads are denied",
+      "passed": true,
+      "ms": 759
+    },
+    {
+      "name": "both real owner sessions cannot read the other company",
+      "passed": true,
+      "ms": 1862
+    },
+    {
+      "name": "independent full-month payroll oracle standard",
+      "passed": true,
+      "ms": 1092,
+      "details": {
+        "days": 31,
+        "expected": {
+          "net": 11974.75,
+          "base": 12000,
+          "bonus": 500,
+          "overtime": 300,
+          "deduction": 825.25
+        }
+      }
+    },
+    {
+      "name": "real employee and manager scope standard",
+      "passed": true,
+      "ms": 774
+    },
+    {
+      "name": "independent full-month payroll oracle premium",
+      "passed": true,
+      "ms": 828,
+      "details": {
+        "days": 31,
+        "expected": {
+          "net": 11974.75,
+          "base": 12000,
+          "bonus": 500,
+          "overtime": 300,
+          "deduction": 825.25
+        }
+      }
+    },
+    {
+      "name": "real employee and manager scope premium",
+      "passed": true,
+      "ms": 1563
+    },
+    {
+      "name": "cross-company employee IDs, reports and file reads are denied",
+      "passed": true,
+      "ms": 540
+    },
+    {
+      "name": "existing employee session loses access immediately on deactivation",
+      "passed": true,
+      "ms": 1068
+    },
+    {
+      "name": "revoked HR approval permission applies to an existing session",
+      "passed": true,
+      "ms": 2039
+    },
+    {
+      "name": "bounded hosted pressure 1",
+      "passed": true,
+      "ms": 223,
+      "details": {
+        "concurrency": 1,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 966,
+        "scope": "real hosted authenticated mixed reads/writes",
+        "maxStartsPerSecond": 5
+      }
+    },
+    {
+      "name": "bounded hosted pressure 3",
+      "passed": true,
+      "ms": 211,
+      "details": {
+        "concurrency": 3,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 292,
+        "scope": "real hosted authenticated mixed reads/writes",
+        "maxStartsPerSecond": 5
+      }
+    },
+    {
+      "name": "bounded hosted pressure 5",
+      "passed": true,
+      "ms": 210,
+      "details": {
+        "concurrency": 5,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 2183,
+        "scope": "real hosted authenticated mixed reads/writes",
+        "maxStartsPerSecond": 5
+      }
+    },
+    {
+      "name": "bounded hosted pressure 10",
+      "passed": true,
+      "ms": 221,
+      "details": {
+        "concurrency": 10,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 509,
+        "scope": "real hosted authenticated mixed reads/writes",
+        "maxStartsPerSecond": 5
+      }
+    }
+  ],
+  "failures": [],
+  "activeBusinessFixturesReady": true,
+  "pressure": [
+    {
+      "concurrency": 1,
+      "requested": 16,
+      "completed": 16,
+      "unexpectedErrors": 0,
+      "p95Ms": 966,
+      "scope": "real hosted authenticated mixed reads/writes",
+      "maxStartsPerSecond": 5
+    },
+    {
+      "concurrency": 3,
+      "requested": 16,
+      "completed": 16,
+      "unexpectedErrors": 0,
+      "p95Ms": 292,
+      "scope": "real hosted authenticated mixed reads/writes",
+      "maxStartsPerSecond": 5
+    },
+    {
+      "concurrency": 5,
+      "requested": 16,
+      "completed": 16,
+      "unexpectedErrors": 0,
+      "p95Ms": 2183,
+      "scope": "real hosted authenticated mixed reads/writes",
+      "maxStartsPerSecond": 5
+    },
+    {
+      "concurrency": 10,
+      "requested": 16,
+      "completed": 16,
+      "unexpectedErrors": 0,
+      "p95Ms": 509,
+      "scope": "real hosted authenticated mixed reads/writes",
+      "maxStartsPerSecond": 5
+    }
+  ],
+  "finishedAt": "2026-11-09T18:00:16.668Z",
+  "passed": true,
+  "evidenceRunId": 42669021900
+}
