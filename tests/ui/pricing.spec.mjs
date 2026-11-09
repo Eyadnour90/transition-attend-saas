@@ -12,16 +12,17 @@ for(const [plan,amount]of [['standard',69900],['premium',99900]])test('DOM and f
  const email='tamper-'+plan+'@example.invalid';
  for(const [key,value]of Object.entries({email,name:'Fictional pricing QA',password:f.password,confirmPassword:f.password,company:'Price tamper '+plan,phone:'01000000000',address:'Fictional street',city:'Cairo',postalCode:'11511'}))await page.locator('[name='+key+']').fill(value);
  await page.locator('[name=termsAccepted]').check();await page.locator('[name=consent]').check();
- let requestSeen=false;
+ let requestSeen=false,result;
  await context.route('**/functions/v1/billing-enroll',async route=>{
   const b=route.request().postDataJSON();if(b?.action!=='begin')return route.continue();
   expect(b.profile.plan).toBe(plan);requestSeen=true;
-  return route.continue({postData:JSON.stringify({...b,amount:1,amountMinor:100,currency:'USD',price:1,plan:'premium',profile:{...b.profile,price:1,amountMinor:100,monthlyPriceMinor:100,currency:'USD'}})});
+  const real=await route.fetch({postData:JSON.stringify({...b,amount:1,amountMinor:100,currency:'USD',price:1,plan:'premium',profile:{...b.profile,price:1,amountMinor:100,monthlyPriceMinor:100,currency:'USD'}})});
+  result=await real.json();return route.fulfill({response:real});
  });
  // Stop at a synthetic checkout page. No request reaches the actual gateway.
  await context.route('https://accept.paymob.com/unifiedcheckout/**',route=>route.fulfill({contentType:'text/html',body:'<h1>Isolated gateway boundary — no payment</h1>'}));
- const response=page.waitForResponse(r=>r.url().endsWith('/functions/v1/billing-enroll')&&r.request().method()==='POST');
- await page.locator('.entry-submit').click();const result=await(await response).json();expect(result.error).toBeUndefined();expect(result.amountMinor).toBe(amount);expect(requestSeen).toBe(true);
+ await page.locator('.entry-submit').click();
+ await expect.poll(()=>!!result).toBe(true);expect(result.error).toBeUndefined();expect(result.amountMinor).toBe(amount);expect(requestSeen).toBe(true);
  await expect(page.getByRole('heading',{name:'Isolated gateway boundary — no payment'})).toBeVisible();
  const db=new pg.Client({connectionString:dbUrl});await db.connect();try{
   const row=(await db.query(`select a.*,q.body gateway,t.payload company from attend_private.billing_attempts a join auth.users u on u.id=a.user_id join attend_private.qa_gateway_requests q on q.id=a.id join attend_private.tenants t on t.id=a.tenant_id where u.email=$1`,[email])).rows[0];
