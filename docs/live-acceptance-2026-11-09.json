@@ -1,0 +1,147 @@
+{
+  "date": "2026-11-09",
+  "status": "PARTIAL_NOT_RELEASE_ACCEPTANCE",
+  "checks": [
+    {
+      "name": "anonymous workspace and private-schema reads are denied",
+      "passed": true,
+      "ms": 8257
+    },
+    {
+      "name": "both real owner sessions cannot read the other company",
+      "passed": true,
+      "ms": 14285
+    },
+    {
+      "name": "bounded hosted pressure 1",
+      "passed": true,
+      "ms": 0,
+      "details": {
+        "concurrency": 1,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 638,
+        "scope": "real hosted pending-company authenticated reads only",
+        "maxStartsPerSecond": 5
+      }
+    },
+    {
+      "name": "bounded hosted pressure 3",
+      "passed": true,
+      "ms": 0,
+      "details": {
+        "concurrency": 3,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 6273,
+        "scope": "real hosted pending-company authenticated reads only",
+        "maxStartsPerSecond": 5
+      }
+    },
+    {
+      "name": "bounded hosted pressure 5",
+      "passed": true,
+      "ms": 0,
+      "details": {
+        "concurrency": 5,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 794,
+        "scope": "real hosted pending-company authenticated reads only",
+        "maxStartsPerSecond": 5
+      }
+    },
+    {
+      "name": "bounded hosted pressure 10",
+      "passed": true,
+      "ms": 0,
+      "details": {
+        "concurrency": 10,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 269,
+        "scope": "real hosted pending-company authenticated reads only",
+        "maxStartsPerSecond": 5
+      }
+    },
+    {
+      "name": "server price ignores browser-submitted amount standard",
+      "passed": true,
+      "ms": 8336,
+      "details": {
+        "requestedMinor": 1,
+        "serverMinor": 69900,
+        "mode": "test"
+      }
+    },
+    {
+      "name": "server price ignores browser-submitted amount premium",
+      "passed": true,
+      "ms": 1374,
+      "details": {
+        "requestedMinor": 1,
+        "serverMinor": 99900,
+        "mode": "test"
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "concurrency": 1,
+      "requested": 16,
+      "completed": 16,
+      "unexpectedErrors": 0,
+      "p95Ms": 638,
+      "scope": "real hosted pending-company authenticated reads only",
+      "maxStartsPerSecond": 5
+    },
+    {
+      "concurrency": 3,
+      "requested": 16,
+      "completed": 16,
+      "unexpectedErrors": 0,
+      "p95Ms": 6273,
+      "scope": "real hosted pending-company authenticated reads only",
+      "maxStartsPerSecond": 5
+    },
+    {
+      "concurrency": 5,
+      "requested": 16,
+      "completed": 16,
+      "unexpectedErrors": 0,
+      "p95Ms": 794,
+      "scope": "real hosted pending-company authenticated reads only",
+      "maxStartsPerSecond": 5
+    },
+    {
+      "concurrency": 10,
+      "requested": 16,
+      "completed": 16,
+      "unexpectedErrors": 0,
+      "p95Ms": 269,
+      "scope": "real hosted pending-company authenticated reads only",
+      "maxStartsPerSecond": 5
+    }
+  ],
+  "blocked": [
+    "active payroll",
+    "requests and approvals",
+    "private document positive flow",
+    "active role revocation",
+    "mixed business write load",
+    "Actual Paymob TEST browser completion",
+    "New subscriber and invited employee browser journeys",
+    "Offline/lost-response handling through hosted UI",
+    "Live Excel/PDF export verification"
+  ],
+  "reason": "Automatic approval review rejected administrative trial activation and separately rejected publishing encrypted QA credentials to GitHub without explicit approval. No bypass was used. Tests that depend on active companies were not executed.",
+  "limits": [
+    "Pressure covers pending-company authenticated reads only, not mixed active-business reads/writes.",
+    "Browser suite was prepared on QA branch but did not receive credentials or execute business scenarios.",
+    "Real payment and physical mobile GPS remain deferred."
+  ]
+}
