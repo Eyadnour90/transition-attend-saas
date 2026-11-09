@@ -7,7 +7,7 @@ if(!process.env.RUNNER_TEMP||!work||!resolve(work).startsWith(resolve(process.en
 const cfg=JSON.parse(await readFile(join(work,'status.json'),'utf8')),dbUrl=cfg.DB_URL||cfg.db_url,url=cfg.API_URL||cfg.api_url,key=cfg.SERVICE_ROLE_KEY||cfg.service_role_key;
 if(new URL(dbUrl).hostname!=='127.0.0.1'||new URL(dbUrl).port!=='54322'||new URL(url).origin!=='http://127.0.0.1:54321')throw Error('LOOPBACK_ONLY');
 const container='supabase_db_hodoory-ui-ci',target='hodoory_restore_drill',source=new pg.Client({connectionString:dbUrl}),admin=createClient(url,key,{auth:{persistSession:false}}),digest=b=>createHash('sha256').update(b).digest('hex');
-const docker=(args,input)=>execFileSync('docker',['exec',...(input?['-i']:[]),container,...args],{input,maxBuffer:128*1024*1024,stdio:['pipe','pipe','pipe']});
+const docker=(args,input)=>{try{return execFileSync('docker',['exec',...(input?['-i']:[]),container,...args],{input,maxBuffer:128*1024*1024,stdio:['pipe','pipe','pipe']})}catch(e){throw Error('LOCAL_BACKUP_TOOL_FAILED '+args[0]+': '+String(e.stderr||'').slice(0,3000))}};
 const report={scope:'Disposable Supabase PostgreSQL dump/restore into a separate database in the same cluster (existing roles/extensions), plus Storage object byte recovery. NOT a production/offsite backup or region-loss recovery.',passed:false};let restored,created=false;
 await source.connect();
 try{
@@ -35,6 +35,7 @@ try{
  await writeFile(join(work,'restore-drill-backup.aes-gcm'),Buffer.concat([iv,tag,encrypted]),{mode:0o600});
  const recovered=JSON.parse(open(encrypted).toString());assert.equal(digest(Buffer.from(recovered.dump,'base64')),digest(raw));
  await source.query('create database '+target+' template template0');created=true;
+ const emptyUrl=new URL(dbUrl);emptyUrl.pathname='/'+target;const empty=new pg.Client({connectionString:emptyUrl.href});await empty.connect();try{await empty.query('drop schema public')}finally{await empty.end()}
  docker(['pg_restore','-U','postgres','-d',target,'--no-owner','--exit-on-error'],Buffer.from(recovered.dump,'base64'));
  const targetUrl=new URL(dbUrl);targetUrl.pathname='/'+target;restored=new pg.Client({connectionString:targetUrl.href});await restored.connect();
  const tables=(await source.query("select schemaname,tablename from pg_tables where schemaname in('attend_private','auth','storage') order by 1,2")).rows;

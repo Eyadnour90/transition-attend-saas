@@ -36,6 +36,8 @@ jobs:
           scripts/qa-ui/node_modules/.bin/supabase status --workdir "$HODOORY_UI_WORKDIR" -o json > "$HODOORY_UI_WORKDIR/status.json"
       - name: Apply schema and seed fictional authenticated companies
         run: node scripts/qa-ui/seed.mjs
+      - name: Prove encrypted database and Storage restore in isolation
+        run: node scripts/qa-ui/restore-drill.mjs
       - name: Serve and verify actual local Edge Functions
         run: |
           scripts/qa-ui/node_modules/.bin/supabase functions serve --workdir "$HODOORY_UI_WORKDIR" > "$RUNNER_TEMP/hodoory-functions.log" 2>&1 &
@@ -46,8 +48,6 @@ jobs:
         run: scripts/qa-ui/node_modules/.bin/playwright install --with-deps chromium webkit
       - name: Exercise application through browser buttons
         run: scripts/qa-ui/node_modules/.bin/playwright test --config scripts/qa-ui/playwright.config.mjs
-      - name: Prove encrypted database and Storage restore in isolation
-        run: node scripts/qa-ui/restore-drill.mjs
       - name: Verify browser evidence is available for upload
         run: |
           test -s ui-test-results/junit.xml
