@@ -1,0 +1,4 @@
+import{readFile,writeFile}from'node:fs/promises';import{resolve}from'node:path';
+const phases=['payments','public-signup','browser','api','logout'],results=[];
+for(const phase of phases){try{const r=JSON.parse(await readFile(resolve('live-qa-results',phase+'.json'),'utf8'));results.push({phase,passed:r.passed,checks:r.checks.length,failures:r.failures,blocked:r.blocked||[],pressure:r.pressure||[]})}catch{results.push({phase,passed:false,error:'PHASE_NOT_COMPLETED'})}}
+const report={scope:'Real hosted acceptance. Paymob transactions use official sandbox cards and Test keys only. Browser WebKit uses emulation; no real money or physical GPS validation.',passed:results.every(r=>r.passed),phases:results};await writeFile(resolve('live-qa-results/summary.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));if(!report.passed)process.exitCode=1;

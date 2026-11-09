@@ -1,0 +1,71 @@
+name: Hodoory live acceptance tests
+on:
+  push:
+    branches: [qa/hodoory-live-acceptance]
+    paths:
+      - 'scripts/qa-live/**'
+      - '.github/workflows/live-acceptance.yml'
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Create ephemeral fixture transport key
+        run: node scripts/qa-live/key-exchange.mjs generate
+      - name: Publish public key only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: live-qa-public-key
+          path: ${{ runner.temp }}/hodoory-live-key/public.pem
+          retention-days: 1
+      - run: npm ci
+      - run: npm ci --prefix scripts/qa-ui
+      - name: Install official pinned test browsers
+        run: scripts/qa-ui/node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: Install PDF validation tools
+        run: sudo apt-get install -y poppler-utils
+      - name: Receive encrypted current-run fictional credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qa-live/key-exchange.mjs receive
+      - name: Complete actual Paymob TEST checkout through normal payment gate
+        run: node scripts/qa-live/payments.mjs
+      - name: Exercise brand new subscriber journey through normal TEST payment
+        continue-on-error: true
+        run: node scripts/qa-live/public-signup.mjs
+      - name: Prepare fictional employee and accounting data after verified TEST payment
+        run: node scripts/qa-live/prepare.mjs seed
+      - name: Exercise live application through real browser controls
+        continue-on-error: true
+        run: node scripts/qa-live/browser.mjs
+      - name: Exercise hosted accounting, authorization and bounded pressure
+        continue-on-error: true
+        if: always() && env.HODOORY_LIVE_CONFIG != ''
+        run: node --experimental-strip-types scripts/qa-live/api.mjs
+      - name: Revoke test sessions
+        continue-on-error: true
+        if: always() && env.HODOORY_LIVE_CONFIG != ''
+        run: node scripts/qa-live/logout.mjs
+      - name: Require every phase to pass
+        if: always() && env.HODOORY_LIVE_CONFIG != ''
+        run: node scripts/qa-live/check-results.mjs
+      - name: Keep redacted results and fictional screenshots only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: live-acceptance-results
+          path: live-qa-results/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Clear ephemeral credentials
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/hodoory-live-key" "$RUNNER_TEMP/hodoory-live-config.json"
