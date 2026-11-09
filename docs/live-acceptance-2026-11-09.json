@@ -1,0 +1,231 @@
+{
+  "date": "2026-11-09",
+  "status": "PARTIAL_NOT_RELEASE_ACCEPTANCE",
+  "localRegression": {
+    "tests": 408,
+    "passed": 408,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "name": "anonymous workspace and private-schema reads are denied",
+      "passed": true,
+      "ms": 8257
+    },
+    {
+      "name": "both real owner sessions cannot read the other company",
+      "passed": true,
+      "ms": 14285
+    },
+    {
+      "name": "bounded hosted pressure 1",
+      "passed": true,
+      "ms": 0,
+      "details": {
+        "concurrency": 1,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 638,
+        "scope": "real hosted pending-company authenticated reads only",
+        "maxStartsPerSecond": 5
+      }
+    },
+    {
+      "name": "bounded hosted pressure 3",
+      "passed": true,
+      "ms": 0,
+      "details": {
+        "concurrency": 3,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 6273,
+        "scope": "real hosted pending-company authenticated reads only",
+        "maxStartsPerSecond": 5
+      }
+    },
+    {
+      "name": "bounded hosted pressure 5",
+      "passed": true,
+      "ms": 0,
+      "details": {
+        "concurrency": 5,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 794,
+        "scope": "real hosted pending-company authenticated reads only",
+        "maxStartsPerSecond": 5
+      }
+    },
+    {
+      "name": "bounded hosted pressure 10",
+      "passed": true,
+      "ms": 0,
+      "details": {
+        "concurrency": 10,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 269,
+        "scope": "real hosted pending-company authenticated reads only",
+        "maxStartsPerSecond": 5
+      }
+    },
+    {
+      "name": "server price ignores browser-submitted amount standard",
+      "passed": true,
+      "ms": 8336,
+      "details": {
+        "requestedMinor": 1,
+        "serverMinor": 69900,
+        "mode": "test"
+      }
+    },
+    {
+      "name": "server price ignores browser-submitted amount premium",
+      "passed": true,
+      "ms": 1374,
+      "details": {
+        "requestedMinor": 1,
+        "serverMinor": 99900,
+        "mode": "test"
+      }
+    },
+    {
+      "name": "global signout a-owner",
+      "passed": true,
+      "ms": 25677
+    },
+    {
+      "name": "global signout a-hr",
+      "passed": true,
+      "ms": 12550
+    },
+    {
+      "name": "global signout a-employee",
+      "passed": true,
+      "ms": 14644
+    },
+    {
+      "name": "global signout b-owner",
+      "passed": true,
+      "ms": 23382
+    },
+    {
+      "name": "global signout b-hr",
+      "passed": true,
+      "ms": 13016
+    },
+    {
+      "name": "global signout b-employee",
+      "passed": true,
+      "ms": 22898
+    },
+    {
+      "name": "global signout b-manager",
+      "passed": true,
+      "ms": 20461
+    },
+    {
+      "name": "global signout b-readonlyhr",
+      "passed": true,
+      "ms": 18598
+    },
+    {
+      "name": "valid login reads current company and old token fails after logout standard",
+      "passed": true,
+      "ms": 12432,
+      "details": {
+        "liveLogin": true,
+        "revokedJWTStatus": 403
+      }
+    },
+    {
+      "name": "valid login reads current company and old token fails after logout premium",
+      "passed": true,
+      "ms": 12486,
+      "details": {
+        "liveLogin": true,
+        "revokedJWTStatus": 403
+      }
+    }
+  ],
+  "pressure": [
+    {
+      "concurrency": 1,
+      "requested": 16,
+      "completed": 16,
+      "unexpectedErrors": 0,
+      "p95Ms": 638,
+      "scope": "real hosted pending-company authenticated reads only",
+      "maxStartsPerSecond": 5
+    },
+    {
+      "concurrency": 3,
+      "requested": 16,
+      "completed": 16,
+      "unexpectedErrors": 0,
+      "p95Ms": 6273,
+      "scope": "real hosted pending-company authenticated reads only",
+      "maxStartsPerSecond": 5
+    },
+    {
+      "concurrency": 5,
+      "requested": 16,
+      "completed": 16,
+      "unexpectedErrors": 0,
+      "p95Ms": 794,
+      "scope": "real hosted pending-company authenticated reads only",
+      "maxStartsPerSecond": 5
+    },
+    {
+      "concurrency": 10,
+      "requested": 16,
+      "completed": 16,
+      "unexpectedErrors": 0,
+      "p95Ms": 269,
+      "scope": "real hosted pending-company authenticated reads only",
+      "maxStartsPerSecond": 5
+    }
+  ],
+  "fixed": {
+    "issue": "An access JWT could still read a company workspace after global logout.",
+    "change": "Current Auth session ID and subject are checked before authenticated REST requests, and in the role checks used by Storage.",
+    "productionMigration": "enforce_live_auth_sessions",
+    "actualRetest": "8 global signouts passed; both new owner logins read the expected company and their old JWTs return 403 SESSION_REVOKED after logout."
+  },
+  "blocked": [
+    "Actual Paymob TEST browser completion",
+    "Brand new subscriber and invited employee browser journeys",
+    "Active-company month accounting and approval flows",
+    "Private document upload/download through hosted UI",
+    "Offline/lost-response behavior through hosted UI",
+    "Live Excel/PDF export verification",
+    "Mixed active-business read/write pressure"
+  ],
+  "attempts": [
+    {
+      "route": "Encrypted fixture transfer to private GitHub repository",
+      "result": "Automatic approval review rejected export of QA credentials without explicit approval; no envelope was published."
+    },
+    {
+      "route": "Generate all identities within runner through public Auth and actual email confirmation",
+      "runId": 42660258326,
+      "result": "Stopped when temporary mailbox API returned HTTP 429 after bounded retries; one incomplete Auth identity was disabled. No payment or company activation was reached."
+    }
+  ],
+  "cleanup": {
+    "firstFixtureUsersDisabled": 8,
+    "firstFixtureOpenSessions": 0,
+    "unusedOriginalTestMailboxesDeleted": 2,
+    "incompleteFreshFixtureUsersDisabled": 1
+  },
+  "limits": [
+    "The 64 hosted requests cover pending-company authenticated reads only, not active payroll or mixed business writes.",
+    "408 local tests are distinct from unexecuted hosted-browser acceptance scenarios.",
+    "Real card payment and physical mobile GPS remain deferred.",
+    "Live scheduled backup configuration is still pending the missing backup secrets documented in security-and-recovery.md."
+  ]
+}
