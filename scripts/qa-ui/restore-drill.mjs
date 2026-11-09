@@ -26,7 +26,7 @@ try{
  }
  assert(objects.length>0);
  // pg_dump also captures private business tables and Supabase Auth/Storage metadata.
- const raw=docker(['pg_dump','-U','postgres','-d','postgres','--format=custom','--no-owner']);
+ const raw=docker(['pg_dump','-U','postgres','-d','postgres','--format=custom']);
  const randomKey=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',randomKey,iv);
  const plain=Buffer.from(JSON.stringify({dump:raw.toString('base64'),objects:objects.map(o=>({...o,bytes:o.bytes.toString('base64')}))}));
  const encrypted=Buffer.concat([cipher.update(plain),cipher.final()]),tag=cipher.getAuthTag();
@@ -36,7 +36,7 @@ try{
  const recovered=JSON.parse(open(encrypted).toString());assert.equal(digest(Buffer.from(recovered.dump,'base64')),digest(raw));
  await source.query('create database '+target+' template template0');created=true;
  const emptyUrl=new URL(dbUrl);emptyUrl.pathname='/'+target;const empty=new pg.Client({connectionString:emptyUrl.href});await empty.connect();try{await empty.query('drop schema public')}finally{await empty.end()}
- docker(['pg_restore','-U','postgres','-d',target,'--no-owner','--exit-on-error'],Buffer.from(recovered.dump,'base64'));
+ docker(['pg_restore','-U','supabase_admin','-d',target,'--exit-on-error'],Buffer.from(recovered.dump,'base64'));
  const targetUrl=new URL(dbUrl);targetUrl.pathname='/'+target;restored=new pg.Client({connectionString:targetUrl.href});await restored.connect();
  const tables=(await source.query("select schemaname,tablename from pg_tables where schemaname in('attend_private','auth','storage') order by 1,2")).rows;
  for(const t of tables){const q='"'+t.schemaname+'"."'+t.tablename+'"';const fingerprint=async db=>(await db.query('select count(*)::int n,md5(coalesce(string_agg(row_to_json(t)::text,E\'\\n\' order by row_to_json(t)::text),\'\')) hash from '+q+' t')).rows[0];assert.deepEqual(await fingerprint(restored),await fingerprint(source),'RESTORED_TABLE '+q);}

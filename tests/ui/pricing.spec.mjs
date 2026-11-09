@@ -1,4 +1,4 @@
-import{test,expect,fixture as f}from'./helpers.mjs';
+import{test,expect,fixture as f,client}from'./helpers.mjs';
 import{readFile}from'node:fs/promises';import{join}from'node:path';import pg from'../../scripts/qa-ui/node_modules/pg/lib/index.js';
 const status=JSON.parse(await readFile(join(process.env.HODOORY_UI_WORKDIR,'status.json'),'utf8'));
 const dbUrl=status.DB_URL||status.db_url;
@@ -32,5 +32,12 @@ for(const [plan,amount]of [['standard',69900],['premium',99900]])test('DOM and f
   await expect(db.query("select public.hodoory_billing_service('callback',$1)",[callback])).rejects.toThrow('PAYMENT_MISMATCH');await db.query('rollback');
   expect(Number((await db.query('select count(*) n from attend_private.trial_claims where tenant_id=$1',[row.tenant_id])).rows[0].n)).toBe(0);
   expect((await db.query('select email_confirmed_at from auth.users where id=$1',[row.user_id])).rows[0].email_confirmed_at).toBeNull();
+  // Existing-owner renewal uses the same canonical authority as new enrollment.
+  const company=f.companies[plan==='standard'?0:1],owner=await client(company);
+  const renewal=await owner.functions.invoke('billing-checkout',{body:{tenantId:company.id,plan,mode:'renew',paymentMethod:'card',amount:1,amountMinor:100,currency:'USD',price:1}});
+  expect(renewal.error).toBeNull();expect(renewal.data.amountMinor).toBe(amount);
+  const stored=(await db.query('select a.amount_minor,a.plan,q.body from attend_private.billing_attempts a join attend_private.qa_gateway_requests q on q.id=a.id where a.tenant_id=$1 order by a.created_at desc limit 1',[company.id])).rows[0];
+  expect(stored.plan).toBe(plan);expect(Number(stored.amount_minor)).toBe(amount);expect(stored.body.amount).toBe(amount);expect(stored.body.currency).toBe('EGP');
+
  }finally{await db.end()}
 });
