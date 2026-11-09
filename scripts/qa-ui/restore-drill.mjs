@@ -35,7 +35,6 @@ try{
  await writeFile(join(work,'restore-drill-backup.aes-gcm'),Buffer.concat([iv,tag,encrypted]),{mode:0o600});
  const recovered=JSON.parse(open(encrypted).toString());assert.equal(digest(Buffer.from(recovered.dump,'base64')),digest(raw));
  await source.query('create database '+target+' template template0');created=true;
- const emptyUrl=new URL(dbUrl);emptyUrl.pathname='/'+target;const empty=new pg.Client({connectionString:emptyUrl.href});await empty.connect();try{await empty.query('drop schema public')}finally{await empty.end()}
  docker(['pg_restore','-U','supabase_admin','-d',target,'--exit-on-error'],Buffer.from(recovered.dump,'base64'));
  const targetUrl=new URL(dbUrl);targetUrl.pathname='/'+target;restored=new pg.Client({connectionString:targetUrl.href});await restored.connect();
  const tables=(await source.query("select schemaname,tablename from pg_tables where schemaname in('attend_private','auth','storage') order by 1,2")).rows;
