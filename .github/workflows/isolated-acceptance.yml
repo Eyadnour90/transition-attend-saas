@@ -1,0 +1,9 @@
+name: Hodoory release browser validation
+on:
+  push:
+    branches: [qa/hodoory-release-validation]
+permissions:
+  contents: read
+jobs:
+  browser:
+    uses: ./.github/workflows/ui-e2e.yml
