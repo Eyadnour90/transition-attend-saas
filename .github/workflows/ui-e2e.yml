@@ -46,6 +46,8 @@ jobs:
         run: scripts/qa-ui/node_modules/.bin/playwright install --with-deps chromium webkit
       - name: Exercise application through browser buttons
         run: scripts/qa-ui/node_modules/.bin/playwright test --config scripts/qa-ui/playwright.config.mjs
+      - name: Prove encrypted database and Storage restore in isolation
+        run: node scripts/qa-ui/restore-drill.mjs
       - name: Verify browser evidence is available for upload
         run: |
           test -s ui-test-results/junit.xml

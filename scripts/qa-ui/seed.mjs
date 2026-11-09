@@ -31,5 +31,15 @@ const newSubscriber=await account('ui-new-subscriber');
 await writeFile(join(work,'fixtures.json'),JSON.stringify({newSubscriber,baseURL:'http://127.0.0.1:4173',supabaseURL:url,anonKey:anon,password,today,month:today.slice(0,7),companies}),{mode:0o600});
 await writeFile(join(work,'public-env.json'),JSON.stringify({NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:anon,NEXT_PUBLIC_APP_ORIGIN:'http://127.0.0.1:4173'}),{mode:0o600});
 await mkdir(resolve('ui-test-results'),{recursive:true});await writeFile(resolve('ui-test-results/environment.json'),JSON.stringify({scope:'Disposable local Supabase Auth + PostgreSQL + REST + Storage and the actual static Next.js application. No external email, real payments or customer data. Portal gateway identity replaces Cloudflare metadata only.',companies:20,employees:144,authAccounts:121,plans:['standard','premium']},null,2));
+// Extra production enrollment migrations are intentionally applied after seeding:
+// existing baseline fixtures predate the mandatory terms wrapper.
+for(const file of ['payment-enrollment.sql','payment-failure-recovery.sql','payment-enrollment-invites.sql','terms-acceptance.sql'])await db.query(await readFile(new URL('../../supabase/'+file,import.meta.url),'utf8'));
+await db.query("select vault.create_secret($1,$2)",[JSON.stringify({mode:'test',integrationId:12345,publicKey:'egy_pk_test_fixture',secretKey:'egy_sk_test_fixture',hmac:'fictional-HMAC-test-fixture-only'}),'hodoory_paymob_test_v1']);
+await db.query(`create table attend_private.qa_gateway_requests(id uuid primary key,order_id bigint not null,body jsonb not null);
+ alter table attend_private.qa_gateway_requests enable row level security;
+ revoke all on attend_private.qa_gateway_requests from public,anon,authenticated;
+ create function public.qa_provider_capture(p_body jsonb,p_order bigint)returns void language sql security definer set search_path='' as $$insert into attend_private.qa_gateway_requests values((p_body->>'special_reference')::uuid,p_order,p_body)$$;
+ revoke all on function public.qa_provider_capture(jsonb,bigint)from public,anon,authenticated;
+ grant execute on function public.qa_provider_capture(jsonb,bigint)to service_role;notify pgrst,'reload schema';`);
 console.log('Local Auth fixtures ready: 20 companies / 144 employees / 121 accounts.');
 }finally{await db.end()}

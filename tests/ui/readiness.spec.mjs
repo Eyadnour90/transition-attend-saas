@@ -54,6 +54,7 @@ test('password reset email, callback, mismatch rejection and actual new-password
 });
 
 test('new company form persists pending company and never activates on unavailable payment provider',async({page})=>{
+ await page.route('**/functions/v1/billing-checkout',r=>r.abort('connectionfailed')); // Actual transport outage at the provider entry point.
  await page.goto('/');await page.locator('.entry-header').getByRole('button',{name:'تسجيل الدخول',exact:true}).click();await page.locator('[name=email]').fill(f.newSubscriber.email);await page.locator('[name=password]').fill(f.password);await page.locator('.entry-submit').click();await expect(page.locator('.entry-form-panel [name=company]')).toBeVisible();
  for(const [key,value]of Object.entries({name:'New UI subscriber',company:'Company created through actual UI',phone:'01000000000',address:'Fictional QA street',city:'Cairo',postalCode:'11511'}))await page.locator('[name='+key+']').fill(value);
  await page.locator('[name=termsAccepted]').check();await page.locator('[name=consent]').check();await page.locator('.entry-submit').click();await expect(page.locator('.subscription-block h1')).toHaveText('أكمل تفعيل تجربتك');
