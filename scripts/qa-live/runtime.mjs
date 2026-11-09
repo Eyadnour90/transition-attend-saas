@@ -3,7 +3,7 @@ import{readFile,writeFile,mkdir}from'node:fs/promises';import{createClient}from'
 export const cfg=JSON.parse(await readFile(process.env.HODOORY_LIVE_CONFIG||'/workspace/scratch/2dae56f904aa/hodoory-live-qa/config.json','utf8'));
 export const publicConfig=JSON.parse(await readFile(new URL('../../.github/production-public.json',import.meta.url),'utf8'));
 export const origin='https://app.hodoory.com',supabaseURL='https://pemnpcomfhlbflxkaiur.supabase.co';
-assert.equal(publicConfig.NEXT_PUBLIC_SUPABASE_URL,supabaseURL);assert(/^qa-live-20261109-[a-f0-9]{8}$/.test(cfg.marker));assert(cfg.users.length===8);assert(cfg.users.every(u=>u.email.startsWith(cfg.marker+'-')&&u.email.endsWith('@example.invalid')));
+assert.equal(publicConfig.NEXT_PUBLIC_SUPABASE_URL,supabaseURL);assert(/^qa-live-20261109-[a-f0-9]{8}$/.test(cfg.marker));assert(cfg.users.length===8);assert(cfg.users.every(u=>u.email.startsWith(cfg.marker+'-')&&(u.email.endsWith('@example.invalid')||cfg.mailboxes?.[u.label]?.email===u.email)));
 export const directory=process.env.HODOORY_LIVE_RESULTS||resolve('live-qa-results');await mkdir(directory,{recursive:true});
 export const report={scope:'Real production website, Auth, REST/RPC and Storage with disposable fictional companies. Auth fixtures are operator-created; active-company setup requires a confirmed receipt from the actual Paymob TEST checkout. No administrative subscription override is used. No real money, GPS or customer data.',marker:cfg.marker,startedAt:new Date().toISOString(),checks:[],failures:[]};
 const privateValues=[cfg.password,...Object.values(cfg.mailboxes||{}).flatMap(m=>[m.password,m.token])].filter(Boolean);
