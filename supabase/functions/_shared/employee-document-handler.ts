@@ -20,7 +20,18 @@ export function employeeDocumentHandler({admin,user,response}:Dependencies){retu
   const raw=new TextDecoder().decode(await boundedBody(request,4096));const b=JSON.parse(raw);
   if(!['open','remove'].includes(b.action))throw Error('INVALID_DOCUMENT');
   const d=await rpc(b.tenantId,b.employeeId,b.action,{id:b.id});
-  if(b.action==='open'){const signed=await db.storage.from('attend-employee-documents').createSignedUrl(d.path,60,{download:true});if(signed.error)throw signed.error;return response(request,{url:signed.data.signedUrl});}
+  if(b.action==='open'){
+   // Check live authorization and document state for every download. Never expose
+   // a signed Storage URL: CDN copies of that URL can outlive object deletion.
+   const file=await db.storage.from('attend-employee-documents').download(d.path);
+   if(file.error||!file.data||file.data.size<1||file.data.size>2097152)throw Error('DOCUMENT_UNAVAILABLE');
+   const headers=new Headers(response(request,{}).headers);
+   headers.set('Content-Type','application/pdf');
+   headers.set('Content-Disposition','attachment; filename="hodoory-document.pdf"');
+   headers.set('Cache-Control','private, no-store, max-age=0');
+   headers.set('Pragma','no-cache');headers.set('X-Content-Type-Options','nosniff');
+   return new Response(file.data,{status:200,headers});
+  }
   const removed=await db.storage.from('attend-employee-documents').remove([d.path]);if(removed.error)throw removed.error;
   const clean=await db.rpc('hodoory_employee_document_cleanup',{p_ids:[d.id]});if(clean.error)throw clean.error;return response(request,{ok:true});
  }catch(error){

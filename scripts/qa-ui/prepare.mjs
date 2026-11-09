@@ -12,18 +12,7 @@ const portal=join(work,'supabase/functions/company-portal/index.ts');let src=awa
 for(const name of['company-portal','attendance-media','employee-documents','public-config','billing-checkout','billing-enroll','billing-webhook'])cfg+='\n[functions.'+name+']\nverify_jwt = false\n';await writeFile(path,cfg);
 console.log('Prepared isolated local stack. Production functions remain unchanged.');
 
-// The container's internal Storage origin is unreachable by the host browser.
-// Rewrite only the copied document handler's signed URL origin; keep the real
-// signed path/token/expiry and all Auth/SQL/Storage checks unchanged.
-const doc=join(work,'supabase/functions/employee-documents/index.ts');
-await writeFile(doc,`import{admin,user,response}from'../_shared/runtime.ts';
-import{employeeDocumentHandler}from'../_shared/employee-document-handler.ts';
-Deno.serve(employeeDocumentHandler({admin,user,response:(r:Request,b:any,status?:number)=>{
- if(b?.url){const u=new URL(b.url);if(u.origin!=='http://127.0.0.1:54321'){
-  if(!u.pathname.startsWith('/storage/v1/object/sign/attend-employee-documents/')||!['kong','supabase_kong_hodoory-ui-ci','host.docker.internal'].includes(u.hostname))throw Error('UNEXPECTED_LOCAL_SIGNED_ORIGIN');
-  u.protocol='http:';u.host='127.0.0.1:54321';b={...b,url:u.href};
- }}return response(r,b,status);
-}}));`);
+// Document downloads now stream through the authenticated function; no local Storage URL adapter is needed.
 
 // Substitute only the external gateway boundary in disposable copies. The real
 // enrollment, Auth, price calculation, order binding and webhook code still run.
