@@ -14,7 +14,7 @@ Run on GitHub using `qa/hodoory-ui-e2e`, workflow dispatch, or the reusable work
 
 ## Release-readiness extension
 
-The suite now contains 28 scenarios: the original 16, ten additional customer journeys, and two using WebKit with an iPhone viewport. WebKit emulation is not a physical iPhone, OS installation/uninstallation, or closed-app push-delivery test.
+The suite now contains 32 scenarios: the original 16, ten additional customer journeys, two using WebKit with an iPhone viewport, two pricing-tamper cases, and two independent full-month accounting/export cases. WebKit emulation is not a physical iPhone, OS installation/uninstallation, or closed-app push-delivery test.
 
 Additional journeys cover private PDF upload/download/delete, cross-company document denial, oversized and renamed non-PDF rejection, saved/unsaved/stale employee profiles, offline failure and retry, a real committed write whose HTTP response is deliberately dropped, confirmed employee activation through local Mailpit email, password recovery through the real Auth callback, subscriber company creation with failed payment-provider access, and clearing client/PWA state without losing server data. The interrupted-write test executes the real backend before dropping transport; it never returns a mocked successful business response.
 
@@ -23,3 +23,6 @@ Local email confirmation is enabled and messages are received only by the dispos
 The copied document function translates only the internal container Storage origin into the host's loopback gateway origin. Its real signed path, token, expiry, permission checks, stored bytes and deletion remain intact. This adapter is never deployed to production.
 
 A green suite supports a controlled HR pilot. It does not certify automated public paid onboarding: current application copy explicitly says Paymob Test mode and no automatic renewal. Live checkout/renewal/refund handling, external email delivery, actual-device closed-app push, and a verified production backup/restore procedure must be independently verified before claiming a complete public paid launch. These are release gates, not assertions that all of those services are broken.
+
+
+The accounting cases exercise 31 actual checked attendance commands for Standard and Premium, six fixed lateness penalties, four approved overtime hours, a bonus and a decimal deduction. An independently computed net of 11974.75 must match frozen payroll and numeric Excel cells; closed-month mutations must fail. Downloaded Arabic PDFs are rendered with Poppler for visual review. These fixtures and trial activations exist only on the disposable loopback stack.

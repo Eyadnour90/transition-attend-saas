@@ -1,6 +1,6 @@
 {
   "date": "2026-11-09",
-  "status": "PARTIAL_NOT_RELEASE_ACCEPTANCE",
+  "status": "ISOLATED_BROWSER_ACCEPTANCE_PASSED_HOSTED_PAYMENT_GATE_BLOCKED",
   "localRegression": {
     "tests": 408,
     "passed": 408,
@@ -197,35 +197,155 @@
     "actualRetest": "8 global signouts passed; both new owner logins read the expected company and their old JWTs return 403 SESSION_REVOKED after logout."
   },
   "blocked": [
-    "Actual Paymob TEST browser completion",
-    "Brand new subscriber and invited employee browser journeys",
-    "Active-company month accounting and approval flows",
-    "Private document upload/download through hosted UI",
-    "Offline/lost-response behavior through hosted UI",
-    "Live Excel/PDF export verification",
-    "Mixed active-business read/write pressure"
+    "Actual provider checkout completion and signed payment callback",
+    "Paid customer activation and handoff on production",
+    "Active-company hosted payroll, request, document and mixed read/write-load scenarios"
   ],
   "attempts": [
     {
-      "route": "Encrypted fixture transfer to private GitHub repository",
-      "result": "Automatic approval review rejected export of QA credentials without explicit approval; no envelope was published."
+      "route": "Owner-approved encrypted fixture transfer to private GitHub repository",
+      "result": "Succeeded after explicit approval; current-run RSA/AES envelope used, private key discarded, envelope replaced with retirement record, test sessions revoked and identities disabled."
     },
     {
-      "route": "Generate all identities within runner through public Auth and actual email confirmation",
-      "runId": 42660258326,
-      "result": "Stopped when temporary mailbox API returned HTTP 429 after bounded retries; one incomplete Auth identity was disabled. No payment or company activation was reached."
+      "route": "Normal Paymob TEST checkout in actual hosted Chromium browser",
+      "result": "Both provider pages returned 403 before displaying card fields; no real money and no signed provider callback."
+    },
+    {
+      "route": "Administrative trial activation of exactly two marker-scoped fictional production tenants",
+      "result": "Automatic approval review rejected the override because broad testing approval did not clearly authorize bypassing the payment condition. No activation occurred; zero hosted QA trial claims verified."
+    },
+    {
+      "route": "Disposable real Supabase and application browser suite",
+      "result": "32/32 passed, including separate Standard/Premium complete-month payroll oracles and visual PDF review."
     }
   ],
   "cleanup": {
-    "firstFixtureUsersDisabled": 8,
-    "firstFixtureOpenSessions": 0,
-    "unusedOriginalTestMailboxesDeleted": 2,
-    "incompleteFreshFixtureUsersDisabled": 1
+    "hostedFixtureUsersDisabled": 9,
+    "hostedFixtureSessions": 0,
+    "hostedQaTrialActivations": 0,
+    "currentTemporaryMailboxesDeleted": 2,
+    "encryptedEnvelopeRetired": true,
+    "isolatedContainersAndVolumesRemoved": true
   },
   "limits": [
-    "The 64 hosted requests cover pending-company authenticated reads only, not active payroll or mixed business writes.",
-    "408 local tests are distinct from unexecuted hosted-browser acceptance scenarios.",
-    "Real card payment and physical mobile GPS remain deferred.",
-    "Live scheduled backup configuration is still pending the missing backup secrets documented in security-and-recovery.md."
-  ]
+    "Isolated active-company browser success does not certify production payment, production active-company routing or production business write capacity.",
+    "Hosted pressure is 64 pending-company authenticated reads, maximum configured concurrency 10 and five request starts/second.",
+    "Real card payment, physical mobile GPS/camera, closed-app push delivery remain unverified.",
+    "Live scheduled backup configuration is pending missing backup credentials documented in security-and-recovery.md. The successful restore drill is isolated, not a production offsite recovery."
+  ],
+  "hostedLatest": {
+    "runId": 42665860552,
+    "scope": "Actual production Auth, pending-company workspace, tenant denial and progressively bounded read requests. This is not an active payroll/write-load test.",
+    "apiPassed": true,
+    "pressure": [
+      {
+        "concurrency": 1,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 411,
+        "scope": "real hosted pending-company authenticated reads only",
+        "maxStartsPerSecond": 5
+      },
+      {
+        "concurrency": 3,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 179,
+        "scope": "real hosted pending-company authenticated reads only",
+        "maxStartsPerSecond": 5
+      },
+      {
+        "concurrency": 5,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 165,
+        "scope": "real hosted pending-company authenticated reads only",
+        "maxStartsPerSecond": 5
+      },
+      {
+        "concurrency": 10,
+        "requested": 16,
+        "completed": 16,
+        "unexpectedErrors": 0,
+        "p95Ms": 275,
+        "scope": "real hosted pending-company authenticated reads only",
+        "maxStartsPerSecond": 5
+      }
+    ],
+    "logoutPassed": true,
+    "logoutIdentities": 8,
+    "newPublicEnrollment": [
+      {
+        "name": "actual public new-company enrollment begins with canonical price and remains gated",
+        "passed": true,
+        "ms": 10857,
+        "details": {
+          "mode": "test",
+          "canonicalMinor": 69900,
+          "cardFormAndActivationNotCompleted": true
+        }
+      }
+    ],
+    "paymentCheckout": {
+      "mode": "test",
+      "canonicalPricesMinor": {
+        "standard": 69900,
+        "premium": 99900
+      },
+      "providerPageStatus": 403,
+      "cardFormLoaded": false,
+      "signedPaymentConfirmationReceived": false,
+      "note": "Both actual Paymob hosted checkout pages displayed 403 Forbidden in Chromium. URL construction agrees with official Paymob Intention/Unified Checkout documentation; root cause of the provider refusal is not established."
+    }
+  },
+  "isolatedBrowser": {
+    "runId": 42667030951,
+    "source": "Current main application and session-revocation SQL fix, plus two newly added independent accounting/export cases.",
+    "companies": 20,
+    "employees": 144,
+    "preseededAuthAccounts": 121,
+    "tests": 32,
+    "passed": 32,
+    "failed": 0,
+    "engines": [
+      "Chromium",
+      "WebKit iPhone 13 emulation"
+    ],
+    "businessEndpointsMocked": false,
+    "externalPaymentBoundary": "Pricing cases use an explicit isolated gateway stub; they do not certify real provider payments.",
+    "email": "Disposable local Mailpit confirmation and recovery, not production SMTP deliverability.",
+    "fullMonthOracle": {
+      "plans": [
+        "standard",
+        "premium"
+      ],
+      "month": "2026-10",
+      "days": 31,
+      "lateDays": 6,
+      "approvedExtraHours": 4,
+      "base": 12000,
+      "deduction": 825.25,
+      "bonus": 500,
+      "overtime": 300,
+      "net": 11974.75,
+      "closedMonthMutationRejected": true,
+      "excelNumbersMatched": true,
+      "pdfsRenderedAndVisuallyReviewed": true
+    },
+    "restoreDrill": {
+      "scope": "Disposable Supabase PostgreSQL dump/restore into a separate database in the same cluster (existing roles/extensions), plus Storage object byte recovery. NOT a production/offsite backup or region-loss recovery.",
+      "passed": true,
+      "tablesVerified": 86,
+      "storageObjects": 1,
+      "databaseDumpBytes": 981615,
+      "encryptedArchiveBytes": 1309070,
+      "corruptionRejected": true,
+      "rlsPreserved": true,
+      "publicRoutineGrantsPreserved": true,
+      "storageBytesRecovered": true
+    }
+  }
 }
