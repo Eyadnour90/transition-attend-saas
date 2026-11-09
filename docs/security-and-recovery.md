@@ -14,7 +14,10 @@
 - Supabase organization is on Free. The security advisor reports leaked-password protection disabled. Its managed HIBP protection requires Pro or above; no paid upgrade was made.
 - The pg_net extension is recorded in public and is not relocatable; its implementation functions are in net. Do not drop/reinstall it blindly: workers depend on it. The advisor warning remains open.
 - Connector database access does not expose managed-backup history, SMTP configuration, or Auth password/rate-limit settings. Those settings have not been certified by this review. No additional Google sign-in is required for repository work.
-- External production inbox delivery has NOT been verified. The attempted third-party temporary-mail approach was rejected before any account or message was created. Never replace this with another external recipient without resolving that restriction.
+- External delivery was verified after explicit owner approval to use Mail.tm with disposable production Auth identities. Confirmation and recovery messages arrived from `حضوري | Hodoory <support@hodoory.com>`.
+- The HTML confirmation button returned to `/auth/callback/`, PKCE exchange succeeded, and password login worked. Recovery returned to `/auth/callback/?recovery=1`; the old password was rejected and the new password worked after the reset.
+- Test sessions were globally signed out. Both disposable Auth identities are disabled and have no company memberships. Permanent deletion was not completed; an interactive SQL deletion confirmation expired. One temporary mailbox was deleted; credentials for the earlier mailbox were lost when transient scratch storage reset. Its Auth identity is disabled and its tested links have already been consumed. No customer company or employee data was added or sent to the temporary-mail service.
+- Confirmation's subject is currently the generic English `Confirm your email address`; recovery has the branded bilingual subject. SMTP/Auth configuration access is still needed for any template change.
 - Real payment and physical mobile GPS tests remain deferred by the owner.
 
 ## Regression coverage
@@ -41,3 +44,19 @@ References:
 - https://supabase.com/docs/guides/platform/backups
 - https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
 - https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public
+
+## Live backup prerequisite inspection
+
+An isolated GitHub Actions inspection used the existing Hostinger FTPS credentials without exporting database data or writing remote files:
+
+- TLS verification succeeded. The FTP root contains `public_html`, so a backup directory can be kept outside the public web root. A subsequent preparation run created `/hodoory-private-backups` outside `public_html` and set its permissions to `700`. No database export has been uploaded.
+- Existing configured credentials: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`.
+- Missing under the inspected secret names: `SUPABASE_DB_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_ENCRYPTION_KEY`, `SUPABASE_ACCESS_TOKEN`, and `SUPABASE_DB_PASSWORD`.
+- The connected SQL tool is sufficient for database inspection but does not supply runner credentials or Auth management settings. A live backup schedule is **not enabled**; the tested restore rehearsal remains an isolated test.
+- Do not send these secrets in chat. Configure the backup-specific database connection, private Storage read access and encryption key through a secure secret-setting surface before enabling exports. Re-run `Inspect Hodoory backup prerequisites` after configuration.
+
+Mailbox API used for the approved QA test: https://mail.tm
+Read-only inspection run: https://github.com/Eyadnour90/transition-attend-saas/actions/runs/42635200462
+Private-directory preparation run: https://github.com/Eyadnour90/transition-attend-saas/actions/runs/42636013771
+
+Final verification: both disposable Auth users are confirmed, disabled, have zero Auth sessions and zero company memberships. The confirmation-test mailbox was deleted and its local credentials cleared.
