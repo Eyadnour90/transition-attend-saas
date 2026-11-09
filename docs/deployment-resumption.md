@@ -1,3 +1,3 @@
-# Deployment resumption
+# Deployment resumption outcome
 
-The GitHub Actions/Checks incident is no longer listed as unresolved at the 2026-11-09T18:59:32.610Z status snapshot. Resume the required main deployment checks for the private-document streaming fix. The original failed run 42672557105 returned 'This workflow run cannot be retried'; this fresh commit starts a normal complete deployment, with no checks skipped. The live release and hosted browser retests remain unverified until their actual completion.
+The previous outage-affected main workflow could not be retried through GitHub (HTTP 403). A fresh ordinary main commit resumed the complete pipeline without skipping any checks. Run 42684208785 succeeded and published frontend release 72ace0489eb63092dc7201d1af2b3850e2b738e7. After that release was verified, employee-documents version 2 was deployed. Hosted targeted retest 42701384986 passed; fixture credentials were retired and all ten fictional identities disabled with zero remaining sessions. Remaining payment, production backup and physical-device gates are recorded in live-acceptance-2026-11-09.json.

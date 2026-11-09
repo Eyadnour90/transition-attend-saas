@@ -1,6 +1,6 @@
 {
   "date": "2026-11-09",
-  "status": "HOSTED_BUSINESS_API_PASSED_SECURITY_FIX_TESTED_PUBLICATION_BLOCKED_BY_GITHUB_OUTAGE",
+  "status": "HOSTED_BUSINESS_ACCEPTANCE_PASSED_PRIVATE_DOCUMENT_FIX_PUBLISHED_RELEASE_GATES_REMAIN",
   "localRegression": {
     "tests": 410,
     "passed": 410,
@@ -197,9 +197,8 @@
     "actualRetest": "8 global signouts passed; both new owner logins read the expected company and their old JWTs return 403 SESSION_REVOKED after logout."
   },
   "blocked": [
-    "Publication of the private document fix and five targeted hosted retests during GitHub Actions/Checks incident",
-    "Actual Paymob checkout and signed callback (provider page returned 403)",
-    "Production scheduled backups pending required credentials",
+    "Actual Paymob checkout and signed callback: provider page returned HTTP 403 before card fields",
+    "Production scheduled encrypted backups: required database/service and encryption credentials unavailable",
     "Physical-device GPS/camera and closed-app push validation"
   ],
   "attempts": [
@@ -218,6 +217,10 @@
     {
       "route": "Disposable real Supabase and application browser suite",
       "result": "32/32 passed, including separate Standard/Premium complete-month payroll oracles and visual PDF review."
+    },
+    {
+      "route": "Post-publication targeted hosted browser retest 42701384986",
+      "result": "All five corrected cases passed; 16 combined browser cases, 13 explicitly attributed prior API checks and eight fresh global signouts passed. Ten QA identities disabled, zero QA sessions and zero private QA documents verified."
     }
   ],
   "cleanup": {
@@ -227,14 +230,16 @@
     "qaTrialActivationsAreNotPayments": true,
     "privateQaDocumentsRemaining": 0,
     "currentTemporaryMailboxDeletionRequested": true,
-    "encryptedEnvelopeRetired": true
+    "encryptedEnvelopeRetired": true,
+    "verifiedAfterRunId": 42701384986,
+    "temporaryMailboxesDeleted": true
   },
   "limits": [
-    "Hosted API business tests passed using exactly two explicitly owner-authorized administrative trials; checkout is not payment-confirmed.",
-    "The first hosted UI run passed 11 cases and failed five. Corrections are implemented, but all five require the prepared live retest after publication.",
-    "The authenticated-document byte-transfer fix passed 410 tests and 32 isolated browser scenarios. It is not yet serving production.",
-    "64 hosted mixed reads/writes completed with zero unexpected errors, maximum configured concurrency 10 and five starts/second. This small bounded run is not a large-scale capacity guarantee.",
-    "The isolated encrypted restore drill passed; production offsite/scheduled backups are not configured."
+    "Business acceptance used exactly two explicitly owner-authorized administrative QA trials; no provider payment was recorded.",
+    "Five freshly executed browser cases from run 42701384986 combine with 11 passing cases from 42669021900; 13 API checks and mixed pressure retain their original run attribution.",
+    "The private-document fix is published: frontend release 72ace0489eb63092dc7201d1af2b3850e2b738e7 and employee-documents Edge Function version 2.",
+    "64 hosted mixed read/write requests completed with zero unexpected errors, maximum configured concurrency 10 and five starts/second. This bounded run is not a large-scale capacity guarantee.",
+    "The isolated encrypted restore drill passed; production offsite/scheduled backups remain unconfigured."
   ],
   "hostedLatest": {
     "runId": 42665860552,
@@ -321,9 +326,214 @@
     "note": "Explicit approval resolved the earlier administrative activation rejection. These are QA trial activations, not provider-confirmed receipts."
   },
   "hostedBusinessAcceptance": {
-    "runId": 42669021900,
-    "api": {
+    "passed": true,
+    "latestRunId": 42701384986,
+    "paymentAcceptancePassed": false,
+    "summary": {
+      "scope": "Real hosted BUSINESS acceptance using two explicitly owner-authorized administrative QA trials, not payment-confirmed activation. Paymob checkout remains blocked by HTTP 403. WebKit uses emulation; no physical GPS validation.",
       "passed": true,
+      "paymentAcceptancePassed": false,
+      "activationMode": "owner-authorized-administrative-qa-trial",
+      "phases": [
+        {
+          "phase": "browser",
+          "passed": true,
+          "checks": 16,
+          "failures": [],
+          "blocked": [],
+          "pressure": []
+        },
+        {
+          "phase": "api",
+          "passed": true,
+          "checks": 13,
+          "failures": [],
+          "blocked": [],
+          "pressure": [
+            {
+              "concurrency": 1,
+              "requested": 16,
+              "completed": 16,
+              "unexpectedErrors": 0,
+              "p95Ms": 966,
+              "scope": "real hosted authenticated mixed reads/writes",
+              "maxStartsPerSecond": 5
+            },
+            {
+              "concurrency": 3,
+              "requested": 16,
+              "completed": 16,
+              "unexpectedErrors": 0,
+              "p95Ms": 292,
+              "scope": "real hosted authenticated mixed reads/writes",
+              "maxStartsPerSecond": 5
+            },
+            {
+              "concurrency": 5,
+              "requested": 16,
+              "completed": 16,
+              "unexpectedErrors": 0,
+              "p95Ms": 2183,
+              "scope": "real hosted authenticated mixed reads/writes",
+              "maxStartsPerSecond": 5
+            },
+            {
+              "concurrency": 10,
+              "requested": 16,
+              "completed": 16,
+              "unexpectedErrors": 0,
+              "p95Ms": 509,
+              "scope": "real hosted authenticated mixed reads/writes",
+              "maxStartsPerSecond": 5
+            }
+          ]
+        },
+        {
+          "phase": "logout",
+          "passed": true,
+          "checks": 8,
+          "failures": [],
+          "blocked": [],
+          "pressure": []
+        }
+      ]
+    },
+    "browser": {
+      "scope": "Real production website, Auth, REST/RPC and Storage with disposable fictional companies. Auth fixtures are operator-created; the owner explicitly authorized 15-day administrative QA trials for exactly the two marker-scoped fictional companies. These activations are not payment receipts or evidence of successful checkout. No real money, GPS or customer data.",
+      "marker": "qa-live-20261109-17464175",
+      "startedAt": "2026-11-09T21:23:53.227Z",
+      "checks": [
+        {
+          "name": "live owner login, refresh, Arabic/English and narrow layout",
+          "passed": true,
+          "ms": 8213
+        },
+        {
+          "name": "CEO creates employee through actual form",
+          "passed": true,
+          "ms": 7940
+        },
+        {
+          "name": "invited employee activates from a real external confirmation email",
+          "passed": true,
+          "ms": 24586,
+          "details": {
+            "externalDelivery": true,
+            "companyCallback": true
+          }
+        },
+        {
+          "name": "leave approval reaches global HR inbox and debits one day once",
+          "passed": true,
+          "ms": 16512
+        },
+        {
+          "name": "partial mission recalculates saved lateness without spending balances",
+          "passed": true,
+          "ms": 12403
+        },
+        {
+          "name": "offline edit fails visibly and reconnect retry saves once",
+          "passed": true,
+          "ms": 7152
+        },
+        {
+          "name": "all report cards, filtered Excel values and rendered Arabic PDF",
+          "passed": true,
+          "ms": 11715,
+          "details": {
+            "excelExpectedNet": 11974.75,
+            "pdfRendered": true,
+            "pdfTextCharacters": 2
+          }
+        },
+        {
+          "name": "read-only HR cannot approve or edit; Standard hides Premium features",
+          "passed": true,
+          "ms": 5430
+        },
+        {
+          "name": "Standard direct Premium API access is denied",
+          "passed": true,
+          "ms": 4537
+        },
+        {
+          "name": "HR office employee request and staff reply",
+          "passed": true,
+          "ms": 12967
+        },
+        {
+          "name": "actual PWA install metadata, signout and clean-device login",
+          "passed": true,
+          "ms": 9363
+        },
+        {
+          "name": "rejected leave preserves balance and cannot be approved afterwards",
+          "passed": true,
+          "ms": 17757
+        },
+        {
+          "name": "private PDF upload, exact-byte download, foreign denial and deletion",
+          "passed": true,
+          "ms": 17456
+        },
+        {
+          "name": "lost committed HTTP response reuses the nonce and creates one employee",
+          "passed": true,
+          "ms": 5937
+        },
+        {
+          "name": "Premium advance request, approval and exact installment sum",
+          "passed": true,
+          "ms": 6310,
+          "details": {
+            "reconciledCompletedDisbursementFromRun": 42669021900,
+            "status": "disbursed",
+            "installmentsMinor": 100001
+          }
+        },
+        {
+          "name": "live WebKit mobile Arabic/English navigation",
+          "passed": true,
+          "ms": 16771
+        }
+      ],
+      "failures": [],
+      "evidenceFromRuns": [
+        {
+          "runId": 42669021900,
+          "checks": [
+            "live owner login, refresh, Arabic/English and narrow layout",
+            "CEO creates employee through actual form",
+            "invited employee activates from a real external confirmation email",
+            "leave approval reaches global HR inbox and debits one day once",
+            "partial mission recalculates saved lateness without spending balances",
+            "offline edit fails visibly and reconnect retry saves once",
+            "all report cards, filtered Excel values and rendered Arabic PDF",
+            "read-only HR cannot approve or edit; Standard hides Premium features",
+            "Standard direct Premium API access is denied",
+            "HR office employee request and staff reply",
+            "actual PWA install metadata, signout and clean-device login"
+          ]
+        },
+        {
+          "runId": "42701384986",
+          "checks": [
+            "rejected leave preserves balance and cannot be approved afterwards",
+            "private PDF upload, exact-byte download, foreign denial and deletion",
+            "lost committed HTTP response reuses the nonce and creates one employee",
+            "Premium advance request, approval and exact installment sum",
+            "live WebKit mobile Arabic/English navigation"
+          ]
+        }
+      ],
+      "finishedAt": "2026-11-09T21:24:58.857Z",
+      "passed": true
+    },
+    "api": {
+      "scope": "Real production website, Auth, REST/RPC and Storage with disposable fictional companies. Auth fixtures are operator-created; the owner explicitly authorized 15-day administrative QA trials for exactly the two marker-scoped fictional companies. These activations are not payment receipts or evidence of successful checkout. No real money, GPS or customer data.",
+      "marker": "qa-live-20261109-17464175",
+      "startedAt": "2026-11-09T17:59:48.847Z",
       "checks": [
         {
           "name": "anonymous workspace and private-schema reads are denied",
@@ -447,6 +657,8 @@
           }
         }
       ],
+      "failures": [],
+      "activeBusinessFixturesReady": true,
       "pressure": [
         {
           "concurrency": 1,
@@ -484,122 +696,61 @@
           "scope": "real hosted authenticated mixed reads/writes",
           "maxStartsPerSecond": 5
         }
-      ]
-    },
-    "browser": {
-      "passed": false,
-      "successfulChecks": [
-        {
-          "name": "live owner login, refresh, Arabic/English and narrow layout",
-          "passed": true,
-          "ms": 8213
-        },
-        {
-          "name": "CEO creates employee through actual form",
-          "passed": true,
-          "ms": 7940
-        },
-        {
-          "name": "invited employee activates from a real external confirmation email",
-          "passed": true,
-          "ms": 24586,
-          "details": {
-            "externalDelivery": true,
-            "companyCallback": true
-          }
-        },
-        {
-          "name": "leave approval reaches global HR inbox and debits one day once",
-          "passed": true,
-          "ms": 16512
-        },
-        {
-          "name": "partial mission recalculates saved lateness without spending balances",
-          "passed": true,
-          "ms": 12403
-        },
-        {
-          "name": "offline edit fails visibly and reconnect retry saves once",
-          "passed": true,
-          "ms": 7152
-        },
-        {
-          "name": "all report cards, filtered Excel values and rendered Arabic PDF",
-          "passed": true,
-          "ms": 11715,
-          "details": {
-            "excelExpectedNet": 11974.75,
-            "pdfRendered": true,
-            "pdfTextCharacters": 2
-          }
-        },
-        {
-          "name": "read-only HR cannot approve or edit; Standard hides Premium features",
-          "passed": true,
-          "ms": 5430
-        },
-        {
-          "name": "Standard direct Premium API access is denied",
-          "passed": true,
-          "ms": 4537
-        },
-        {
-          "name": "HR office employee request and staff reply",
-          "passed": true,
-          "ms": 12967
-        },
-        {
-          "name": "actual PWA install metadata, signout and clean-device login",
-          "passed": true,
-          "ms": 9363
-        }
       ],
-      "failedChecks": [
-        {
-          "name": "rejected leave preserves balance and cannot be approved afterwards",
-          "error": "attend_workspace: SESSION_REVOKED"
-        },
-        {
-          "name": "private PDF upload, exact-byte download, foreign denial and deletion",
-          "error": "The expression evaluated to a falsy value:\n\n  assert(!(await fetch(opened.data.url,{headers:{'Cache-Control':'no-cache'}})).ok)\n"
-        },
-        {
-          "name": "lost committed HTTP response reuses the nonce and creates one employee",
-          "error": "attend_workspace: SESSION_REVOKED"
-        },
-        {
-          "name": "Premium advance request, approval and exact installment sum",
-          "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'approved'\n- 'disbursed'\n"
-        },
-        {
-          "name": "live WebKit mobile Arabic/English navigation",
-          "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('.sidebar nav button').filter({ has: getByText('الطلبات', { exact: true }) })\n    - locator resolved to <button class=\"\">…</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n      - waiting 100ms\n    52 × waiting for element to be visible, enabled and stable\n       - element is not visible\n     - retrying click action\n       - waiting 500ms\n"
-        }
-      ],
-      "corrections": [
-        {
-          "case": "SESSION_REVOKED in observer reads",
-          "finding": "An intentional owner global logout during email activation also invalidated the QA observer cached SDK session. Production correctly denied the old JWT. The QA observer now authenticates a new session once, with the original JWT still denied; a direct hosted regression proved this."
-        },
-        {
-          "case": "Private PDF download after deletion",
-          "finding": "The CDN returned previously issued signed-URL bytes after object removal (HIT with observed age 29–43 seconds). Download transfer now checks authorization on every POST and streams PDF bytes with private/no-store headers. Source and browser fixes pass, but publication is pending."
-        },
-        {
-          "case": "Loan appeared approved instead of disbursed",
-          "finding": "The UI test read before the async save settled. Production later showed disbursed and exact installments; the corrected test waits for the saved UI state and reconciles the original transaction without a second disbursement."
-        },
-        {
-          "case": "WebKit sidebar timeout",
-          "finding": "The mobile sidebar was closed. The corrected test opens the menu before navigation."
-        }
-      ],
-      "fiveCaseRetestPrepared": true,
-      "fiveCaseRetestExecutedAfterFix": false
+      "finishedAt": "2026-11-09T18:00:16.668Z",
+      "passed": true,
+      "evidenceRunId": 42669021900,
+      "evidenceReuseReason": "The core database, payroll and permission logic is unchanged; this run retests failed browser cases after fixing the private document transfer and QA session handling."
     },
     "globalSignout": {
-      "passed": true,
-      "checks": 8
+      "scope": "Real production website, Auth, REST/RPC and Storage with disposable fictional companies. Auth fixtures are operator-created; the owner explicitly authorized 15-day administrative QA trials for exactly the two marker-scoped fictional companies. These activations are not payment receipts or evidence of successful checkout. No real money, GPS or customer data.",
+      "marker": "qa-live-20261109-17464175",
+      "startedAt": "2026-11-09T21:24:59.027Z",
+      "checks": [
+        {
+          "name": "global signout a-owner",
+          "passed": true,
+          "ms": 1921
+        },
+        {
+          "name": "global signout a-hr",
+          "passed": true,
+          "ms": 1161
+        },
+        {
+          "name": "global signout a-employee",
+          "passed": true,
+          "ms": 1404
+        },
+        {
+          "name": "global signout b-owner",
+          "passed": true,
+          "ms": 1338
+        },
+        {
+          "name": "global signout b-hr",
+          "passed": true,
+          "ms": 1498
+        },
+        {
+          "name": "global signout b-employee",
+          "passed": true,
+          "ms": 1166
+        },
+        {
+          "name": "global signout b-manager",
+          "passed": true,
+          "ms": 1481
+        },
+        {
+          "name": "global signout b-readonlyhr",
+          "passed": true,
+          "ms": 1419
+        }
+      ],
+      "failures": [],
+      "finishedAt": "2026-11-09T21:25:10.422Z",
+      "passed": true
     }
   },
   "privateDocumentFix": {
@@ -609,37 +760,19 @@
     "includesActualWebKitDownload": true,
     "frontendBackwardCompatibleWithOldSignedUrlResponse": true,
     "backendResponse": "Authenticated application/pdf body with private/no-store headers and no reusable Storage URL",
-    "frontendPublished": false,
-    "edgeFunctionPublished": false,
-    "edgeFunctionStillVersion": 1,
+    "frontendPublished": true,
+    "edgeFunctionPublished": true,
     "deploymentOrder": [
       "Publish backward-compatible frontend through required deployment checks",
       "Verify live release marker",
       "Deploy employee-documents function with authenticated byte responses",
       "Run five prepared hosted browser retests and merge attributed prior passing evidence"
-    ]
-  },
-  "deploymentBlock": {
-    "runId": 42672557105,
-    "status": "failure",
-    "liveFrontendCommit": "5ee061ac0acba5206ce09beb32722ef67d6385c0",
-    "browserJobPassed": true,
-    "sqlConcurrencyAndUploadNotCompleted": true,
-    "retestRunsWithoutJobs": [
-      42672885165,
-      42673359536
     ],
-    "githubIncident": {
-      "id": "tp8cghg7tlc4",
-      "name": "Incident with Actions and Checks API",
-      "status": "investigating",
-      "impact": "critical",
-      "actionsStatus": "major_outage",
-      "startedAt": "2026-11-09T18:12:37.232Z",
-      "statusSnapshotUpdatedAt": "2026-11-09T18:24:51.616Z",
-      "source": "https://www.githubstatus.com/api/v2/summary.json"
-    },
-    "note": "Observed run-admission/Checks failures coincide with the official critical incident. Browser UI diagnostics were unavailable because the private repository was not signed in; no new user authentication was requested."
+    "edgeFunctionVersion": 2,
+    "liveFrontendCommit": "72ace0489eb63092dc7201d1af2b3850e2b738e7",
+    "deploymentRunId": 42684208785,
+    "hostedRetestRunId": 42701384986,
+    "hostedRetestPassed": true
   },
   "priorIsolatedBrowserEvidence": {
     "runId": 42667030951,
@@ -687,5 +820,30 @@
       "publicRoutineGrantsPreserved": true,
       "storageBytesRecovered": true
     }
+  },
+  "deploymentHistory": {
+    "runId": 42672557105,
+    "status": "failure",
+    "liveFrontendCommit": "5ee061ac0acba5206ce09beb32722ef67d6385c0",
+    "browserJobPassed": true,
+    "sqlConcurrencyAndUploadNotCompleted": true,
+    "retestRunsWithoutJobs": [
+      42672885165,
+      42673359536
+    ],
+    "githubIncident": {
+      "id": "tp8cghg7tlc4",
+      "name": "Incident with Actions and Checks API",
+      "status": "investigating",
+      "impact": "critical",
+      "actionsStatus": "major_outage",
+      "startedAt": "2026-11-09T18:12:37.232Z",
+      "statusSnapshotUpdatedAt": "2026-11-09T18:24:51.616Z",
+      "source": "https://www.githubstatus.com/api/v2/summary.json"
+    },
+    "note": "Observed run-admission/Checks failures coincide with the official critical incident. Browser UI diagnostics were unavailable because the private repository was not signed in; no new user authentication was requested.",
+    "resolved": true,
+    "resolution": "Old outage-affected run could not be retried (403). Fresh ordinary main workflow 42684208785 passed required SQL concurrency, 32 browser cases, 410 unit tests, typecheck, build, verified TLS upload and live release verification.",
+    "currentLiveFrontendCommit": "72ace0489eb63092dc7201d1af2b3850e2b738e7"
   }
 }
