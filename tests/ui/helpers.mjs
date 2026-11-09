@@ -43,8 +43,8 @@ export async function uploadPdf(page,title,buffer=pdfBytes(),name='qa-document.p
 export async function downloadDocument(page,article){
  const response=page.waitForResponse(r=>r.url().endsWith('/functions/v1/employee-documents')&&r.request().postData()?.includes('"action":"open"'));
  const bytes=new Promise(resolve=>{page.once('download',resolve);page.context().once('page',p=>p.once('download',resolve))});
- await article.getByRole('button',{name:'تحميل',exact:true}).click();const payload=await(await response).json();expect(new URL(payload.url).origin).toBe(fixture.supabaseURL);
- const d=await bytes;expect(await d.failure()).toBeNull();expect(await readFile(await d.path())).toEqual(pdfBytes());return payload.url;
+ await article.getByRole('button',{name:'تحميل',exact:true}).click();const actual=await response;expect(actual.headers()['content-type']).toBe('application/pdf');expect(actual.headers()['cache-control']).toContain('no-store');expect(await actual.body()).toEqual(pdfBytes());
+ const d=await bytes;expect(await d.failure()).toBeNull();expect(await readFile(await d.path())).toEqual(pdfBytes());return d.suggestedFilename();
 }
 export async function emailLink(address){
  let message;

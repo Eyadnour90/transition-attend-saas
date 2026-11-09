@@ -5,12 +5,12 @@ test('private PDF upload, employee download, foreign denial and actual deletion'
  const doc=page.locator('.employee-documents article').filter({hasText:title});await expect(doc).toBeVisible();
  let data=await fileData(c),id=data.documents.find(d=>d.title===title).id;
  const outsider=await client(f.companies[14]);const denied=await outsider.functions.invoke('employee-documents',{body:{action:'open',tenantId:c.id,employeeId:c.people.employee.employeeId,id}});expect(denied.error).not.toBeNull();
- const ctx=await browser.newContext(),employee=await ctx.newPage();let signed;
- try{await enter(employee,c,'employee');await employee.getByRole('button',{name:'ملفي',exact:true}).click();await employee.locator('.employee-file-tabs').getByRole('button',{name:'المستندات',exact:true}).click();const own=employee.locator('.employee-documents article').filter({hasText:title});await expect(own.getByRole('button',{name:'حذف',exact:true})).toHaveCount(0);await expect(employee.locator('.employee-document-upload')).toHaveCount(0);signed=await downloadDocument(employee,own);}finally{await ctx.close()}
+ const ctx=await browser.newContext(),employee=await ctx.newPage();
+ try{await enter(employee,c,'employee');await employee.getByRole('button',{name:'ملفي',exact:true}).click();await employee.locator('.employee-file-tabs').getByRole('button',{name:'المستندات',exact:true}).click();const own=employee.locator('.employee-documents article').filter({hasText:title});await expect(own.getByRole('button',{name:'حذف',exact:true})).toHaveCount(0);await expect(employee.locator('.employee-document-upload')).toHaveCount(0);await downloadDocument(employee,own);}finally{await ctx.close()}
  await doc.getByRole('button',{name:'حذف',exact:true}).click();await doc.getByRole('button',{name:'إلغاء',exact:true}).click();await expect(doc).toBeVisible();
  await doc.getByRole('button',{name:'حذف',exact:true}).click();await doc.getByRole('button',{name:'تأكيد الحذف',exact:true}).click();await expect(doc).toHaveCount(0);
  data=await fileData(c);expect(data.documents.some(d=>d.id===id)).toBe(false);expect(data.history.some(h=>h.event==='document.added')).toBe(true);expect(data.history.some(h=>h.event==='document.removed')).toBe(true);
- const old=await request.get(signed,{headers:{'Cache-Control':'no-cache'}});expect(old.ok()).toBe(false);
+ const old=await(await client(c,'employee')).functions.invoke('employee-documents',{body:{action:'open',tenantId:c.id,employeeId:c.people.employee.employeeId,id}});expect(old.error).not.toBeNull();expect((await old.error.context.json()).error).toBe('DOCUMENT_NOT_FOUND');
 });
 
 test('oversized and renamed non-PDF uploads are rejected without document records',async({page})=>{

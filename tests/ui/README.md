@@ -20,7 +20,7 @@ Additional journeys cover private PDF upload/download/delete, cross-company docu
 
 Local email confirmation is enabled and messages are received only by the disposable Mailpit sink. A new confirmed subscriber fixture makes 121 pre-seeded Auth accounts; account activation creates another through the actual UI. Email rate limits are increased only in the disposable configuration to accommodate fixtures. Production SMTP deliverability is outside this local test.
 
-The copied document function translates only the internal container Storage origin into the host's loopback gateway origin. Its real signed path, token, expiry, permission checks, stored bytes and deletion remain intact. This adapter is never deployed to production.
+Document downloads return authenticated PDF bytes with no-store headers, without exposing signed Storage URLs. The same function source runs locally and in production; no Storage URL adapter is needed. The browser checks actual bytes and denies a new download immediately after deletion.
 
 A green suite supports a controlled HR pilot. It does not certify automated public paid onboarding: current application copy explicitly says Paymob Test mode and no automatic renewal. Live checkout/renewal/refund handling, external email delivery, actual-device closed-app push, and a verified production backup/restore procedure must be independently verified before claiming a complete public paid launch. These are release gates, not assertions that all of those services are broken.
 
