@@ -40,7 +40,7 @@ jobs:
       - name: Exercise live application through real browser controls
         continue-on-error: true
         run: node scripts/qa-live/browser.mjs
-      - name: Exercise hosted accounting, authorization and bounded pressure
+      - name: Reuse attributed passing hosted API and pressure evidence
         continue-on-error: true
         if: always() && env.HODOORY_LIVE_CONFIG != ''
         run: node scripts/qa-live/reuse-api-evidence.mjs
