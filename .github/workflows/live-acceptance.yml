@@ -19,17 +19,25 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Create ephemeral fixture transport key
+        run: node scripts/qa-live/key-exchange.mjs generate
+      - name: Publish public key only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: live-qa-public-key
+          path: ${{ runner.temp }}/hodoory-live-key/public.pem
+          retention-days: 1
       - run: npm ci
       - run: npm ci --prefix scripts/qa-ui
       - name: Install official pinned test browsers
         run: scripts/qa-ui/node_modules/.bin/playwright install --with-deps chromium webkit
       - name: Install PDF validation tools
         run: sudo apt-get install -y poppler-utils
-      - name: Generate fictional accounts inside runner and verify actual confirmation emails
-        run: node scripts/qa-live/fresh-fixtures.mjs
-      - name: Create two new companies through the normal hosted onboarding API
-        run: node scripts/qa-live/prepare.mjs onboard
-      - name: Start normal canonical-price TEST checkouts
+      - name: Receive owner-approved encrypted fictional fixture credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/qa-live/key-exchange.mjs receive
+      - name: Refresh normal canonical-price TEST checkouts
         run: node scripts/qa-live/checkout.mjs
       - name: Complete actual Paymob TEST checkout through normal payment gate
         run: node scripts/qa-live/payments.mjs
