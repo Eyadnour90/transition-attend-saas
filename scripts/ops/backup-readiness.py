@@ -1,4 +1,4 @@
-"""Inspect existing backup prerequisites. Never exports data or prints secrets."""
+"""Inspect prerequisites and prepare a private backup directory. Never exports data or prints secrets."""
 import importlib.util
 import json
 import os
@@ -18,6 +18,15 @@ if all(os.environ.get(n) for n in ['FTP_SERVER', 'FTP_USERNAME', 'FTP_PASSWORD']
         ftp.cwd('/')
         names_at_root = [Path(name.rstrip('/')).name for name in ftp.nlst()]
         report['hosting'] = {'verifiedTls': True, 'rootContainsPublicHtml': 'public_html' in names_at_root, 'existingPrivateBackupDirectory': 'hodoory-private-backups' in names_at_root}
+        if 'public_html' in names_at_root:
+            if 'hodoory-private-backups' not in names_at_root:
+                ftp.mkd('/hodoory-private-backups')
+                report['createdPrivateDirectory'] = True
+            ftp.sendcmd('SITE CHMOD 700 /hodoory-private-backups')
+            ftp.cwd('/hodoory-private-backups')
+            report['hosting']['privateBackupDirectoryPrepared'] = True
+            report['hosting']['privateDirectoryPermissions'] = '700'
+
     except Exception as e:
         report['hosting'] = {'ready': False, 'errorType': type(e).__name__}
     finally:
