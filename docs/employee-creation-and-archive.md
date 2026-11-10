@@ -9,3 +9,11 @@ Archive requires a nonempty termination reason and an up-to-date employee snapsh
 Regression coverage includes preservation of frozen payroll and documents in both plans, revoked access, owner/tenant/permission/stale guards, idempotent archive receipts, upload content-mismatch checks, and real-browser creation with/without documents, removal of selected files, a narrow Arabic form, archive navigation/document download, and retry after a lost successful upload response.
 
 Deployment uses the normal SQL-concurrency, browser, unit, typecheck, build and verified TLS publishing pipeline. No production customer records are migrated or archived automatically.
+
+## Published validation — 2026-11-10
+
+Production frontend release: `f7be1363eec9b69f07b4adbf58ace20adc2ec828`. Main workflow [42830808094](https://github.com/Eyadnour90/transition-attend-saas/actions/runs/42830808094) passed SQL concurrency, all 35 real browser scenarios, all 416 unit/database tests, typecheck, static build, verified TLS upload of 100 files and public release verification. The employee-documents Edge Function is ACTIVE at version 3. Production schema guards and the non-public archive helper ACL were verified. No existing employee was automatically archived.
+
+The earlier base implementation had independently passed and published in run 42826563361. Follow-up run 42827364518 was cancelled during prolonged Ubuntu dependency downloads, then replaced by the successful complete run above. Browser provisioning now has a six-minute bound. Production workflow concurrency still queues ordinary pushes; an explicit `[restart-qa]` commit marker permits intentionally replacing a stalled QA run. No required application checks were bypassed.
+
+Security advisor results remained unchanged (48 intentionally private RLS tables without direct-read policies, and the pre-existing pg_net placement / leaked-password-protection warnings). This feature validation does not change the separately documented payment, production-backup or physical-device release gates.

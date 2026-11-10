@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-10",
+  "feature": "Optional employee creation documents and reasoned employee archive",
+  "publishedFrontendRelease": "f7be1363eec9b69f07b4adbf58ace20adc2ec828",
+  "workflowRunId": 42830808094,
+  "passed": true,
+  "sqlConcurrencyPassed": true,
+  "browser": {
+    "passed": 35,
+    "failed": 0,
+    "newCases": [
+      "Standard optional creation documents, archive and retained downloads",
+      "Premium optional creation documents, narrow form, archive and retained downloads",
+      "Lost successful upload response retries without duplicating employee/document"
+    ]
+  },
+  "unitDatabase": {
+    "passed": 416,
+    "failed": 0
+  },
+  "typecheckPassed": true,
+  "verifiedTLSUploadFiles": 100,
+  "publicReleaseVerificationPassed": true,
+  "edgeFunction": {
+    "name": "employee-documents",
+    "version": 3,
+    "status": "ACTIVE"
+  },
+  "schemaMigration": "employee_archive_and_document_upload_retries",
+  "atomicity": "One user Save action commits employee/profile, then selected documents. Partial upload failures are explicitly reported and recoverable; this is not a distributed atomic transaction.",
+  "archive": "Reason required; preserves identity, profile, private documents, attendance and frozen payroll; disables per-company access; normal edits cannot reactivate archived staff.",
+  "existingCustomerEmployeesArchivedAutomatically": 0,
+  "cancelledInfrastructureRun": 42827364518,
+  "priorPublishedPassingRun": 42826563361,
+  "scopeLimit": "Browser scenarios use a disposable actual Supabase stack and application, not new production customer business actions; physical-device and payment acceptance are separate."
+}
