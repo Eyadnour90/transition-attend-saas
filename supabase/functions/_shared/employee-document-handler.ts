@@ -2,7 +2,7 @@ type Dependencies={admin:()=>any;user:(request:Request)=>Promise<{client:any}>;r
 export function employeeDocumentHandler({admin,user,response}:Dependencies){return async(request:Request)=>{
  if(request.method==='OPTIONS')return response(request,{});
  if(request.method!=='POST')return response(request,{error:'METHOD_NOT_ALLOWED'},405);
- let finalizing=false;
+ let finalizing=false;let retryable=false;
  let reservation:{tenant:string;employee:string;id:string;path:string}|null=null;
  try{
   const{client}=await user(request),db=admin();
@@ -12,9 +12,18 @@ export function employeeDocumentHandler({admin,user,response}:Dependencies){retu
    const body=await boundedBody(request,2200000);const form=await new Response(body,{headers:{'content-type':request.headers.get('content-type')!}}).formData(),file=form.get('file'),t=String(form.get('tenantId')||''),e=String(form.get('employeeId')||'');
    if(!(file instanceof File)||file.size<1||file.size>2097152||file.type!=='application/pdf')throw Error('INVALID_DOCUMENT');
    const bytes=new Uint8Array(await file.arrayBuffer());if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('INVALID_DOCUMENT');
-   const id=crypto.randomUUID(),d=await rpc(t,e,'reserve',{id,title:String(form.get('title')||''),category:String(form.get('category')||''),expiresOn:String(form.get('expiresOn')||''),fileName:file.name,size:file.size});
+   const requestedId=String(form.get('documentId')||'');if(requestedId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedId))throw Error('INVALID_DOCUMENT');
+   const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
+   retryable=!!requestedId;
+   const id=requestedId||crypto.randomUUID(),d=await rpc(t,e,'reserve',{id,contentHash:hash,title:String(form.get('title')||''),category:String(form.get('category')||''),expiresOn:String(form.get('expiresOn')||''),fileName:file.name,size:file.size});
+   if(d.state==='ready')return response(request,{ok:true});
    reservation={tenant:t,employee:e,id,path:d.path};
-   const up=await db.storage.from('attend-employee-documents').upload(d.path,bytes,{contentType:'application/pdf',upsert:false,cacheControl:'0'});if(up.error)throw up.error;
+   const up=await db.storage.from('attend-employee-documents').upload(d.path,bytes,{contentType:'application/pdf',upsert:false,cacheControl:'0'});if(up.error){
+    // A prior attempt may have uploaded successfully before losing its reply.
+    if(!requestedId)throw up.error;
+    const existing=await db.storage.from('attend-employee-documents').download(d.path);if(existing.error||!existing.data)throw up.error;
+    const storedHash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await existing.data.arrayBuffer()))].map(n=>n.toString(16).padStart(2,'0')).join('');if(storedHash!==hash)throw Error('INVALID_DOCUMENT');
+   }
    finalizing=true;await rpc(t,e,'complete',{id});reservation=null;return response(request,{ok:true});
   }
   const raw=new TextDecoder().decode(await boundedBody(request,4096));const b=JSON.parse(raw);
@@ -36,7 +45,7 @@ export function employeeDocumentHandler({admin,user,response}:Dependencies){retu
   const clean=await db.rpc('hodoory_employee_document_cleanup',{p_ids:[d.id]});if(clean.error)throw clean.error;return response(request,{ok:true});
  }catch(error){
   // Any incomplete upload is either removed here or reclaimed by maintenance.
-  if(reservation&&!finalizing){await admin().storage.from('attend-employee-documents').remove([reservation.path]).catch(()=>{});}
+  if(reservation&&!finalizing&&!retryable){await admin().storage.from('attend-employee-documents').remove([reservation.path]).catch(()=>{});}
   const code=error&&typeof error==='object'&&'message'in error?String(error.message):'';
   const known=['FORBIDDEN','UNAUTHENTICATED','INVALID_DOCUMENT','DOCUMENT_LIMIT','DOCUMENT_NOT_FOUND','SUBSCRIPTION_BLOCKED'];
   return response(request,{error:known.includes(code)?code:'DOCUMENT_UNAVAILABLE'},code==='UNAUTHENTICATED'?401:409);
