@@ -4,3 +4,6 @@
 
 
 .employee-create-documents{margin-block-end:20px;padding-block-end:16px;border-block-end:1px solid var(--border)}.employee-create-document{padding:14px;margin-block:12px;border:1px solid var(--border);border-radius:14px}.employee-create-document .row-actions b{overflow-wrap:anywhere;min-width:0;flex:1}.employee-create-document .row-actions{flex-wrap:wrap}.employee-create-documents input[type=file]{max-width:100%;margin-block:12px}.employee-create-document .icon-btn{min-width:44px;min-height:44px}.archive-reason{white-space:pre-wrap;overflow-wrap:anywhere;min-width:160px;max-width:320px}
+
+/* Match the existing gold employee-creation action. */
+.employee-create-documents>.button.primary{--button-bg:linear-gradient(110deg,#bc943d,#edda96,#b38b30);min-height:44px;color:#262014}
