@@ -71,8 +71,9 @@ const reasonField=<Field label={t('reason')}><textarea name="reason"required max
 const changeTab=(x:Tab)=>{if(!leaveFile())return;profileDirty.current=false;trail.current=trail.current.filter(h=>h.tab!=='employee-file');setEmployeeFileId('');setTab(x);setSearch('');setBranch('all');setStatus('all');setMobileNav(false)};
 const employeeFormSequence=useRef(0);
 async function saveNewEmployee(command:Command,draft:EmployeeCreationDraft,form:HTMLFormElement){
- if(busyRef.current||!stateRef.current)return;busyRef.current=true;setBusy(true);const tenant=stateRef.current.company.id;
+ if(busyRef.current||!stateRef.current)return;if(draft.checking)throw Error(lang==='ar'?'انتظر اكتمال فحص الملفات ثم احفظ.':'Wait for file validation, then save.');busyRef.current=true;setBusy(true);const tenant=stateRef.current.company.id;
  try{
+  draft.locked=true;draft.notify?.();
   if(!draft.saved){
    for(const doc of draft.files)if(!doc.title.trim()||!await validAttachment(doc.file))throw Error(employeeFileError(Error('INVALID_DOCUMENT'),lang));
    if(review)setState(reviewCommand(stateRef.current,command));else await sendCommand(tenant,command);
