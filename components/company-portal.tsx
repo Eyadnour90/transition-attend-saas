@@ -1,4 +1,5 @@
 'use client';
+import{requestRecovery,requireCompanyRecovery}from'../lib/account-entry';
 import{signInWithTransition}from'../lib/transition-auth';
 
 import{useEffect,useState}from'react';
@@ -36,11 +37,11 @@ export default function CompanyPortal(){
     if(!c)throw Error('NOT_CONNECTED');
     if(mode==='recovery'){
       if(d.password!==d.confirm)throw Error('PASSWORD_MISMATCH');const user=await c.auth.getUser();if(user.error||!user.data.user)throw Error('RECOVERY_REQUIRED');
-      const result=await c.auth.updateUser({password:String(d.password)});if(result.error)throw result.error;history.replaceState(null,'',companyPath(id));setMode('login');await claim(id);return;
+      await requireCompanyRecovery(c,id);const result=await c.auth.updateUser({password:String(d.password)});if(result.error)throw result.error;history.replaceState(null,'',companyPath(id));setMode('login');await claim(id);return;
     }
     const gate=await c.functions.invoke('company-portal',{body:{action:'eligibility',tenantId:id,email}});if(gate.error)throw Error('PORTAL_UNAVAILABLE');
     if(mode==='reset'){
-      if(gate.data?.allowed){saveCompanyReturn(id);const result=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/auth/callback/?recovery=1'});if(result.error)throw result.error;}
+      if(gate.data?.allowed){saveCompanyReturn(id);await requestRecovery(email,location.origin,id);}
       setMessage(say('لو الإيميل مضاف للشركة وله حساب، هتوصلك رسالة استعادة من حضوري.','If this email belongs to an account in this company, Hodoory will send a recovery email.'));return;
     }
     if(!gate.data?.allowed)throw Error('EMPLOYEE_NOT_ALLOWED');

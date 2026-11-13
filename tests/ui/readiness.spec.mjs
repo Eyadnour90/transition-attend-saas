@@ -48,9 +48,21 @@ test('invited employee activates through real confirmation email and company cal
  await page.goto(await emailLink(email));await expect(page.locator('.user-name')).toHaveText('Activated through UI');
 });
 
-test('password reset email, callback, mismatch rejection and actual new-password login',async({page})=>{
- const c=f.companies[16],email=c.people.peer.email,newPassword=f.password+'-changed';await page.goto('/company/?id='+c.id);await page.getByRole('button',{name:'نسيت كلمة المرور؟',exact:true}).click();await page.locator('[name=email]').fill(email);await page.getByRole('button',{name:'إرسال رابط الاستعادة',exact:true}).click();await expect(page.locator('.entry-message')).toContainText('استعادة');await page.goto(await emailLink(email));await expect(page.locator('[name=confirm]')).toBeVisible();await page.locator('[name=password]').fill(newPassword);await page.locator('[name=confirm]').fill(newPassword+'mismatch');await page.getByRole('button',{name:'حفظ والدخول',exact:true}).click();await expect(page.locator('.company-entry-card [role=alert]')).toContainText('غير متطابقتين');await page.locator('[name=confirm]').fill(newPassword);await page.getByRole('button',{name:'حفظ والدخول',exact:true}).click();await expect(page.locator('.user-name')).toHaveText(c.people.peer.name);
+test('employee recovery opens in a fresh browser and returns to its exact company',async({page,browser})=>{
+ const c=f.companies[16],email=c.people.peer.email,newPassword=f.password+'-changed';await page.goto('/company/?id='+c.id);await page.getByRole('button',{name:'نسيت كلمة المرور؟',exact:true}).click();await page.locator('[name=email]').fill(email);await page.getByRole('button',{name:'إرسال رابط الاستعادة',exact:true}).click();await expect(page.locator('.entry-message')).toContainText('استعادة');const link=await emailLink(email);
+ const fresh=await browser.newContext(),recovered=await fresh.newPage();try{
+ await recovered.goto(link);await expect(recovered).toHaveURL(new RegExp('/company/\\?id='+c.id+'&mode=recovery'));await expect(recovered.locator('[name=confirm]')).toBeVisible();await recovered.locator('[name=password]').fill(newPassword);await recovered.locator('[name=confirm]').fill(newPassword+'mismatch');await recovered.getByRole('button',{name:'حفظ والدخول',exact:true}).click();await expect(recovered.locator('.company-entry-card [role=alert]')).toContainText('غير متطابقتين');await recovered.locator('[name=confirm]').fill(newPassword);await recovered.getByRole('button',{name:'حفظ والدخول',exact:true}).click();await expect(recovered.locator('.user-name')).toHaveText(c.people.peer.name);
  const {createClient}=await import('@supabase/supabase-js');const a=createClient(f.supabaseURL,f.anonKey,{auth:{persistSession:false}});expect((await a.auth.signInWithPassword({email,password:f.password})).error).not.toBeNull();expect((await a.auth.signInWithPassword({email,password:newPassword})).error).toBeNull();
+ }finally{await fresh.close()}
+});
+
+test('main subscriber sign-in and recovery reject an employee email; company sign-in still works',async({page})=>{
+ const c=f.companies[2],employee=c.people.employee;await page.goto('/');await page.locator('.entry-header').getByRole('button',{name:'تسجيل الدخول',exact:true}).click();await page.locator('[name=email]').fill(employee.email);await page.locator('[name=password]').fill(f.password);await page.locator('.entry-submit').click();await expect(page.locator('.entry-form-panel [role=alert]')).toContainText('غير مسجل لدينا كمشترك');await page.getByRole('button',{name:'نسيت كلمة المرور؟',exact:true}).click();await page.locator('[name=email]').fill(employee.email);await page.locator('.entry-submit').click();await expect(page.locator('.entry-form-panel [role=alert]')).toContainText('غير مسجل لدينا كمشترك');
+ await enter(page,c,'employee');await page.goto('/');await expect(page.locator('.entry-header').getByRole('button',{name:'تسجيل الدخول',exact:true})).toBeVisible();await expect(page.locator('.sidebar')).toHaveCount(0);
+});
+
+test('subscriber recovery stays on the subscriber password page',async({page,browser})=>{
+ const c=f.companies[0];await page.goto('/');await page.locator('.entry-header').getByRole('button',{name:'تسجيل الدخول',exact:true}).click();await page.getByRole('button',{name:'نسيت كلمة المرور؟',exact:true}).click();await page.locator('[name=email]').fill(c.owner.email);await page.locator('.entry-submit').click();await expect(page.locator('.entry-message')).toContainText('بريدك');const link=await emailLink(c.owner.email);const fresh=await browser.newContext(),recovered=await fresh.newPage();try{await recovered.goto(link);await expect(recovered).toHaveURL(/\/account\/recovery\//);await expect(recovered.locator('[name=confirm]')).toBeVisible()}finally{await fresh.close()}
 });
 
 test('new company form persists pending company and never activates on unavailable payment provider',async({page})=>{
@@ -67,3 +79,4 @@ test('clear device state and reopen installable PWA preserves server data and re
  await mobile.getByRole('button',{name:'تسجيل خروج',exact:true}).click();await expect(mobile.locator('[name=email]')).toBeVisible();await mobile.evaluate(async()=>{localStorage.clear();sessionStorage.clear();for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)});await mobile.reload();await expect(mobile.locator('.user-name')).toHaveCount(0);await enter(mobile,c,'employee');expect((await state(c)).employees.map(e=>e.id).sort()).toEqual(before);await page.goto('/company/?id='+c.id);
  }finally{await ctx.close()}
 });
+

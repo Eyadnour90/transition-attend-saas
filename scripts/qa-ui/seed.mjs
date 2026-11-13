@@ -27,7 +27,7 @@ for(let i=0;i<20;i++){
 const capacity=companies[2],capacityOwner=await login(capacity.owner.email);for(let i=6;i<30;i++)await command(capacityOwner,capacity.id,{type:'employee.save',name:'Seat QA '+i,email:'seat-'+i+'@example.invalid',role:'employee',branchId:capacity.branch,title:'Seat QA',salary:1000,leaveBalance:21,permissionBalance:4,active:true});
 await db.query("update attend_private.tenants set payload=payload||jsonb_build_object('billingStatus','active','expiresAt','2000-01-01T00:00:00Z')where id=$1",[companies[3].id]);
 const inactive=companies[5],inactiveOwner=await login(inactive.owner.email),old=(await rpc(inactiveOwner,'attend_workspace',{p_tenant:inactive.id,p_month:null})).employees.find(e=>e.id===inactive.people.employee.employeeId);await command(inactiveOwner,inactive.id,{type:'employee.save',...old,active:false});
-const newSubscriber=await account('ui-new-subscriber');
+const newSubscriber=await account('ui-new-subscriber');await admin.auth.admin.updateUserById(newSubscriber.id,{app_metadata:{enrollment:'paymob_paid'}});
 await writeFile(join(work,'fixtures.json'),JSON.stringify({newSubscriber,baseURL:'http://127.0.0.1:4173',supabaseURL:url,anonKey:anon,password,today,month:today.slice(0,7),companies}),{mode:0o600});
 await writeFile(join(work,'public-env.json'),JSON.stringify({NEXT_PUBLIC_SUPABASE_URL:url,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:anon,NEXT_PUBLIC_APP_ORIGIN:'http://127.0.0.1:4173'}),{mode:0o600});
 await mkdir(resolve('ui-test-results'),{recursive:true});await writeFile(resolve('ui-test-results/environment.json'),JSON.stringify({scope:'Disposable local Supabase Auth + PostgreSQL + REST + Storage and the actual static Next.js application. No external email, real payments or customer data. Portal gateway identity replaces Cloudflare metadata only.',companies:20,employees:144,authAccounts:121,plans:['standard','premium']},null,2));
@@ -43,3 +43,4 @@ await db.query(`create table attend_private.qa_gateway_requests(id uuid primary 
  grant execute on function public.qa_provider_capture(jsonb,bigint)to service_role;notify pgrst,'reload schema';`);
 console.log('Local Auth fixtures ready: 20 companies / 144 employees / 121 accounts.');
 }finally{await db.end()}
+

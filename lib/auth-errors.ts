@@ -3,6 +3,7 @@ export function authErrorText(error:unknown,lang:'ar'|'en',context:'account'|'su
  const e=error as{code?:string;message?:string;name?:string}|null;
  const code=e?.code||'',message=e?.message||'';
  const say=(ar:string,en:string)=>lang==='ar'?ar:en;
+ if(message==='SUBSCRIBER_NOT_REGISTERED')return say('هذا الإيميل غير مسجل لدينا كمشترك. استخدم رابط شركتك للدخول كموظف.','This email is not registered as a subscriber. Use your company link to sign in as an employee.');
  if(context==='subscriber'&&(code==='email_not_confirmed'||message==='VERIFY_EMAIL_FIRST'||/email not confirmed/i.test(message)))return say('هذا الإيميل غير مسجل لدينا. أكمل الاشتراك والدفع أولًا.','This email is not registered with us. Complete your subscription and payment first.');
  if(code==='email_not_confirmed'||message==='VERIFY_EMAIL_FIRST'||/email not confirmed/i.test(message))return say('أكّد بريدك الإلكتروني من رسالة حضوري أولًا، ثم سجّل الدخول. راجع الرسائل غير المرغوب فيها أيضًا.','Confirm your email using the Hodoory message first, then sign in. Check your spam folder too.');
  if(message==='ACCOUNT_EXISTS')return say('الإيميل مستخدم بالفعل أو مرتبط بموظف. سجّل الدخول بحسابك الحالي.','This email already belongs to an account or invited employee. Sign in with your existing account.');
@@ -17,4 +18,5 @@ export function authErrorText(error:unknown,lang:'ar'|'en',context:'account'|'su
  if(message==='NOT_CONNECTED'||e?.name==='TypeError'||/failed to fetch|network request failed/i.test(message))return say('تعذر الاتصال بالخدمة. تأكد من الإنترنت وحاول مرة أخرى.','Unable to connect. Check your internet connection and retry.');
  return say('تعذر إكمال الخطوة. راجع البيانات أو تواصل مع دعم حضوري.','Unable to complete this step. Check your details or contact Hodoory support.');
 }
+
 
