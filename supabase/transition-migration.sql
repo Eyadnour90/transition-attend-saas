@@ -119,7 +119,7 @@ insert into attend_private.transition_salary_history values(t,e.id,mon,(a->>'bas
 if mon=to_char(now()at time zone'Africa/Cairo','YYYY-MM')then update attend_private.employees set payload=payload||jsonb_build_object('salary',(a->>'base')::numeric/100)where id=e.id;end if;
 delta:=((a->>'balance')::numeric-(a->>'base')::numeric)/100;
 select id into aid from attend_private.adjustments where tenant_id=t and employee_id=e.id and month=mon and payload->'legacySales'='true'::jsonb limit 1;
-aid:=coalesce(aid,gen_random_uuid());
+aid:=coalesce(aid,md5(t::text||':sales:'||e.id::text||':'||mon)::uuid);
 insert into attend_private.adjustments(id,tenant_id,employee_id,month,payload)values(aid,t,e.id,mon,jsonb_build_object('kind',case when delta>=0 then'bonus'else'deduction'end,'mode','cash','value',abs(delta),'amount',abs(delta),'reason','مستحقات السيلز والعمولات والمدفوعات — من نظام السيلز','legacySales',true))on conflict(id)do update set payload=excluded.payload;
 end loop;
 insert into attend_private.worker_runs(job,ok,detail)values('transition-sales:'||t::text||':'||mon,true,'{}');
