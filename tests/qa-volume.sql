@@ -32,6 +32,9 @@ begin
  update attend_private.tenants set payload=company||jsonb_build_object('name','QA Volume 1','setupDone',true,'policy',policy)where id=template;
  insert into attend_private.tenants(id,payload)select tenants[j],company||jsonb_build_object('name','QA Volume '||j,'plan',case when j<=total/2 then 'standard'else'premium'end,'setupDone',true,'policy',policy)from generate_series(2,total)j;
  insert into attend_private.policy_versions(tenant_id,effective_from,payload)select tenants[j],current_date-interval '1 year',policy from generate_series(1,total)j;
+ -- The reused onboarding tenant already has a newer policy dated today. Keep the
+ -- entire disposable fixture on its intended seven-day calendar, including Fridays.
+ update attend_private.policy_versions set payload=policy where tenant_id=template;
  insert into attend_private.branches(id,tenant_id,payload)select branches[j],tenants[j],jsonb_build_object('name','QA Main','lat',30,'lng',31,'radius',150)from generate_series(2,total)j;
  update attend_private.employees set payload=payload||jsonb_build_object('salary',12000)where id=owner_e[1];
  insert into attend_private.employees(id,tenant_id,payload)
@@ -82,3 +85,4 @@ begin
 end$volume$;
 select current_setting('qa.volume_report')::jsonb report;
 rollback;
+

@@ -6,6 +6,7 @@ Deno.serve(async request=>{
  if(request.method!=='POST')return response(request,{error:'METHOD_NOT_ALLOWED'},405);
  if(cors(request)['Access-Control-Allow-Origin']==='null')return response(request,{error:'ORIGIN_NOT_ALLOWED'},403);
  const client=admin();async function rpc(action:string,body:unknown={}){const{data,error}=await client.rpc('hodoory_transition_service',{p_action:action,p_body:body});if(error)throw error;return data}
+ let privileged=false;
  try{
  const text=await request.text();if(text.length>4096)return response(request,{error:'INVALID_INPUT'},400);const body=JSON.parse(text);
  if(body.action==='sales'){
@@ -15,7 +16,7 @@ Deno.serve(async request=>{
   const applied=await client.rpc('hodoory_transition_sales_apply',{p_tenant:body.tenantId,p_month:body.month,p_accounts:sales.accounts});if(applied.error)throw applied.error;return response(request,{ok:true});
  }
  if(body.action==='provision'||body.action==='photos'){
-  if(await rpc('authorize',{key:body.key})!==true)return response(request,{error:'UNAUTHORIZED'},401);
+  if(await rpc('authorize',{key:body.key})!==true)return response(request,{error:'UNAUTHORIZED'},401);privileged=true;
   if(body.action==='provision'){
    const pending=await rpc('pending');let count=0;
    for(const row of pending){if(row.existingUserId){await rpc('attach',{employeeId:row.employeeId,userId:row.existingUserId});count++;continue;}const created=await client.auth.admin.createUser({email:row.email,password:crypto.randomUUID()+crypto.randomUUID(),email_confirm:true,user_metadata:{display_name:row.name},app_metadata:{transition_import:true}});if(created.error||!created.data.user)throw Error('PROVISION_FAILED');await rpc('attach',{employeeId:row.employeeId,userId:created.data.user.id});count++;}
@@ -42,5 +43,5 @@ Deno.serve(async request=>{
  const lease=await rpc('lease',{employeeId:row.employeeId});if(!lease)return response(request,{error:'RETRY_LOGIN'},409);
  const changed=await client.auth.admin.updateUserById(row.userId,{password:body.password});if(changed.error){await rpc('release',{employeeId:row.employeeId,lease});throw Error('LOGIN_UNAVAILABLE')}
  await rpc('complete',{employeeId:row.employeeId,lease});return response(request,{ok:true});
- }catch{return response(request,{error:'LOGIN_UNAVAILABLE'},503)}
+ }catch(error){return response(request,privileged?{error:'TRANSFER_FAILED',detail:String((error as{message?:string})?.message||'UNAVAILABLE')}:{error:'LOGIN_UNAVAILABLE'},503)}
 });

@@ -76,9 +76,9 @@ elsif action='photo.pending'then return(select coalesce(jsonb_agg(to_jsonb(x)),'
 elsif action='photo.done'then
  update attend_private.transition_photos set state=body->>'state',object_path=body->>'path'where source_id=body->>'sourceId';
  if body->>'state'='copied'then
- insert into attend_private.media(tenant_id,user_id,employee_id,object_path,kind,expires_at,used_at)select m.tenant_id,m.target_user_id,m.employee_id,body->>'path',body->>'kind','2099-12-31T00:00:00Z',now()from attend_private.transition_users m where m.tenant_id=(body->>'tenantId')::uuid and m.employee_id=(body->>'employeeId')::uuid on conflict(object_path)do nothing;
+ insert into attend_private.media(tenant_id,user_id,employee_id,object_path,kind,expires_at,used_at)select m.tenant_id,m.target_user_id,m.employee_id,body->>'path',body->>'kind',now()+interval '72 hours',now()from attend_private.transition_users m where m.tenant_id=(body->>'tenantId')::uuid and m.employee_id=(body->>'employeeId')::uuid on conflict(object_path)do nothing;
  end if;
- if body->>'state'='copied'and body->>'kind'='in'then update attend_private.records set payload=payload||jsonb_build_object('photoPath',body->>'path','photoExpiresAt','2099-12-31T00:00:00Z')where tenant_id=(body->>'tenantId')::uuid and employee_id=(body->>'employeeId')::uuid and day=(body->>'day')::date;end if;return '{"ok":true}';
+ if body->>'state'='copied'and body->>'kind'='in'then update attend_private.records set payload=payload||jsonb_build_object('photoPath',body->>'path','photoExpiresAt',now()+interval '72 hours')where tenant_id=(body->>'tenantId')::uuid and employee_id=(body->>'employeeId')::uuid and day=(body->>'day')::date;end if;return '{"ok":true}';
 elsif action='source.config'then return(select payload from attend_private.worker_config where key='transition-migration');
 end if;raise exception 'UNKNOWN_ACTION';end$$;
 create function public.hodoory_transition_service(p_action text,p_body jsonb default '{}')returns jsonb language sql security invoker set search_path='' as $$select attend_private.transition_service(p_action,p_body)$$;
@@ -127,3 +127,5 @@ end$$;
 create function public.hodoory_transition_sales_apply(p_tenant uuid,p_month text,p_accounts jsonb)returns void language sql security invoker set search_path='' as $$select attend_private.transition_sales_apply(p_tenant,p_month,p_accounts)$$;
 revoke all on function attend_private.transition_sales_apply(uuid,text,jsonb),public.hodoory_transition_sales_apply(uuid,text,jsonb)from public,anon,authenticated;
 grant execute on function attend_private.transition_sales_apply(uuid,text,jsonb),public.hodoory_transition_sales_apply(uuid,text,jsonb)to service_role;
+-- Imported photos use the same 72-hour lifecycle and normal capture limits.
+
