@@ -1,4 +1,6 @@
 'use client';
+import{signInWithTransition}from'../lib/transition-auth';
+
 import{useEffect,useState}from'react';
 import{Globe,LoaderCircle,Building2}from'lucide-react';
 import Workspace from'./workspace';
@@ -48,7 +50,7 @@ export default function CompanyPortal(){
       if(result.data.session){await claim(id,name);return}
       setMessage(say('راجع بريدك وأكّد ملكية الإيميل لإكمال التفعيل. لو عندك حساب بالفعل، استخدم تسجيل الدخول أو نسيت كلمة المرور.','Check your inbox and confirm your email to finish activation. If you already have an account, sign in or reset your password.'));return;
     }
-    const result=await c.auth.signInWithPassword({email,password:String(d.password)});if(result.error)throw result.error;await claim(id);
+    const result=await signInWithTransition(c,email,String(d.password));if(result.error)throw result.error;await claim(id);
   }catch(reason){const code=reason instanceof Error?reason.message:String((reason as{message?:string})?.message||'');setError(code==='EMPLOYEE_NOT_ALLOWED'?say('الإيميل ده مش مضاف للشركة أو حساب الموظف معطّل. راجع الأدمن.','This email is not listed or the employee is inactive. Contact your administrator.'):code==='PASSWORD_MISMATCH'?say('كلمتا المرور غير متطابقتين.','Passwords do not match.'):code==='VERIFY_EMAIL_FIRST'?say('أكّد إيميلك من الرسالة أولًا، وبعدها سجّل دخولك.','Confirm your email first, then sign in.'):say('تعذر إكمال الخطوة. راجع البيانات أو رابط الاستعادة وحاول مرة أخرى.','Unable to complete this step. Check your details or recovery link and retry.'))}finally{setBusy(false)}}
   if(open)return <Workspace review={false}tenantId={id}/>;
   const title=mode==='activate'?say('تفعيل حساب جديد','Activate your account'):mode==='reset'?say('نسيت كلمة المرور؟','Forgot your password?'):mode==='recovery'?say('اختار كلمة مرور جديدة','Choose a new password'):say('أهلًا بعودتك','Welcome back');
@@ -60,7 +62,7 @@ export default function CompanyPortal(){
       <h2>{title}</h2><form onSubmit={submit}key={mode}>
       {mode!=='recovery'&&<label className="field">{say('الإيميل المسجّل عند شركتك','Your company-listed email')}<input name="email"type="email"required maxLength={254}autoComplete="email"/></label>}
       {mode==='activate'&&<label className="field">{say('الاسم بالكامل','Full name')}<input name="name"required maxLength={100}autoComplete="name"/></label>}
-      {mode!=='reset'&&<label className="field">{say('كلمة المرور','Password')}<input name="password"type="password"required minLength={10}autoComplete={mode==='login'?'current-password':'new-password'}/></label>}
+      {mode!=='reset'&&<label className="field">{say('كلمة المرور','Password')}<input name="password"type="password"required minLength={mode==='login'?1:10}autoComplete={mode==='login'?'current-password':'new-password'}/></label>}
       {(mode==='activate'||mode==='recovery')&&<label className="field">{say('تأكيد كلمة المرور','Confirm password')}<input name="confirm"type="password"required minLength={10}autoComplete="new-password"/></label>}
       {error&&<p className="form-error"role="alert">{error}</p>}{message&&<p className="entry-message"role="status">{message}</p>}
       <button className="button primary"disabled={busy}>{busy&&<LoaderCircle size={17}className="spin"/>}{mode==='activate'?say('تفعيل الحساب','Activate account'):mode==='reset'?say('إرسال رابط الاستعادة','Send recovery link'):mode==='recovery'?say('حفظ والدخول','Save and sign in'):say('الدخول للسيستم','Open workspace')}</button></form>
@@ -72,3 +74,4 @@ export default function CompanyPortal(){
     </>}
   </section><footer className="company-entry-footer">Developed by <b>Transition</b></footer></main>;
 }
+

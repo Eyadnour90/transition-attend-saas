@@ -15,3 +15,7 @@ verify_jwt = false
 verify_jwt = false
 [functions.company-portal]
 verify_jwt = false
+
+
+[functions.transition-access]
+verify_jwt = false

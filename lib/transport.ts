@@ -1,13 +1,15 @@
+import{signInWithTransition}from'./transition-auth';
 import{verifiedCheckout}from'./billing';
 import{createCommandDelivery}from'./command-delivery';
 import type{Command,Snapshot}from './types';import{getClient}from './client';import{readRequest}from './read-request';
-export async function loadWorkspace(tenantId?:string,month?:string){const c=getClient();if(!c)throw Error('NOT_CONNECTED');const {data,error}=await readRequest(signal=>c.rpc('attend_workspace',{p_tenant:tenantId||null,p_month:month||null}).abortSignal(signal));if(error)throw error;return data as Snapshot|null}
+export async function loadWorkspace(tenantId?:string,month?:string,skipSales=false){const c=getClient();if(!c)throw Error('NOT_CONNECTED');const {data,error}=await readRequest(signal=>c.rpc('attend_workspace',{p_tenant:tenantId||null,p_month:month||null}).abortSignal(signal));if(error)throw error;const state=data as Snapshot|null;if(!skipSales&&state?.company.billingStatus==='exempt'&&state.employees.some(e=>(e as typeof e&{legacyRole?:string}).legacyRole==='sales')){const synced=await c.functions.invoke('transition-access',{body:{action:'sales',tenantId:state.company.id,month:month||new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7)}});if(!synced.error&&synced.data?.ok)return loadWorkspace(state.company.id,month,true)}return state}
 const deliver=createCommandDelivery();
 export async function sendCommand(tenantId:string,body:Command,requestId?:string){
  const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{data:session}=await c.auth.getSession();const userId=session.session?.user.id;if(!userId)throw Error('UNAUTHENTICATED');let storage:Storage|undefined;try{storage=sessionStorage}catch{}
  return deliver({userId,tenantId,body,requestId,storage,send:async id=>{const{data,error}=await c.rpc('attend_command',{p_tenant:tenantId,p_request:id,p_body:body});if(error)throw error;return data}});
 }
-export async function signIn(email:string,password:string){const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{error}=await c.auth.signInWithPassword({email,password});if(error)throw error}
+export async function signIn(email:string,password:string){const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{error}=await signInWithTransition(c,email,password);if(error)throw error}
 export async function signUp(email:string,password:string,name:string){const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{data,error}=await c.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:location.origin+'/auth/callback/'}});if(error)throw error;return data}
 export async function onboard(name:string,plan:string){const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{data,error}=await c.rpc('attend_onboard',{p_name:name,p_plan:plan});if(error)throw error;return data as string}
 export async function checkout(tenantId:string,plan:string){const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{data,error}=await c.functions.invoke('billing-checkout',{body:{tenantId,plan}});if(error)throw error;location.assign(verifiedCheckout(data))}
+
