@@ -1,0 +1,22 @@
+import test from'node:test';import assert from'node:assert/strict';import{readFile}from'node:fs/promises';import{currentDatabase,harness}from'./helpers/qa-fixture.mjs';import{transformTransition}from'../scripts/transition-transform.mjs';
+const repair=()=>readFile(new URL('../supabase/import-entitlement-repair.sql',import.meta.url),'utf8');
+test('Repair imported defaults, preserve consumed balances and individual exceptions, then apply future company changes in real employee and preview reads',async()=>{
+ const db=await currentDatabase(),h=harness(db);try{const f=await h.fixture(),imported=await h.member(f),used=await h.member(f),custom=await h.member(f);
+ await h.command(f,{...used.body,leaveBalance:17,permissionBalance:3});await h.command(f,{...custom.body,leaveBalance:24,permissionBalance:5,requestException:{leaveDays:24,permissionHours:5}});
+ let p={...f.policy,leaveDays:15,permissionHours:2,leaveSettings:{carryover:false,carryLimit:0,monthlyAccrual:false,monthlyDays:1.75,sickDays:0,casualDays:0,unpaidDays:0}};await h.command(f,{type:'policy.save',policy:p});
+ // Exact signature of the original importer, followed by the first workspace
+ // read that seeded its typed opening at 21 despite a company quota of 15.
+ await db.query("update attend_private.employees set payload=(payload-'leaveAllowanceBase'-'permissionAllowanceBase'-'leaveConsumed'-'permissionConsumed')||jsonb_build_object('legacyId','test-legacy','legacyRole','employee','leaveBalance',21,'permissionBalance',4)where id=$1",[imported.id]);
+ await db.query('delete from attend_private.leave_openings where tenant_id=$1 and employee_id=$2',[f.tenant,imported.id]);
+ let s=await h.snapshot(f);assert.equal(s.employees.find(e=>e.id===imported.id).leaveBalance,21);assert.equal(s.employees.find(e=>e.id===imported.id).permissionBalance,4);
+ // Preserve an explicit manual credit in the separate typed adjustment ledger.
+ await db.query("insert into attend_private.leave_adjustments values($1,$2,'annual',extract(year from current_date),2)",[f.tenant,imported.id]);
+ await db.exec(await repair());
+ s=await h.snapshot(f,imported.user);let e=s.employees.find(e=>e.id===imported.id);assert.equal(e.leaveBalance,17);assert.equal(e.permissionBalance,2);assert.equal(e.leaveAllowanceBase,15);assert.equal(e.permissionConsumed,0);
+ const view=await h.as(f.owner,()=>h.rpc('hodoory_preview',[f.tenant,imported.id,'attend_workspace',{p_month:f.month}]));assert.deepEqual(view.employees,s.employees);
+ s=await h.snapshot(f);assert.equal(s.employees.find(e=>e.id===used.id).leaveBalance,11);assert.equal(s.employees.find(e=>e.id===used.id).permissionBalance,1);assert.equal(s.employees.find(e=>e.id===custom.id).leaveBalance,24);assert.equal(s.employees.find(e=>e.id===custom.id).permissionBalance,5);
+ await db.exec(await repair());assert.equal((await db.query("select count(*)::int n from attend_private.employee_history where event='entitlement.import.reconciled'")).rows[0].n,1);
+ await h.command(f,{type:'policy.save',policy:{...p,leaveDays:10,permissionHours:1}});s=await h.snapshot(f,imported.user);e=s.employees.find(e=>e.id===imported.id);assert.equal(e.leaveBalance,12);assert.equal(e.permissionBalance,1);s=await h.snapshot(f);assert.equal(s.employees.find(e=>e.id===used.id).leaveBalance,6);assert.equal(s.employees.find(e=>e.id===used.id).permissionBalance,0);assert.equal(s.employees.find(e=>e.id===custom.id).leaveBalance,24);
+ }finally{await db.close()}
+});
+test('New imports follow the active policy at their first read without a repair pass',async()=>{const db=await currentDatabase(),h=harness(db);try{const f=await h.fixture(),w=await h.member(f);await h.command(f,{type:'policy.save',policy:{...f.policy,leaveDays:15,permissionHours:2}});const source={users:[{id:'new',name:'New import',email:w.body.email,role:'employee',branch_id:'source',active:1}],branches:[],salaries:[]},v=transformTransition(source).employees[0].payload;await db.query('update attend_private.employees set payload=payload||$1::jsonb where id=$2',[JSON.stringify({leaveBalance:v.leaveBalance,permissionBalance:v.permissionBalance,leaveAllowanceBase:v.leaveAllowanceBase,permissionAllowanceBase:v.permissionAllowanceBase,leaveConsumed:v.leaveConsumed,permissionConsumed:v.permissionConsumed}),w.id]);const e=(await h.snapshot(f,w.user)).employees.find(e=>e.id===w.id);assert.equal(e.leaveBalance,15);assert.equal(e.permissionBalance,2)}finally{await db.close()}});
