@@ -1,4 +1,4 @@
-import test from'node:test';import assert from'node:assert/strict';import{currentDatabase,harness,uid}from'./helpers/qa-fixture.mjs';import{attendanceCalculation,DEFAULT_POLICY}from'../lib/domain.ts';import{parseAskQuestion}from'../lib/ask-hodoory-language.ts';
+import test from'node:test';import assert from'node:assert/strict';import{currentDatabase,harness,uid}from'./helpers/qa-fixture.mjs';import{attendanceCalculation,DEFAULT_POLICY,payroll,summarize}from'../lib/domain.ts';import{parseAskQuestion}from'../lib/ask-hodoory-language.ts';
 test('Flexible arrival shifts departure while grace and late penalties stay distinct',()=>{
  const p={...DEFAULT_POLICY,start:'10:00',end:'18:00',grace:0,flexMinutes:30,overtimeEnabled:true,overtimeAfter:0};
  for(const[it,ot]of[['10:00','18:00'],['10:15','18:15'],['10:30','18:30']]){const r=attendanceCalculation(p,12000,it,ot);assert.equal(r.expectedOutTime,ot);assert.equal(r.deduction,0);assert.equal(r.overtime,0);assert.equal(r.early,false)}
@@ -14,7 +14,7 @@ test('Server preview matches actual employee, including unactivated users, keeps
  await assert.rejects(preview(employee.id,'attend_workspace',{},employee.user),/FORBIDDEN/);
  const other=await h.fixture();await assert.rejects(preview(other.employee),/FORBIDDEN/);
  const id=uid();await h.command(f,{...employee.body,id,email:id+'@example.invalid',name:'Unactivated'});const unactivated=await preview(id);assert.equal(unactivated.me.employeeId,id);assert.equal(unactivated.me.role,'employee');assert.equal(unactivated.employees.length,1);
- const ms=await h.snapshot(f,manager.user);assert.ok(ms.employees.every(e=>!('salary'in e)));assert.deepEqual(ms.adjustments,[]);assert.deepEqual(ms.frozenPayroll,{});assert.deepEqual(ms.loans,[]);
+ const ms=await h.snapshot(f,manager.user);assert.ok(ms.employees.every(e=>!('salary'in e)));assert.equal(summarize(ms,f.today,f.month).net,0);assert.equal(payroll(ms,manager.id,f.month).net,0);assert.deepEqual(ms.adjustments,[]);assert.deepEqual(ms.frozenPayroll,{});assert.deepEqual(ms.loans,[]);
  const mf=await h.as(manager.user,()=>h.rpc('hodoory_employee_file',[f.tenant,manager.id]));assert.equal(mf.scope,'work');assert.ok(!('salary'in mf.employee));assert.deepEqual(mf.history,[]);
  assert.ok((await h.snapshot(f,hr.user)).employees.some(e=>e.salary===12000));await h.command(f,{type:'adjustment.add',employeeId:employee.id,month:f.month,kind:'bonus',mode:'cash',value:100,reason:'HR bonus'},hr.user);assert.ok((await h.snapshot(f)).adjustments.some(a=>a.employeeId===employee.id&&a.amount===100));
  await assert.rejects(h.as(manager.user,()=>h.rpc('hodoory_ask_payroll',[f.tenant,f.month+'-01',f.month+'-28',null,null])),/FORBIDDEN/);
