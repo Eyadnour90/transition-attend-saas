@@ -36,3 +36,6 @@ html,body{overflow-x:hidden}
    An opaque, continuous surface keeps lower links on the same background. */
 .app .sidebar{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#b3954d #edf0e8;scrollbar-gutter:stable;background:linear-gradient(140deg,#f5f5ef,#e9ece5)}
 .app .sidebar>.sidebar-brand,.app .sidebar>nav,.app .sidebar>.sidebar-bottom{flex-shrink:0}
+
+
+.push-enabled{color:#b22f40!important;background:#fff0f2!important;border-color:#e9a9b2!important}.user-preview-banner{position:sticky;top:0;z-index:1000;padding:12px 20px;background:#fff2c4;color:#503e0a;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}.preview-picker{display:grid;gap:10px;max-height:65vh;overflow:auto}.preview-picker button{justify-content:space-between}

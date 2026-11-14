@@ -1,0 +1,7 @@
+'use client';
+import{useState,useEffect}from'react';import{Bell,Check}from'lucide-react';import type{Lang}from'../lib/types';
+export default function PushControl({active,enable,test,lang}:{active:boolean;enable:()=>Promise<boolean>;test:()=>Promise<void>;lang:Lang}){
+ const[enabled,setEnabled]=useState(active),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ useEffect(()=>{const update=(e:Event)=>setEnabled((e as CustomEvent<boolean>).detail);window.addEventListener('hodoory-push-status',update);return()=>window.removeEventListener('hodoory-push-status',update)},[]);
+ return <div><button className={'button '+(enabled?'push-enabled':'')}disabled={busy||enabled}onClick={async()=>{setBusy(true);try{setEnabled(await enable())}finally{setBusy(false)}}}>{enabled?<Check size={17}/>:<Bell size={17}/>} {enabled?(lang==='ar'?'تم تفعيل التنبيهات':'Notifications enabled'):(lang==='ar'?'تفعيل الإشعارات':'Enable notifications')}</button>{enabled&&<button className="button"disabled={busy}onClick={async()=>{setBusy(true);try{await test();setMessage(lang==='ar'?'تم إرسال إشعار تجريبي لقائمة الإرسال.':'Test notification queued for delivery.')}catch{setMessage(lang==='ar'?'تعذر إرسال التجربة. حاول مرة أخرى.':'Test failed. Please retry.')}finally{setBusy(false)}}}>{lang==='ar'?'إرسال إشعار تجريبي':'Send test notification'}</button>}{message&&<p role="status">{message}</p>}</div>;
+}
