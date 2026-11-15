@@ -23,4 +23,7 @@ def:=replace(def,$a$elsif kind='request.add'then$a$,$b$elsif kind='request.add't
 if attend_private.transition_attendance_exempt(t,(c->>'employeeId')::uuid)then raise exception 'ATTENDANCE_EXEMPT';end if;$b$);execute def;
 select pg_get_functiondef('attend_private.command(uuid,uuid,jsonb)'::regprocedure)into def;
 def:=replace(def,$a$((c->'expectedEmployee')-'id'-'userId')$a$,$b$((c->'expectedEmployee')-'id'-'userId'-'attendanceExempt')$b$);execute def;
+select pg_get_functiondef('attend_private.archive_employee(uuid,jsonb)'::regprocedure)into def;
+def:=replace(def,$a$(target.payload-'userId')$a$,$b$(attend_private.entitlement_employee(t,target.id)-'userId')$b$);
+def:=replace(def,$a$((c->'expectedEmployee')-'id'-'userId')$a$,$b$((c->'expectedEmployee')-'id'-'userId'-'attendanceExempt')$b$);execute def;
 end$eligibility$;
