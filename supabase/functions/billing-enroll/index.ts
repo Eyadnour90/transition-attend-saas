@@ -12,7 +12,7 @@ Deno.serve(async request=>{
 let a:Parameters<typeof intentionBody>[0]&{state?:string;url?:string},token='';
 if(b.action==='retry'){if(typeof b.token!=='string'||!/^([0-9a-f-]{36}){2}$/.test(b.token))throw Error('INVALID_ENROLLMENT');token=b.token;enrollmentToken=token;a=await rpc('retry',{tokenHash:await hash(token)});if(a.state==='signin')throw Error('INVALID_ENROLLMENT');}
 else{
-   if(b.profile?.termsAccepted!==true||b.profile?.termsVersion!=='2026-11-04.1'||!['ar','en'].includes(b.profile?.termsLanguage))throw Error('TERMS_REQUIRED');
+   if(b.profile?.termsAccepted!==true||b.profile?.termsVersion!=='2026-12-10.1'||!['ar','en'].includes(b.profile?.termsLanguage))throw Error('TERMS_REQUIRED');
    const email=String(b.email||'').trim().toLowerCase(),password=b.password;
    if(typeof password!=='string'||password.length<10||password.length>128||!b.profile||b.profile.paymentMethod!=='card')throw Error('INVALID_ENROLLMENT');
    const ip=(request.headers.get('x-forwarded-for')||request.headers.get('cf-connecting-ip')||'unknown').split(',')[0].trim();
