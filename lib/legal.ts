@@ -1,2 +1,3 @@
-export const TERMS_VERSION='2026-11-04.1';
-export const termsUrl=(lang:'ar'|'en')=>`/legal/hodoory-terms-2026-11-04-${lang}.pdf`;
+export const TERMS_VERSION='2026-12-10.1';
+export const termsUrl=(_lang:'ar'|'en')=>'/legal/terms/';
+export const privacyUrl=(_lang:'ar'|'en')=>'/legal/privacy/';
