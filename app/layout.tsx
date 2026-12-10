@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import './globals.css';
+import './legal-nav.css';
 import './readability.css';
 import './owner.css';
 import './company.css';
