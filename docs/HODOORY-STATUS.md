@@ -117,3 +117,8 @@ An initial combined migration was rejected for broad access-boundary changes. It
 - Added 42 denied management attempts across employee/manager/support, foreign object-id checks and private support-ticket isolation. 86 tests, typecheck and clean static export pass. Full report and aggregate evidence: docs/QA-1000-COMPANIES-2026-11-02.md and docs/qa1000-*-results.json.
 - Final hosted cleanup: zero tenants/employees/members/attendance/QA identities. Two non-QA Auth users present at final check (one at baseline); untouched. Original confirmed owner and sole active platform_owner preserved. Workers push 120/120, maintenance 24/24 healthy. Physical DB allocation ~134MB includes reusable pages. No pending cleanup or dense-history retry; the preceding dense-history timeouts and real authenticated capacity gates remain open.
 - Published and verified: GitHub Actions run 41503588678 / job 125477041107 succeeded for e1f411443f39158092152d07f69f7e98e95a9656 (86 tests, typecheck, static build, verified TLS upload and matching public HTTPS release marker). Hosted policy guard was independently applied and verified by the 12-command rollback scenario.
+
+
+### Legal and Paymob public pages — 2026-12-10
+- Added responsive public header navigation and six live text pages for About, Terms, Privacy, Refunds, Digital delivery and Contact.
+- Corrected the public trial disclosure to EGP 1 for 15 days, followed by automatic monthly renewal unless cancelled before the renewal date.
