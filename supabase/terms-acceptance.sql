@@ -25,10 +25,10 @@ foreach fn in array array['start','enrollment_start'] loop
  declare t uuid;lang text:=p->>'termsLanguage';
  begin
  if auth.uid() is null then raise exception 'UNAUTHENTICATED';end if;
- if jsonb_typeof(p->'termsAccepted') is distinct from 'boolean' or p->>'termsAccepted' is distinct from 'true' or p->>'termsVersion' is distinct from '2026-11-04.1' or lang is null or lang not in('ar','en')then raise exception 'TERMS_REQUIRED';end if;
+ if jsonb_typeof(p->'termsAccepted') is distinct from 'boolean' or p->>'termsAccepted' is distinct from 'true' or p->>'termsVersion' is distinct from '2026-12-10.1' or lang is null or lang not in('ar','en')then raise exception 'TERMS_REQUIRED';end if;
  t:=attend_private.%I(p);
  insert into attend_private.terms_acceptances(tenant_id,user_id,version,language,document_sha256)
- values(t,auth.uid(),'2026-11-04.1',lang,case when lang='ar'then '614fe0ab7465f0fc56a1c66c08154b1f22db2b2b50efc07994dcea0adcec4fa1'else 'b2d686731376f3692cc5fcafeb63ddb8e5ee5f26abf4441c43b95fd9f49ce8a4'end)
+ values(t,auth.uid(),'2026-12-10.1',lang,case when lang='ar'then 'b76b523f9fc99090bfece77bcb612b142993f263386f266c18a36b04d78f6a72'else 'dff4aa6cd8f3f658c6b83c7cc9ccd059d89720168ccd9c731cef535355d44ce7'end)
  on conflict(tenant_id,user_id,version,language)do nothing;
  return t;
  end $body$;
