@@ -30,6 +30,11 @@ jobs:
         run: echo "HODOORY_UI_WORKDIR=$RUNNER_TEMP/hodoory-ui-stack" >> "$GITHUB_ENV"
       - name: Prepare disposable local stack
         run: node scripts/qa-ui/prepare.mjs
+      - name: Clear stale isolated Supabase containers
+        run: |
+          for port in 54321 54322 54323 54324 54325 54326 54327 54328; do
+            docker ps -q --filter "publish=$port" | xargs -r docker rm -f
+          done
       - name: Start real local Supabase services
         run: |
           scripts/qa-ui/node_modules/.bin/supabase start --workdir "$HODOORY_UI_WORKDIR" -x studio,postgres-meta,logflare,vector,supavisor,imgproxy > "$RUNNER_TEMP/hodoory-stack-start.log" 2>&1
