@@ -18,3 +18,18 @@ test('Source-owned attendance does not acquire synthetic Hodoory absences before
 test('Source email reassignment revokes the old membership, preserves existing Auth passwords and permits first-login setup only for unused imported identities',async()=>{const x=await setup();try{const{db,h,f}=x,s=source(f.today),data=transformTransition(s,f.month);await apply(x,s,{});const old=await h.identity();await db.query("update auth.users set email='legacy@example.invalid',encrypted_password='existing-protected-password'where id=$1",[old]);const call=(a,b)=>h.as(null,()=>h.rpc('hodoory_transition_service',[a,b]),'service_role');await call('attach',{employeeId:data.employees[0].id,userId:old});const credentials=email=>call('credentials',{email,emailKey:'1'.repeat(64),ipKey:'2'.repeat(64)});assert.equal(await credentials('legacy@example.invalid'),null);assert.equal((await db.query('select encrypted_password v from auth.users where id=$1',[old])).rows[0].v,'existing-protected-password');
  s.users[0].email='renamed@example.invalid';await apply(x,s);assert.equal((await db.query('select count(*)::int n from attend_private.members where tenant_id=$1 and user_id=$2',[f.tenant,old])).rows[0].n,0);assert.equal((await db.query('select payload from attend_private.employees where id=$1',[data.employees[0].id])).rows[0].payload.userId,undefined);const fresh=await h.identity();await db.query("update auth.users set email='renamed@example.invalid',encrypted_password='random-import-password',raw_app_meta_data='{\"transition_import\":true}'where id=$1",[fresh]);await call('attach',{employeeId:data.employees[0].id,userId:fresh});assert.equal((await credentials('renamed@example.invalid')).userId,fresh);s.users[0].password_hash='updated-source-hash';await apply(x,s);assert.equal((await credentials('renamed@example.invalid')).passwordHash,'updated-source-hash');assert.equal(await credentials('legacy@example.invalid'),null);await db.exec('alter table auth.users add column last_sign_in_at timestamptz');await db.query('update auth.users set last_sign_in_at=now()where id=$1',[fresh]);assert.equal(await credentials('renamed@example.invalid'),null);
  }finally{await x.db.close()}});
+test('Archive uses stable departure and sales keys on repeat imports',async()=>{
+ const x=await setup();
+ try{
+  const {db,f}=x;
+  for(let i=0;i<2;i++)await db.exec(await sql('transition-archive-keys.sql'));
+  const s=source(f.today);
+  s.departure_reviews=[{attendance_id:'a1',status:'pending'}];
+  s.sales_payroll_cache=[{key:'cache1',payload:'{}'}];
+  await apply(x,s);
+  s.departure_reviews[0].status='approved';
+  await apply(x,s);
+  const rows=(await db.query("select source_id,payload->>'status' as status from attend_private.transition_import_rows where source_table in ('departure_reviews','sales_payroll_cache') order by source_id")).rows;
+  assert.deepEqual(rows,[{source_id:'a1',status:'approved'},{source_id:'cache1',status:null}]);
+ }finally{await x.db.close()}
+});
