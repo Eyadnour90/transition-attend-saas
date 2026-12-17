@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {currentDatabase,harness,uid} from './helpers/qa-fixture.mjs';
+test('Transition native branch routing, isolation, single endorsement and final approval',async()=>{
+ const db=await currentDatabase(),h=harness(db);
+ try{
+  const f=await h.fixture(),other=await h.fixture();
+  await db.exec('alter table auth.users add column encrypted_password text');
+  for(const name of ['transition-migration','transition-daily-sync','transition-identity-sync','transition-branch-review','transition-branch-review'])await db.exec(await readFile('supabase/'+name+'.sql','utf8'));
+  const w=await h.member(f),m=await h.member(f,'manager'),foreign=await h.member(other,'manager');
+  await db.query('insert into attend_private.internal_companies(tenant_id,owner_id)values($1,$2)',[f.tenant,f.owner]);
+  await db.query("insert into attend_private.worker_config values('transition-migration',$1::jsonb)",[JSON.stringify({tenantId:f.tenant})]);
+  await db.query("update attend_private.branches set payload=payload||'{\"legacyCode\":\"52\"}' where id=$1",[f.branch]);
+  await db.query("update attend_private.employees set payload=payload||'{\"legacyId\":\"d33127dc-7839-438a-9123-235f1b013c58\",\"legacyRole\":\"branch_manager\"}' where id=$1",[m.id]);
+  const review=(user,id=null,endorse=null)=>h.as(user,()=>h.rpc('hodoory_transition_review',[f.tenant,0,id,endorse,'reviewed']));
+  const body={type:'request.add',employeeId:w.id,kind:'arrival',start:f.today,end:f.today,minutes:570,days:0,weekdays:[],reason:'test'};
+  await h.command(f,body,w.user);
+  const find=async()=> (await db.query('select id,payload from attend_private.requests where tenant_id=$1 and employee_id=$2',[f.tenant,w.id])).rows[0];
+  const q=await find();assert.equal(q.payload.status,'pending_branch');
+  assert.equal((await h.snapshot(f,m.user)).me.transitionReviewer,true);
+  assert.equal((await h.snapshot(f,m.user)).requestApprovalCount,1);
+  assert.equal((await h.as(f.owner,()=>h.rpc('hodoory_approvals',[f.tenant,0]))).total,0);
+  const decide={type:'request.decide',id:q.id,approve:true,reason:'approved'};
+  await assert.rejects(h.command(f,decide),/REQUEST_ALREADY_DECIDED/);
+  for(const user of [w.user,foreign.user,f.owner])await assert.rejects(review(user,q.id,true),/FORBIDDEN/);
+  assert.equal((await review(m.user)).items[0].id,q.id);
+  await review(m.user,q.id,true);await assert.rejects(review(m.user,q.id,true),/REQUEST_ALREADY_DECIDED/);
+  assert.equal((await find()).payload.status,'pending');
+  await assert.rejects(h.command(f,decide,m.user),/FORBIDDEN/);
+  await h.command(f,decide);assert.equal((await find()).payload.status,'approved');
+  const second=uid();await h.command(f,{type:'branch.save',id:second,name:'Other',lat:30,lng:31,radius:100});
+  const m41=await h.member(f,'manager',second),w41=await h.member(f,'employee',second);
+  await db.query(`update attend_private.branches set payload=payload||'{"legacyCode":"41"}' where id=$1`,[second]);
+  await db.query(`update attend_private.employees set payload=payload||'{"legacyId":"14f0a6d0-5495-4202-8092-89822a7882b4","legacyRole":"branch_manager"}' where id=$1`,[m41.id]);
+  await h.command(f,{...body,employeeId:w41.id},w41.user);
+  const inbox=await review(m41.user);assert.equal(inbox.total,1);
+  const id=inbox.items[0].id;
+  assert.equal((await review(m.user)).total,0);
+  await assert.rejects(review(m.user,id,true),/REQUEST_ALREADY_DECIDED/);
+  assert.ok(!(await h.snapshot(f)).requests.some(r=>r.id===id));
+  await review(m41.user,id,false);
+  assert.ok(!(await h.snapshot(f)).requests.some(r=>r.id===id));
+  assert.equal((await h.snapshot(f,w41.user)).requests.find(r=>r.id===id).status,'rejected');
+  const normal=await h.member(other);await h.command(other,{...body,employeeId:normal.id},normal.user);
+  assert.equal((await h.as(other.owner,()=>h.rpc('hodoory_approvals',[other.tenant,0]))).total,1);
+ }finally{await db.close()}
+});
