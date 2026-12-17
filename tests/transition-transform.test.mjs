@@ -4,3 +4,10 @@ test('Converts cents exactly, preserves salary history and merges missing-day pe
 test('Stable import IDs permit idempotent reconciliation',()=>{assert.equal(transitionId('employee','a'),transitionId('employee','a'));assert.notEqual(transitionId('employee','a'),transitionId('branch','a'));assert.match(transitionId('employee','a'),/^[0-9a-f-]{36}$/)});
 
 test('Imported employee balances include original allowances and zero consumption so company policies propagate',()=>{const e=transformTransition(source).employees[0].payload;assert.equal(e.leaveAllowanceBase,21);assert.equal(e.permissionAllowanceBase,4);assert.equal(e.leaveConsumed,0);assert.equal(e.permissionConsumed,0)});
+
+test('Cancelled charges, withdrawals and unendorsed permissions do not become live deductions or CEO decisions',()=>{
+ const statuses=['pending','endorsed','branch_rejected','cancelled','rejected','approved'];
+ const data=transformTransition({...source,departure_reviews:[{...source.departure_reviews[0],cancelled_at:1}],financial_adjustments:[{id:'f',user_id:'a',amount:3000,kind:'deduction',cancelled_at:1}],permission_requests:statuses.map((status,i)=>({id:'q'+i,user_id:'a',status,created_at:1,rules:JSON.stringify([{kind:'arrival',arrivalMinutes:720,startDate:'2026-12-01'}])}))});
+ assert.deepEqual(data.requests.map(q=>q.payload.status),['pending_branch','pending','rejected','cancelled','rejected']);
+ assert.equal(data.adjustments.length,0);
+});

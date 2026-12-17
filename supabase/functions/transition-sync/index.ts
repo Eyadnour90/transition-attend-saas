@@ -18,14 +18,23 @@ Deno.serve(async request=>{
    const pending=await call('pending');if(!pending.length)break;
    for(const row of pending){let id=row.existingUserId;if(!id){const made=await db.auth.admin.createUser({email:row.email,password:crypto.randomUUID()+crypto.randomUUID(),email_confirm:true,user_metadata:{display_name:row.name},app_metadata:{transition_import:true}});if(made.error||!made.data.user)throw Error('PROVISION_FAILED');id=made.data.user.id}await call('attach',{employeeId:row.employeeId,userId:id})}
   }
-  let copied=0,missing=0;for(let batch=0;batch<20;batch++){
-   const pending=await call('photo.pending');if(!pending.length)break;
-   await Promise.all(pending.map(async(row:any)=>{
+  let copied=0,missing=0,failed=0;const attempted=new Set<string>();for(let batch=0;batch<20;batch++){
+   const pending=(await call('photo.pending')).filter((row:any)=>!attempted.has(row.source_id));if(!pending.length)break;
+   const outcomes=await Promise.allSettled(pending.map(async(row:any)=>{
+    attempted.add(row.source_id);
     const photo=await fetch(cfg.sourceUrl,{method:'POST',headers:{authorization:'Bearer '+cfg.key,'content-type':'application/json'},body:JSON.stringify({action:'photo',id:row.source_id}),redirect:'error',signal:AbortSignal.timeout(15000)});
-    if(photo.status===404){await call('photo.done',{sourceId:row.source_id,state:'missing'});missing++;return}
-    if(!photo.ok||!photo.headers.get('content-type')?.startsWith('image/'))throw Error('PHOTO_UNAVAILABLE');const bytes=await photo.arrayBuffer();if(bytes.byteLength>8*1024*1024)throw Error('PHOTO_TOO_LARGE');
+    if(photo.status===404){missing++;return}
+    if(!photo.ok||!photo.headers.get('content-type')?.startsWith('image/'))throw Error('PHOTO_UNAVAILABLE');const bytes=await photo.arrayBuffer();if(bytes.byteLength>512000)throw Error('PHOTO_TOO_LARGE');
     const path=row.tenant_id+'/'+row.employee_id+'/legacy/'+row.source_id+'.jpg';const up=await db.storage.from('attend-attendance').upload(path,bytes,{contentType:'image/jpeg',upsert:true});if(up.error)throw up.error;await call('photo.done',{sourceId:row.source_id,state:'copied',path,tenantId:row.tenant_id,employeeId:row.employee_id,day:row.day,kind:row.kind});copied++;
    }));
+   failed+=outcomes.filter(o=>o.status==='rejected').length;
+  }
+  const remaining=(await call('photo.pending')).length;
+  if(failed||missing||remaining){
+   await rpc('failure');
+   const detail={...result,copied,missing,failed,pendingAtLeast:remaining,error:'PHOTO_RETRY'};
+   await worker('run.log',{job:'transition-sync',ok:false,detail});
+   return response(request,{ok:false,...detail},503);
   }
   await worker('run.log',{job:'transition-sync',ok:true,detail:{...result,copied,missing}});return response(request,{ok:true,...result,copied,missing});
  }catch{await rpc('failure').catch(()=>{});await worker('run.log',{job:'transition-sync',ok:false,detail:{error:'SYNC_FAILED'}}).catch(()=>{});return response(request,{error:'SYNC_FAILED'},503)}
