@@ -1,0 +1,12 @@
+.guide{border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:18px;margin:12px 0;padding:16px 20px;background:color-mix(in srgb,currentColor 3%,transparent);min-width:0;overflow-wrap:anywhere}
+.guide summary{cursor:pointer;font-weight:750}
+.guide p{font-size:.9rem;line-height:1.7;margin:10px 0}
+.guide progress{width:100%;height:7px;accent-color:var(--accent,#b68a34);margin:12px 0}
+.guide-actions,.guide-list>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.guide-actions label{cursor:pointer}
+.guide-list,.guide .table-scroll{max-height: min(38vh,360px);overflow:auto}
+.guide-list>div{justify-content:space-between;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent);padding-top:10px;font-size:.89rem}
+.guide video{max-width:100%;width:280px;border-radius:14px;max-height:220px;object-fit:cover}
+.guide input[type=checkbox]{width:auto;min-height:0;margin-inline-end:8px}
+.guide [hidden]{display:none}
+@media print{.guide{display:none}}
