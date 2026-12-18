@@ -1,5 +1,6 @@
 'use client';
 import {useState,useRef,useEffect} from 'react';
+import {FaceEnrollment,faceAvailable} from './face-check';
 import {getClient} from '../lib/client';
 import {datePlus,deviceRows,netMinutes,rotation} from '../lib/shift-tools';
 import {schedulePolicy,canManageSchedules} from '../lib/schedules';
@@ -75,13 +76,27 @@ export default function ShiftTools({state:s,day,month,ar,save,scan}:Props){
  <div><button className="button" onClick={()=>show(!camera)}>{camera?tr('إغلاق','Close'):tr('مسح رمز الفرع قبل التسجيل','Scan branch QR before punching')}</button>
  {camera&&<Scanner scan={v=>{scan(v);show(false);report(tr('تم المسح. سجّل الآن قبل انتهاء صلاحية الرمز.','Scanned. Punch before expiry.'))}}/>}</div>
  <select aria-label="Employee" value={id} onChange={e=>{choose(e.target.value);setRate('')}}>{staff.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
- <strong>{month} · {tr('صافي الساعات المكتملة','Completed net hours')} {(minutes/60).toFixed(2)}</strong>
- <label>{tr('سعر الساعة للتقدير فقط، لا يغيّر الراتب','Hourly estimate only, no payroll change')} <input type="number" min="0" value={rate} onChange={e=>setRate(e.target.value)}/></label>
- {rate&&+rate>=0&&<output>{(minutes*Number(rate)/60).toFixed(2)}</output>}
+ <strong>{month} · {tr('صافي الساعات المكتملة','Completed net hours')} {((s.hourly?.[id]?.minutes??minutes)/60).toFixed(2)}</strong>
+ {faceAvailable&&s.me.role==='owner'&&s.company.plan==='premium'&&id&&<FaceEnrollment key={id} t={s.company.id} e={id} name={staff.find(x=>x.id===id)?.name||''}/>}
+ {s.hourly?.[id]&&<p>{tr('سعر الساعة','Hourly rate')} {s.hourly[id].rate} · {s.hourly[id].minutes} min · {tr('الأجر الأساسي','Base pay')} {s.hourly[id].base} · {tr('تحتاج مراجعة','Pending')} {s.hourly[id].pending}</p>}
+ {owner&&!s.closedMonths.includes(month)&&<details><summary>{tr('نظام الأجر لهذا الشهر','Pay basis for this month')}</summary>
+ <p>{tr('الأجر بالساعة يحل محل المرتب الأساسي لهذا الشهر. كل دقيقة عمل مكتملة تُحسب مرة واحدة، بدون تكرار خصم التأخير أو إضافة ساعات العمل مرة تانية. تستمر المكافآت والتسويات اليدوية وأقساط القروض.','Hourly pay replaces salary for this month. Minutes count once. Manual adjustments and loan payments still apply.')}</p>
+ <label>{tr('سعر الساعة','Hourly rate')} <input type="number" step="0.01" min="0.01" value={rate} onChange={e=>setRate(e.target.value)}/></label>
+ {+rate>0&&button('اعتماد الأجر بالساعة','Apply hourly pay',async()=>{if(confirm([staff.find(x=>x.id===id)?.name,month,rate+' / h'].join(' · ')))await save({type:'hourly.set',employeeId:id,month,rate:Number(rate),previous:s.hourly?.[id]?.rate??null})})}
+ {s.hourly?.[id]&&button('العودة للمرتب الشهري','Restore monthly salary',async()=>{if(confirm(tr('العودة للمرتب الشهري؟','Restore salary?')))await save({type:'hourly.set',employeeId:id,month,rate:null,previous:s.hourly?.[id]?.rate})})}
+ </details>}
+ {manage&&<details><summary>{tr('جدولة فترتين في اليوم','Schedule two daily periods')}</summary>
+ <form key={id} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget),effectiveFrom=String(f.get('from')),existing=s.workSchedules?.find(x=>x.employeeId===id&&x.effectiveFrom===effectiveFrom);
+ if(existing&&!confirm(tr('استبدال الجدول في هذا التاريخ؟','Replace existing schedule?')))return;
+ void act(()=>save({type:'schedule.save',employeeIds:[id],label:tr('فترتان','Split'),inherit:false,effectiveFrom,effectiveTo:f.get('until'),weekdays:f.getAll('weekday').map(Number),start:f.get('start'),firstEnd:f.get('firstEnd'),secondStart:f.get('secondStart'),end:f.get('end'),revisions:{[id]:existing?.revision||0}}))}}>
+ <p>{tr('من','From')} <input type="date" name="from" min={day} defaultValue={day} required/> {tr('حتى','Through')} <input type="date" name="until" min={day}/></p>
+ {Array.from({length:7},(_,i)=><label key={i}><input type="checkbox" name="weekday" value={i} defaultChecked={s.company.policy.weekdays.includes(i)}/>{new Date(Date.UTC(2026,0,4+i)).toLocaleDateString(ar?'ar-EG':'en',{weekday:'short',timeZone:'UTC'})} </label>)}
+ {['start','firstEnd','secondStart','end'].map((k,i)=><p key={k}><label>{(ar?['بداية الأولى','نهاية الأولى','بداية الثانية','نهاية الثانية']:['First start','First end','Second start','Second end'])[i]} <input required name={k} type="time" defaultValue={['09:00','12:00','14:00','18:00'][i]}/></label></p>)}
+ <button className="button" disabled={busy}>{tr('حفظ الفترتين','Save both periods')}</button></form></details>}
  <details><summary>{tr('الجدول الشهري','Monthly calendar')}</summary>
  {Array.from({length:new Date(month+'-01T00:00:00Z').getUTCMonth()>=0?new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate():0},(_,i)=>{
  const d=datePlus(month+'-01',i),record=personal.find(x=>x.day===d),pol=record?.policy||schedulePolicy(s,id,d),net=record&&netMinutes(record);
- return <p key={d} dir="ltr">{record?.reviewTravel&&tr("راجع المسافة بين الدخول والخروج · ","Review travel distance · ")}{d} · {d<day&&!record?.policy?'—':pol.weekdays.includes(new Date(d).getUTCDay())?pol.start+' – '+pol.end:tr('راحة','Off')} · {net==null?'—':net+' min'}</p>
+ return <p key={d} dir="ltr">{record?.reviewTravel&&tr("راجع المسافة بين الدخول والخروج · ","Review travel distance · ")}{d} · {d<day&&!record?.policy?'—':pol.weekdays.includes(new Date(d).getUTCDay())?pol.start+' – '+(pol.secondStart?pol.firstEnd+' / '+pol.secondStart+' – ':'')+pol.end:tr('راحة','Off')} · {net==null?'—':net+' min'}</p>
  })}
  </details>
  {manage&&<details><summary>{tr('تناوب الشيفتات','Rotating shifts')}</summary>

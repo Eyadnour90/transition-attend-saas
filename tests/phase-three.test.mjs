@@ -6,7 +6,7 @@ import {currentDatabase,harness} from './helpers/qa-fixture.mjs';
 let db,h;
 before(async()=>{db=await currentDatabase({extensions:{pgcrypto}});
 await db.exec('create extension pgcrypto with schema extensions');
-for(const file of ['device-policy','delegated-review','staff-controls'])await db.exec(await readFile('supabase/'+file+'.sql','utf8'));h=harness(db);await db.exec(await readFile('supabase/phase-three.sql','utf8'))});
+for(const file of ['device-policy','delegated-review','staff-controls'])await db.exec(await readFile('supabase/'+file+'.sql','utf8'));h=harness(db);await db.exec(await readFile('supabase/phase-three.sql','utf8'));await db.exec(await readFile('supabase/attendance-completion.sql','utf8'))});
 after(async()=>db?.close());
 test('rules and rotating codes are scoped to owner and branch',async()=>{
  const f=await h.fixture(),other=await h.fixture(),w=await h.member(f);
@@ -80,4 +80,45 @@ test('delegated manager rights expire with principal and cannot be re-issued',as
  const check=async()=> (await db.query("select attend_private.is_reviewer($1,$2,'arrival') ok",[f.tenant,b.id])).rows[0].ok;
  assert.equal(await check(),true);await assert.rejects(grant(b.user,w.id,['arrival']),/FORBIDDEN/);
  await grant(f.owner,a.id,[]);assert.equal(await check(),false)
+});
+import {payroll} from '../lib/domain.ts';
+test('hourly split periods: permissions, conflict, gross pay and locked snapshot',async()=>{
+ const f=await h.fixture(),w=await h.member(f),id=w.id;
+ const c={type:'hourly.set',employeeId:id,month:f.month,rate:60};
+ await assert.rejects(h.command(f,c,w.user),/FORBIDDEN/);
+ await h.command(f,c);
+ await assert.rejects(h.command(f,c),/STALE_RATE/);
+ const plan={type:'schedule.save',employeeIds:[id],effectiveFrom:f.today,inherit:false,label:'Split',weekdays:[0,1,2,3,4,5,6],start:'09:00',firstEnd:'12:00',secondStart:'14:00',end:'18:00'};
+ await assert.rejects(h.command(f,{...plan,secondStart:'11:00'}),/INVALID_SCHEDULE/);
+ await h.command(f,plan);
+ await h.command(f,{type:'attendance.manual',employeeId:id,day:f.today,inTime:'09:00',outTime:'18:00',reason:'Split QA'});
+ const s=await h.snapshot(f);
+ assert.equal(s.hourly[id].minutes,420);
+ assert.equal(payroll(s,id,f.month).net,420);
+ await h.command(f,{type:'month.close',month:f.month,reason:'test close'});
+ assert.equal((await h.snapshot(f)).frozenPayroll[id].net,420);
+ await assert.rejects(h.command(f,{...c,rate:55,previous:60}),/MONTH_CLOSED/);
+});
+test('clock requires a private, current, single-use face approval and rejects a replayed location',async()=>{
+ const f=await h.fixture(),w=await h.member(f),branch=(await h.snapshot(f)).branches[0];
+ const media=async kind=>h.as(w.user,()=>h.rpc('attend_service',['media.register',{tenantId:f.tenant,userId:w.user,employeeId:w.id,kind,path:'qa/'+crypto.randomUUID()+'.jpg'}]),'service_role');
+ const ctx=await h.as(w.user,()=>h.rpc('face_context',[f.tenant,w.id,false]));
+ assert.equal(ctx.enabled,false);await assert.rejects(h.as(w.user,()=>h.rpc('face_context',[f.tenant,w.id,true])),/FORBIDDEN/);
+ const a=await media('in'),stamp=Date.now();
+ const command=(action,mediaId)=>h.command(f,{type:'attendance.clock',employeeId:w.id,action,mediaId,position:{latitude:branch.lat,longitude:branch.lng,accuracy:2,timestamp:stamp}},w.user);
+ const worker=(op,u,s,m=null,v=null,enc=null)=>h.as(u,()=>h.rpc('private_face_worker',[f.tenant,w.id,u,s,op,m,v,enc]),'service_role');
+ const admin=await h.as(f.owner,()=>h.rpc('face_context',[f.tenant,w.id,true]));
+ await worker('enroll',f.owner,admin.session,null,null,'x'.repeat(160));
+ await assert.rejects(command('in',a.id),/FACE_REQUIRED/);
+ const profile=await worker('read',w.user,ctx.session,a.id);
+ await worker('pass',w.user,ctx.session,a.id,profile.version);
+ await command('in',a.id);
+ assert.equal((await db.query('select count(*)::int n from attend_private.face_passes where media_id=$1',[a.id])).rows[0].n,0);
+ await worker('remove',f.owner,admin.session);
+ await assert.rejects(command('out',(await media('out')).id),/INVALID_LOCATION/)
+});
+test('overlapping break and scheduled split gap are deducted only once',async()=>{
+ const at=t=>'2026-01-05T'+t+':00Z';
+ const x={policy:{timezone:'UTC',firstEnd:'12:00',secondStart:'14:00'},inTime:'09:00',outTime:'18:00',punchStart:at('09:00'),punchEnd:at('18:00'),pauseSeconds:1800,intervals:[{kind:'break',from:at('11:45'),to:at('12:15')}]};
+ assert.equal((await db.query('select attend_private.work_minutes($1) mins',[x])).rows[0].mins,405)
 });

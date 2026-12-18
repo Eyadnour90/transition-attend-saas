@@ -3,15 +3,18 @@ export function datePlus(day:string,n:number){
  if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==day)throw Error('DATE');
  d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)
 }
-export function netMinutes(row:{punchStart?:string;punchEnd?:string;inTime:string;outTime:string;pauseSeconds?:number;pauseAt?:string}){
+export function netMinutes(row:{netWorkMinutes?:number|null;policy?:{firstEnd?:string;secondStart?:string};intervals?:{kind:string}[];punchStart?:string;punchEnd?:string;inTime:string;outTime:string;pauseSeconds?:number;pauseAt?:string}){
+ if(row.netWorkMinutes!==undefined)return row.netWorkMinutes;
  if(!row.inTime||!row.outTime||row.pauseAt)return null;
+ const mins=(s:string)=>Number(s.slice(0,2))*60+Number(s.slice(3,5));
+ const p=row.policy,a=mins(row.inTime),b=mins(row.outTime);
+ const gap=p?.firstEnd&&p.secondStart&&!row.intervals?.some(x=>x.kind==='split')?Math.max(0,Math.min(b<a?b+1440:b,mins(p.secondStart))-Math.max(a,mins(p.firstEnd))):0;
  if(row.punchStart&&row.punchEnd){
- const seconds=(Date.parse(row.punchEnd)-Date.parse(row.punchStart))/1000-(row.pauseSeconds||0);
+ const seconds=(Date.parse(row.punchEnd)-Date.parse(row.punchStart))/1000-gap*60-(row.pauseSeconds||0);
  return Number.isFinite(seconds)&&seconds>=0?Math.floor(seconds/60):null
  }
- const mins=(s:string)=>Number(s.slice(0,2))*60+Number(s.slice(3,5));
  const delta=mins(row.outTime)-mins(row.inTime);
- return Math.max(0,Math.floor(((delta<0?delta+1440:delta)*60-(row.pauseSeconds||0))/60))
+ return Math.max(0,Math.floor(((delta<0?delta+1440:delta)*60-gap*60-(row.pauseSeconds||0))/60))
 }
 export function deviceRows(csv:string,staff:{id:string;email:string;active:boolean}[]){
  const lines=csv.trim().split(/\r?\n/);
