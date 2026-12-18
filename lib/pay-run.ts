@@ -2,7 +2,7 @@ import type {PayTotals} from './types.ts';
 export type Fields=Record<string,string|number|boolean>;
 export type Line=PayTotals&{month?:string;gross?:number;employerCost?:number;employerInsurance?:number;employeeInsurance?:number;tax?:number;fund?:number;expenses?:number;pending?:number;items?:Fields;hourly?:{minutes:number;rate:number};days?:number;attended?:number;raiseAmount?:number;variable?:number;allowance?:number;incentive?:number;finalPay?:number};
 export type PayRow={employee:string;name:string;active:boolean;revision:number;previous?:number|null;items:Fields;line:Line};
-export type Run={rows:PayRow[];locked:boolean;signature:string;stage:string;reviewer?:string;note?:string;reviewers?:{id:string;name:string}[];history?:{at_time:string;period:string;prior:Fields|null;updated:Fields}[]};
+export type Run={templates?:Fields[];lastTerms?:Fields;rows:PayRow[];locked:boolean;signature:string;stage:string;reviewer?:string;note?:string;reviewers?:{id:string;name:string}[];history?:{at_time:string;period:string;prior:Fields|null;updated:Fields}[]};
 export const groups=[
  ['هيكل الأجر','grade','minimum','maximum','basic','variable','daily','joined','left'],
  ['الترقية والزيادة','title','promotionDate','raisePct','raiseDate'],

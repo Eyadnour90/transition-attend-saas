@@ -20,6 +20,14 @@ export function PayPDF({s,month,logo,name,line}:{name:string;line:Line}&Props){
 }
 export default function PayRun({s,month,logo,reload}:Props&{reload:()=>Promise<void>}){
  const owner=['owner','platform_owner'].includes(s.me.role),[run,set]=useState<Run>(),[who,pick]=useState(''),[busy,lock]=useState(false),[msg,tell]=useState(''),[reviewer,assign]=useState(''),[reason,note]=useState(''),dirty=useRef(false);
+ const editor=useRef<HTMLFormElement>(null);
+ function copy(fields:Fields){
+ for(const [key,v]of Object.entries(fields)){
+ const input=editor.current?.elements.namedItem(key);
+ if(input instanceof HTMLInputElement)input.value=v==null?'':String(v)
+ }
+ dirty.current=true;tell('تم ملء الحقول. راجع القيم ثم احفظ الشهر.')
+ }
  const chosen=run?.rows.find(x=>x.employee===who);
  async function rpc(op:string,args:Record<string,unknown>={}){
  const {data,error}=await getClient()!.rpc('payroll_four',{t:s.company.id,m:month,op,args}).abortSignal(AbortSignal.timeout(20000));
@@ -63,7 +71,7 @@ export default function PayRun({s,month,logo,reload}:Props&{reload:()=>Promise<v
  }
  function file(blob:Blob,name:string){const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
  const btn=(label:string,fn:()=>Promise<void>,disabled=false)=><button className="button" type="button" disabled={busy||disabled} onClick={()=>void act(fn)}>{label}</button>;
- return <details className="pay-run" onToggle={ev=>{if(ev.currentTarget.open&&!run)void act(()=>load())}}>
+ return <details className="pay-run payroll-four" onToggle={ev=>{if(ev.currentTarget.open&&!run)void act(()=>load())}}>
  <summary>إدارة مسير الرواتب · {month}</summary>
  <p role="status">{busy?'جارٍ التحديث…':msg}</p>
  {btn('تحديث المسير',async()=>{if(canLeave())await load()})}
@@ -76,8 +84,10 @@ export default function PayRun({s,month,logo,reload}:Props&{reload:()=>Promise<v
  <h3>{chosen.name} · {month}</h3>
  <div className="pay-fields">{slip(chosen.line).map(([k,v])=><span key={String(k)}>{k} <b>{v}</b></span>)}</div>
  <PayPDF s={s} month={month} logo={logo} name={chosen.name} line={chosen.line}/>
- {owner&&!run.locked&&<form onChange={()=>{dirty.current=true}} onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget;void act(()=>save(form))}}>
+ {owner&&!run.locked&&<form ref={editor} onChange={()=>{dirty.current=true}} onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget;void act(()=>save(form))}}>
  <p>القيم لهذا الشهر فقط. الأساسي الفارغ يستخدم مرتب الموظف. التناسب بعدد أيام التقويم شاملًا أول وآخر يوم. البدلات مبالغ الشهر الفعلية، والزيادة تخص كامل الأساسي قبل التناسب.</p>
+ {run.lastTerms&&btn('نسخ آخر أساسي بعد الزيادة والبدلات والحساب',async()=>{if(confirm('استبدال الحقول المتطابقة بالقيم السابقة؟'))copy(run.lastTerms!)})}
+ {!!run.templates?.length&&<select aria-label="تطبيق شريحة محفوظة" value="" onChange={e=>{if(e.target.value)copy(run.templates![+e.target.value])}}><option value="">تطبيق شريحة محفوظة</option>{run.templates.map((v,i)=><option key={i} value={i}>{v.grade}</option>)}</select>}
  {groups.map(([title,...keys])=><details key={title}><summary>{title}</summary>
  {keys.includes('taxable')&&<><label><input type="checkbox" name="tax" defaultChecked={chosen.items.tax===true}/>تقدير ضريبة مصر والصندوق لسنة 2026</label><p>تقدير سنوي لدخل ثابت. راجع الدخل الخاضع ومبلغ الضريبة قبل الاعتماد. الأجر التأميني اختياري بين ٢٧٠٠ و١٦٧٠٠ جنيه.</p></>}
  <div className="pay-fields">{keys.map(k=><label key={k}>{labels[k]}<input name={k} type={fieldType(k)} min={fieldType(k)==='number'?0:undefined} step={fieldType(k)==='number'?'.01':undefined} defaultValue={String(chosen.items[k]??'')} autoComplete="off"/></label>)}</div></details>)}
@@ -90,5 +100,40 @@ export default function PayRun({s,month,logo,reload}:Props&{reload:()=>Promise<v
  {!owner&&run.stage==='submitted'&&<><input placeholder="ملاحظات المراجعة" value={reason} onChange={e=>note(e.target.value)}/>{btn('تمت المراجعة',()=>change('review'))}{btn('إرجاع للتعديل',()=>change('reject'),!reason.trim())}</>}
  {owner&&run.locked&&<><p>ملفات التحويل عامة للمراجعة. طابق الأعمدة مع نموذج البنك قبل الاستخدام. لا يتم إرسال أموال.</p>{btn('تحويلات Excel',()=>download('xlsx'))}{btn('تحويلات CSV',()=>download('transfers'))}{btn('قيود محاسبية CSV',()=>download('journal'))}</>}
  </>}
+ </details>
+}
+
+type Claim={employee:string;id:string;ref:string;amount:number;decision?:string;status:string};
+export function ExpenseClaims({s,month,reload}:Omit<Props,'logo'>&{reload:()=>Promise<void>}){
+ const owner=['owner','platform_owner'].includes(s.me.role);
+ const [list,update]=useState<Claim[]>([]),[busy,lock]=useState(false),[error,report]=useState('');
+ const closed=s.closedMonths.includes(month);
+ async function request(op:string,args:Record<string,unknown>={}){
+ const response=await getClient()!.rpc('payroll_claim',{t:s.company.id,m:month,op,args}).abortSignal(AbortSignal.timeout(18000));
+ if(response.error)throw Error(response.error.code);return response.data
+ }
+ async function perform(op:string,form?:HTMLFormElement,id?:string){
+ if(busy)return;lock(true);report('');
+ try{
+ if(form){const data=new FormData(form);await request(op,{id:id||crypto.randomUUID(),note:data.get('note'),amount:Number(data.get('amount'))});form.reset()}
+ update(await request('list'));
+ if(op==='approve')await reload()
+ }catch(e){report((e as Error).message==='23505'?'مرجع المصروف مسجل بالفعل.':'تعذر إتمام العملية. حدّث القائمة وراجع حالة الشهر.')}finally{lock(false)}
+ }
+ return <details className="pay-run expenses-four" onToggle={e=>{if(e.currentTarget.open)void perform('list')}}>
+ <summary>طلبات استرداد المصروفات · {month}</summary>
+ <button type="button" className="button" disabled={busy} onClick={()=>void perform('list')}>تحديث الطلبات</button>
+ <p role="status">{busy?'جارٍ التحديث…':error}</p>
+ {!owner&&!closed&&<form onSubmit={e=>{e.preventDefault();void perform('add',e.currentTarget)}}>
+ <label>مبلغ الإيصال <input type="number" required name="amount" min=".01" step=".01"/></label>
+ <label>المرجع ووصف المصروف <input name="note" required maxLength={180}/></label>
+ <button className="button primary" disabled={busy}>إرسال للمراجعة</button></form>}
+ {list.map(x=><section key={x.id}>
+ <b>{s.employees.find(e=>e.id===x.employee)?.name} · {x.amount} {s.company.policy.currency}</b>
+ <p>{x.ref} · {x.status==='approved'?'معتمد':x.status==='rejected'?'مرفوض':'قيد المراجعة'} {x.decision}</p>
+ {owner&&!closed&&x.status==='pending'&&<form onSubmit={e=>{e.preventDefault();const action=((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement)?.value;if(action)void perform(action,e.currentTarget,x.id)}}>
+ <input required name="note" placeholder="سبب القرار" maxLength={180}/>
+ <button className="button" value="approve" disabled={busy}>اعتماد وإضافة للمسير</button><button className="button" value="reject" disabled={busy}>رفض المصروف</button></form>}
+ </section>)}
  </details>
 }

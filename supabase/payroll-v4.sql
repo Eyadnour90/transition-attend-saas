@@ -12,10 +12,48 @@ alter table attend_private.pay4_runs enable row level security;
 alter table attend_private.pay4_log enable row level security;
 revoke all on attend_private.pay4_inputs,attend_private.pay4_runs,attend_private.pay4_log from public,anon,authenticated;
 
+create table attend_private.pay4_claims(
+ id uuid primary key,tenant uuid not null,employee uuid not null,period text not null,amount numeric(12,2) not null check(amount>0),ref text not null,
+ submitted uuid not null,created_at timestamptz default now(),status text default 'pending' check(status in ('pending','approved','rejected')),decision text,decided_by uuid,decided_at timestamptz,
+ foreign key(tenant,employee) references attend_private.employees(tenant_id,id),unique(tenant,employee,ref));
+alter table attend_private.pay4_claims enable row level security;
+revoke all on attend_private.pay4_claims from public,anon,authenticated;
+create index pay4_claims_period on attend_private.pay4_claims(tenant,period,employee);
+create function public.payroll_claim(t uuid,m text,op text default 'list',args jsonb default '{}')returns jsonb language plpgsql security definer set search_path='' as $$
+declare u uuid:=auth.uid();e uuid;r text;id0 uuid:=(args->>'id')::uuid;v attend_private.pay4_claims;amt numeric;memo text:=trim(args->>'note');
+begin
+ if m is null or m!~'^20[0-9]{2}-(0[1-9]|1[0-2])$' or u is null or attend_private.preview_employee() is not null then raise exception 'FORBIDDEN';end if;
+ if op<>'list' then perform 1 from attend_private.tenants where id=t for update;end if;
+ r:=attend_private.role_for(t);
+ if not attend_private.is_live(t) or r is null or r='support' then raise exception 'FORBIDDEN';end if;
+ select employee_id into e from attend_private.members where tenant_id=t and user_id=u;
+ if op='list' then return coalesce((select jsonb_agg(jsonb_build_object('id',id,'employee',employee,'amount',amount,'ref',ref,'status',status,'decision',decision)order by created_at desc) from attend_private.pay4_claims where tenant=t and period=m and (r in ('owner','platform_owner') or employee=e)),'[]');end if;
+ perform attend_private.unlocked(t,m||'-01');
+ if id0 is null or coalesce(length(memo),0) not between 1 and 180 then raise exception 'INVALID_CLAIM';end if;
+ if op='add' and e is not null and r not in('owner','platform_owner')then
+ amt:=(args->>'amount')::numeric;
+ if amt is null or amt not between 0.01 and 99999999 or amt<>round(amt,2)then raise exception 'INVALID_CLAIM';end if;
+ insert into attend_private.pay4_claims(id,tenant,employee,period,amount,ref,submitted)values(id0,t,e,m,amt,memo,u);
+ insert into attend_private.notices(tenant_id,user_id,title,body)select t,user_id,'طلب استرداد مصروفات',m from attend_private.members where tenant_id=t and role='owner';
+ elsif op in('approve','reject')and r in('owner','platform_owner')then
+ update attend_private.pay4_claims set status=case when op='approve'then 'approved'else 'rejected'end,decision=memo,decided_by=u,decided_at=now()
+ where id=id0 and tenant=t and period=m and status='pending' and submitted<>u returning * into v;
+ if not found then raise exception 'STALE_CLAIM';end if;
+ if op='approve' then
+ insert into attend_private.pay4_inputs(tenant,employee,period,items,changed_by)values(t,v.employee,m,'{}',u) on conflict do nothing;
+ update attend_private.pay4_runs set stage='draft',signature=null,approved_by=null where tenant=t and period=m;
+ end if;
+ insert into attend_private.notices(tenant_id,user_id,title,body)values(t,v.submitted,case when op='approve'then 'اعتماد المصروف'else 'رفض المصروف'end,memo);
+ else raise exception 'FORBIDDEN';end if;
+ return '{"ok":true}';
+end$$;
+revoke all on function public.payroll_claim(uuid,text,text,jsonb) from public,anon;
+grant execute on function public.payroll_claim(uuid,text,text,jsonb) to authenticated;
+
 create function attend_private.eg_salary_tax(annual numeric)returns numeric language plpgsql immutable set search_path='' as $$
 declare x numeric:=greatest(0,floor(annual/10)*10); cut numeric[]:=array[40000,55000,70000,200000,400000,1200000];rates numeric[]:=array[0,.1,.15,.2,.225,.25];lo numeric:=0;due numeric:=0;first_i int;
 begin
- first_i:=case when x>900000 then 6 when x>800000 then 5 when x>700000 then 4 when x>600000 then 3 when x>0 then 1 else 1 end;
+ first_i:=case when x>1200000 then 6 else 1 end;
  if x>600000 and x<=700000 then first_i:=2;
  elsif x>700000 and x<=800000 then first_i:=3;
  elsif x>800000 and x<=900000 then first_i:=4;
@@ -38,7 +76,10 @@ begin
  select items into v from attend_private.pay4_inputs where tenant=t and employee=e and period=m;
  v:=coalesce(v,'{}');
  a:=greatest(start_d,(v->>'joined')::date);z:=least(last_d,(v->>'left')::date);days:=greatest(0,z-a+1);
- normal:=coalesce((v->>'basic')::numeric,(profile->>'salary')::numeric,0);
+ if to_regprocedure('attend_private.transition_salary(uuid,uuid,text)') is not null then
+ execute 'select case when exists(select from attend_private.internal_companies where tenant_id=$1) then attend_private.transition_salary($1,$2,$3) end' into normal using t,e,m;
+ end if;
+ normal:=coalesce((v->>'basic')::numeric,normal,(profile->>'salary')::numeric,0);
  raise_amt:=round(normal*coalesce((v->>'raisePct')::numeric,0)/100,2);
  hourly:=attend_private.hourly_total(t,e,m);
  select count(*) filter(where attend_private.work_minutes(payload)>0 and day between a and z),
@@ -57,7 +98,7 @@ begin
  variable:=coalesce((v->>'variable')::numeric,0)+coalesce((v->>'commission')::numeric,0)+round(coalesce((v->>'sales')::numeric,0)*coalesce((v->>'commissionPct')::numeric,0)/100,2);
  incentives:=coalesce((v->>'monthly')::numeric,0)+coalesce((v->>'quarterly')::numeric,0);
  finalpay:=coalesce((v->>'severance')::numeric,0)+coalesce((v->>'leavePay')::numeric,0);
- expenses:=coalesce((v->>'expenses')::numeric,0);
+ expenses:=coalesce((v->>'expenses')::numeric,0)+(select coalesce(sum(amount),0) from attend_private.pay4_claims where tenant=t and employee=e and period=m and status='approved');
  bonus:=otherbon+allowance+variable+incentives+coalesce((v->>'retroPlus')::numeric,0)+finalpay;
  gross:=basic+bonus+ot;
  if v?'insured' then
@@ -107,6 +148,8 @@ begin
  where b.tenant_id=t and (not locked or frozen.employee_id is not null);
  if own then
  result:=result||jsonb_build_object('reviewers',coalesce((select jsonb_agg(jsonb_build_object('id',a.user_id,'name',b.payload->>'name'))from attend_private.members a join attend_private.employees b on b.id=a.employee_id and b.tenant_id=t where a.tenant_id=t and attend_private.pay4_hr(t,a.user_id)),'[]'),
+ 'templates',coalesce((select jsonb_agg(z)from(select distinct on (items->>'grade') items->>'grade' as grade,items->'minimum' as minimum,items->'maximum' as maximum from attend_private.pay4_inputs where tenant=t and items?'grade' order by items->>'grade',changed_at desc)z),'[]'),
+ 'lastTerms',(select jsonb_strip_nulls(jsonb_build_object('grade',i.items->'grade','minimum',i.items->'minimum','maximum',i.items->'maximum','basic',(coalesce((i.items->>'basic')::numeric,(b.payload->>'salary')::numeric)+round(coalesce((i.items->>'basic')::numeric,(b.payload->>'salary')::numeric)*coalesce((i.items->>'raisePct')::numeric,0)/100,2)),'title',i.items->'title','transport',i.items->'transport','housing',i.items->'housing','meals',i.items->'meals','bank',i.items->'bank','account',i.items->'account')) from attend_private.pay4_inputs i join attend_private.employees b on b.tenant_id=t and b.id=i.employee where i.tenant=t and i.employee=e and i.period<m order by i.period desc limit 1),
  'history',coalesce((select jsonb_agg(z)from(select event,period,stamp as at_time,actor,before_data-'account'-'bank' as prior,after_data-'account'-'bank' as updated from attend_private.pay4_log where tenant=t and employee=e order by stamp desc limit 50)z),'[]'));
  end if;
  return result;
@@ -124,14 +167,16 @@ begin
  else raise exception 'INVALID_PAY';end if;
  end loop;
  if (v->>'commissionPct')::numeric>100 or (v->>'raisePct')::numeric>1000 or (v->>'daily')::numeric<=0 or (v->>'minimum')::numeric>(v->>'maximum')::numeric then raise exception 'INVALID_PAY';end if;
- if (v?'taxable' or v?'insured' or v->>'tax'='true') and left(m,4)<>'2026' then raise exception 'REVIEW_TAX_YEAR';end if;
+ if (v?'taxable' or v?'insured' or v->>'tax'='true') and (left(m,4)<>'2026' or (select upper(payload->'policy'->>'currency') from attend_private.tenants where id=t) is distinct from 'EGP') then raise exception 'REVIEW_TAX_YEAR';end if;
  if v?'insured' and (v->>'insured')::numeric not between 2700 and 16700 then raise exception 'INVALID_INSURED';end if;
  if (v?'fine' and not v?'fineRef') or (v?'expenses' and not v?'expenseRef') or ((v?'retroPlus' or v?'retroMinus') and (not v?'retroMonth' or v->>'retroMonth'!~'^20[0-9]{2}-(0[1-9]|1[0-2])$' or v->>'retroMonth'>=m))then raise exception 'REFERENCE_REQUIRED';end if;
  if (v?'severance' or v?'leavePay') and not v?'left' then raise exception 'END_DATE_REQUIRED';end if;
  if v?'joined' and (v->>'joined')::date>=(to_date(m||'-01','YYYY-MM-DD')+interval '1 month') or (v->>'left')::date<(v->>'joined')::date or (v?'left' and to_char((v->>'left')::date,'YYYY-MM')<>m) then raise exception 'INVALID_DATE';end if;
  foreach k in array array['raiseDate','promotionDate'] loop
  if v?k and to_char((v->>k)::date,'YYYY-MM')<>m then raise exception 'INVALID_DATE';end if;end loop;
+ if v?'daily' and (v?'raisePct' or v?'basic') then raise exception 'INVALID_PAY';end if;
  if v?'account' and (not v?'bank' or v->>'account'!~'^[0-9A-Za-z]{6,34}$')then raise exception 'INVALID_BANK';end if;
+ if ((v?'raiseDate') and not v?'raisePct') or ((v?'promotionDate') and not v?'title')then raise exception 'INVALID_DATE';end if;
  select *into oldrow from attend_private.pay4_inputs where tenant=t and employee=e and period=m;
  if (args->>'revision')::int is distinct from coalesce(oldrow.revision,0) then raise exception 'STALE_PAY';end if;
  insert into attend_private.pay4_inputs(tenant,employee,period,items,changed_by)values(t,e,m,v,u)
@@ -173,6 +218,7 @@ create trigger zz_pay4_freeze before insert on attend_private.closed_payroll for
 create function attend_private.guard_pay4(t uuid,m text)returns void language plpgsql security definer set search_path='' as $$
 declare x attend_private.pay4_runs;
 begin
+ if exists(select from attend_private.pay4_claims where tenant=t and period=m and status='pending') then raise exception 'PENDING_EXPENSES';end if;
  select *into x from attend_private.pay4_runs where tenant=t and period=m;
  if found and (x.stage<>'approved' or x.signature is distinct from attend_private.pay4_digest(t,m) or not attend_private.pay4_hr(t,x.reviewer))then raise exception 'APPROVAL_REQUIRED';end if;
 end$$;
@@ -192,3 +238,27 @@ end$$;
 revoke all on function attend_private.pay4_freeze(),attend_private.guard_pay4(uuid,text),attend_private.eg_salary_tax(numeric),attend_private.pay4_line(uuid,uuid,text),attend_private.pay4_digest(uuid,text),attend_private.pay4_hr(uuid,uuid),public.payroll_four(uuid,text,text,jsonb) from public,anon,authenticated;
 grant execute on function public.payroll_four(uuid,text,text,jsonb) to authenticated;
 notify pgrst,'reload schema';
+-- Keep scoped aggregate queries in sync without returning private inputs.
+do $$
+declare f text:=pg_get_functiondef('attend_private.ask_payroll(uuid,date,date,uuid,uuid)'::regprocedure);
+ a text:='snapshots:=snapshots||jsonb_build_array(';
+begin
+ if strpos(f,a)=0 then raise exception 'ASK_PAYROLL_VERSION';end if;
+ execute replace(f,a,$q$
+ if not locked then
+ pay:=pay||coalesce((select jsonb_object_agg(z.id,attend_private.pay4_line(t,z.id,m))
+ from (select (xx->>'id')::uuid id from jsonb_array_elements(es) xx) z
+ where exists(select from attend_private.pay4_inputs i where i.tenant=t and i.employee=z.id and i.period=m)
+ or exists(select from attend_private.hourly_rates i where i.tenant_id=t and i.employee_id=z.id and i.month=m)),'{}'::jsonb);
+ end if;
+ select coalesce(jsonb_object_agg(x.key,jsonb_build_object('base',x.value->'base','deduction',x.value->'deduction','bonus',x.value->'bonus','overtime',x.value->'overtime','net',x.value->'net','loanDeduction',coalesce(x.value->'loanDeduction','0'::jsonb))),'{}'::jsonb)
+ into pay from jsonb_each(pay)x;
+ $q$||a);
+end$$;
+create function attend_private.pay4_basis() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ if exists(select from attend_private.pay4_inputs where tenant=new.tenant_id and employee=new.employee_id and period=new.month and items?'daily')then raise exception 'DAILY_HOURLY_CONFLICT';end if;
+ return new;
+end$$;
+revoke all on function attend_private.pay4_basis() from public,anon,authenticated;
+create trigger check_pay4_basis before insert or update on attend_private.hourly_rates for each row execute function attend_private.pay4_basis();

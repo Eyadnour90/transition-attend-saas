@@ -61,3 +61,27 @@ test('bank file requires closure and bank data, CSV protects text, journal balan
  assert.equal(journal(closed,f.month,'EGP').slice(1).reduce((n,x)=>n+Math.round(x[3]*100)-Math.round(x[4]*100),0),0);
  closed.rows[0].items={};assert.throws(()=>transferRows(closed,'EGP'))
 });
+test('expense claims block unresolved closing, protect privacy and are paid once',async()=>{
+ const f=await h.fixture(),w=await h.member(f),p=await h.member(f),id=crypto.randomUUID();
+ const run=(u,op)=>h.as(u,()=>h.rpc('payroll_claim',[f.tenant,f.month,op,{id,note:'Receipt 201',amount:125}]));
+ await run(w.user,'add');assert.equal((await run(p.user,'list')).length,0);
+ await assert.rejects(run(w.user,'approve'),/FORBIDDEN/);
+ const close=()=>h.command(f,{type:'month.close',month:f.month,reason:'QA'});
+ await assert.rejects(close(),/PENDING_EXPENSES/);
+ await run(f.owner,'approve');await assert.rejects(run(f.owner,'approve'),/STALE_CLAIM/);await close();
+ assert.equal((await h.snapshot(f)).frozenPayroll[w.id].net,12125)
+});
+test('aggregate answers match previews without private item details',async()=>{
+ const f=await h.fixture(),w=await h.member(f);
+ await call(f,'save',{employee:w.id,revision:0,items:{housing:150,account:'123456',bank:'Bank',title:'Promotion'}});
+ const from=f.month+'-01',to=new Date(Date.UTC(+f.month.slice(0,4),+f.month.slice(5),0)).toISOString().slice(0,10);
+ const report=await h.as(f.owner,()=>h.rpc('hodoory_ask_payroll',[f.tenant,from,to,null,w.id]));
+ assert.equal(report.snapshots[0].state.reportPayroll[w.id].net,12150);
+ assert.equal(JSON.stringify(report).includes('Promotion'),false);
+});
+test('hourly rate cannot invalidate a daily employee workspace',async()=>{
+ const f=await h.fixture(),w=await h.member(f);
+ await call(f,'save',{employee:w.id,revision:0,items:{daily:250}});
+ await assert.rejects(h.command(f,{type:'hourly.set',employeeId:w.id,month:f.month,rate:100}),/DAILY_HOURLY_CONFLICT/);
+ assert.ok((await h.snapshot(f)).pay4[w.id])
+});
