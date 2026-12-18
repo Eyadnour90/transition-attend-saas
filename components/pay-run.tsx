@@ -1,0 +1,94 @@
+'use client';
+import {useState,useRef} from 'react';
+import type {Snapshot} from '../lib/types';
+import {getClient} from '../lib/client';
+import {groups,labels,fieldType,slip,transferRows,journal,csv,type Fields,type Run,type Line} from '../lib/pay-run';
+type Props={s:Snapshot;month:string;logo:string};
+const stage:Record<string,string>={draft:'مسودة',submitted:'بانتظار المراجع',reviewed:'بانتظار المالك',approved:'معتمد',returned:'مرتجع للتعديل',closed:'مقفول'};
+const context=({s,month,logo}:Props)=>({company:s.company.name,logo,lang:'ar' as const,from:month+'-01',to:new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).toISOString().slice(0,10),generatedAt:new Date().toISOString(),filters:month});
+export function PayPDF({s,month,logo,name,line}:{name:string;line:Line}&Props){
+ const [msg,set]=useState('');
+ async function print(){
+ set('جارٍ تجهيز الملف…');
+ try{
+ const {exportReportPDF}=await import('../lib/report-export');
+ const closed=s.closedMonths.includes(month);
+ await exportReportPDF({title:'مفردات مرتب · '+name+' · '+month,headers:['البند','القيمة'],rows:slip(line),currency:s.company.policy.currency,summary:[{label:'حالة المسير',value:closed?'مقفول':'مسودة غير معتمدة'},{label:'صافي المستحق',value:line.net}],notes:['التفاصيل أسفل الصافي داخلة في الإجماليات.','اعتماد مسؤول الموارد البشرية ____________________']},context({s,month,logo}));set('')
+ }catch{set('تعذر تجهيز الملف')}
+ }
+ return <><button type="button" className="button" onClick={()=>void print()}>مفردات المرتب PDF</button><span role="status">{msg}</span></>
+}
+export default function PayRun({s,month,logo,reload}:Props&{reload:()=>Promise<void>}){
+ const owner=['owner','platform_owner'].includes(s.me.role),[run,set]=useState<Run>(),[who,pick]=useState(''),[busy,lock]=useState(false),[msg,tell]=useState(''),[reviewer,assign]=useState(''),[reason,note]=useState(''),dirty=useRef(false);
+ const chosen=run?.rows.find(x=>x.employee===who);
+ async function rpc(op:string,args:Record<string,unknown>={}){
+ const {data,error}=await getClient()!.rpc('payroll_four',{t:s.company.id,m:month,op,args}).abortSignal(AbortSignal.timeout(20000));
+ if(error)throw Error(error.message);return data
+ }
+ async function act(fn:()=>Promise<void>){
+ if(busy)return;lock(true);tell('');
+ try{await fn()}catch(e){
+ const code=(e as Error).message;
+ tell(({FORBIDDEN:'المراجعة غير مسندة لحسابك.',STALE_PAY:'اتغيرت البيانات. حدّث المسير قبل الحفظ.',INVALID_INSURED:'راجع حد الأجر التأميني لسنة 2026.',GRADE_RANGE:'الأجر خارج حدود الشريحة.',MONTH_CLOSED:'الشهر مقفول.',REFERENCE_REQUIRED:'أضف مرجع المخالفة أو المصروف أو الشهر السابق.',DAILY_HOURLY_CONFLICT:'ألغِ الأجر بالساعة لهذا الشهر قبل تسجيل أجر يومي.',REVIEW_TAX_YEAR:'راجع قواعد السنة الجديدة قبل التطبيق.',END_DATE_REQUIRED:'أدخل آخر يوم عمل.',INVALID_BANK:'راجع اسم البنك ورقم الحساب.',INVALID_DATE:'راجع تواريخ الخدمة والتغييرات.'} as Record<string,string>)[code]||(/^[\u0600-\u06ff]/.test(code)?code:'تعذر التنفيذ. راجع البيانات وحدّث المسير.'))
+ }finally{lock(false)}
+ }
+ async function load(id=who){
+ const next:Run=await rpc('view',{employee:id||null});set(next);pick(id);assign(next.reviewer||'');dirty.current=false
+ }
+ function canLeave(){return !dirty.current||confirm('تجاهل التعديلات غير المحفوظة؟')}
+ async function change(op:string){
+ if(dirty.current)throw Error('احفظ التعديلات أولًا');
+ await rpc(op,{reviewer,reason,signature:run?.signature});await load();note('');tell('اتحدثت حالة المسير')
+ }
+ async function save(form:HTMLFormElement){
+ if(!chosen)return;
+ const items:Fields={};
+ for(const [k,x] of new FormData(form)){
+ const v=String(x).trim();if(v)items[k]=k==='tax'?true:fieldType(k)==='number'?Number(v):v
+ }
+ await rpc('save',{items,employee:who,revision:chosen.revision});dirty.current=false;
+ await load();await reload();tell('تم حفظ مكونات الشهر وإعادة حساب الصافي')
+ }
+ async function download(kind:string){
+ if(!run?.locked)throw Error('أقفل الشهر أولًا');
+ const cur=s.company.policy.currency;
+ const rows=kind==='journal'?journal(run,month,cur):transferRows(run,cur);
+ if(kind==='xlsx'){
+ const {default:Excel}=await import('exceljs/dist/exceljs.bare.min.js');
+ const book=new Excel.Workbook(),sheet=book.addWorksheet('Transfers');
+ sheet.addRows(rows);sheet.getColumn(4).numFmt='@';sheet.getColumn(4).width=38;
+ const blob=new Blob([await book.xlsx.writeBuffer() as ArrayBuffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ file(blob,'transfers-'+month+'.xlsx')
+ }else file(new Blob([csv(rows)],{type:'text/csv;charset=utf-8'}),kind+'-'+month+'.csv')
+ }
+ function file(blob:Blob,name:string){const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
+ const btn=(label:string,fn:()=>Promise<void>,disabled=false)=><button className="button" type="button" disabled={busy||disabled} onClick={()=>void act(fn)}>{label}</button>;
+ return <details className="pay-run" onToggle={ev=>{if(ev.currentTarget.open&&!run)void act(()=>load())}}>
+ <summary>إدارة مسير الرواتب · {month}</summary>
+ <p role="status">{busy?'جارٍ التحديث…':msg}</p>
+ {btn('تحديث المسير',async()=>{if(canLeave())await load()})}
+ {run&&<>
+ <strong> {stage[run.stage]} · {run.rows.length} موظف</strong>
+ {run.note&&<p>{run.note}</p>}
+ <div className="table-scroll"><table><thead><tr>{['الموظف','الصافي','السابق المقفول','الفرق','تكلفة الشركة','المراجعة'].map(x=><th key={x}>{x}</th>)}</tr></thead>
+ <tbody>{run.rows.map(x=><tr key={x.employee}><td>{btn(x.name,async()=>{if(canLeave())await load(x.employee)})}</td><td>{x.line.net}</td><td>{x.previous??'—'}</td><td>{x.previous==null?'—':(x.line.net-x.previous).toFixed(2)}</td><td>{x.line.employerCost??'—'}</td><td>{x.line.pending||x.line.net<0?'راجع السجل':'—'}</td></tr>)}</tbody></table></div>
+ {chosen&&<div key={chosen.employee+'-'+chosen.revision}>
+ <h3>{chosen.name} · {month}</h3>
+ <div className="pay-fields">{slip(chosen.line).map(([k,v])=><span key={String(k)}>{k} <b>{v}</b></span>)}</div>
+ <PayPDF s={s} month={month} logo={logo} name={chosen.name} line={chosen.line}/>
+ {owner&&!run.locked&&<form onChange={()=>{dirty.current=true}} onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget;void act(()=>save(form))}}>
+ <p>القيم لهذا الشهر فقط. الأساسي الفارغ يستخدم مرتب الموظف. التناسب بعدد أيام التقويم شاملًا أول وآخر يوم. البدلات مبالغ الشهر الفعلية، والزيادة تخص كامل الأساسي قبل التناسب.</p>
+ {groups.map(([title,...keys])=><details key={title}><summary>{title}</summary>
+ {keys.includes('taxable')&&<><label><input type="checkbox" name="tax" defaultChecked={chosen.items.tax===true}/>تقدير ضريبة مصر والصندوق لسنة 2026</label><p>تقدير سنوي لدخل ثابت. راجع الدخل الخاضع ومبلغ الضريبة قبل الاعتماد. الأجر التأميني اختياري بين ٢٧٠٠ و١٦٧٠٠ جنيه.</p></>}
+ <div className="pay-fields">{keys.map(k=><label key={k}>{labels[k]}<input name={k} type={fieldType(k)} min={fieldType(k)==='number'?0:undefined} step={fieldType(k)==='number'?'.01':undefined} defaultValue={String(chosen.items[k]??'')} autoComplete="off"/></label>)}</div></details>)}
+ <button disabled={busy} className="button primary">حفظ مكونات الشهر</button></form>}
+ {owner&&<details><summary>سجل تغيرات الأجر والترقيات</summary>{run.history?.map((h,i)=><div key={i}><b>{h.period} · {new Date(h.at_time).toLocaleString('ar-EG')}</b>{Array.from(new Set([...Object.keys(h.prior||{}),...Object.keys(h.updated||{})])).filter(k=>h.prior?.[k]!==h.updated?.[k]).map(k=><p key={k}>{labels[k]||k} · {String(h.prior?.[k]??'—')} ← {String(h.updated?.[k]??'—')}</p>)}</div>)}</details>}
+ </div>}
+ {!run.locked&&owner&&<><p>إرسال المسير يفعّل المراجعة لهذا الشهر. أي تعديل بعد المراجعة يستدعي إعادة الاعتماد.</p>
+ <select value={reviewer} aria-label="مراجع الرواتب" onChange={e=>assign(e.target.value)}><option value="">اختَر HR مفوّضًا بإقفال الشهر</option>{run.reviewers?.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
+ {btn('إرسال للمراجعة',()=>change('submit'),!reviewer)}{run.stage==='reviewed'&&btn('اعتماد المالك',()=>change('approve'))}</>}
+ {!owner&&run.stage==='submitted'&&<><input placeholder="ملاحظات المراجعة" value={reason} onChange={e=>note(e.target.value)}/>{btn('تمت المراجعة',()=>change('review'))}{btn('إرجاع للتعديل',()=>change('reject'),!reason.trim())}</>}
+ {owner&&run.locked&&<><p>ملفات التحويل عامة للمراجعة. طابق الأعمدة مع نموذج البنك قبل الاستخدام. لا يتم إرسال أموال.</p>{btn('تحويلات Excel',()=>download('xlsx'))}{btn('تحويلات CSV',()=>download('transfers'))}{btn('قيود محاسبية CSV',()=>download('journal'))}</>}
+ </>}
+ </details>
+}

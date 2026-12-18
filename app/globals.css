@@ -39,3 +39,12 @@ html,body{overflow-x:hidden}
 
 
 .push-enabled{color:#b22f40!important;background:#fff0f2!important;border-color:#e9a9b2!important}.user-preview-banner{position:sticky;top:0;z-index:1000;padding:12px 20px;background:#fff2c4;color:#503e0a;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}.preview-picker{display:grid;gap:10px;max-height:65vh;overflow:auto}.preview-picker button{justify-content:space-between}
+
+.pay-run{background:var(--card,#fff);padding:16px;border:1px solid #b18a3644;border-radius:16px;margin-block:14px;min-width:0}
+.pay-run summary{cursor:pointer;font-weight:700;padding:10px 0}
+.pay-run details{padding-block:6px;border-top:1px solid #b18a362e}
+.pay-run p{margin:8px 0;line-height:1.8}
+.pay-run button{margin:4px;max-width:100%}
+.pay-run input:not([type=checkbox]),.pay-run select{padding:9px;border:1px solid #b18a3666;border-radius:9px;max-width:100%;font:inherit}
+.pay-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;padding-block:8px}
+.pay-fields label,.pay-fields span{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
