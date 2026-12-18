@@ -38,7 +38,7 @@ try{
  docker(['pg_restore','-U','supabase_admin','-d',target,'--exit-on-error'],Buffer.from(recovered.dump,'base64'));
  const targetUrl=new URL(dbUrl);targetUrl.pathname='/'+target;restored=new pg.Client({connectionString:targetUrl.href});await restored.connect();
  const tables=(await source.query("select schemaname,tablename from pg_tables where schemaname in('attend_private','auth','storage') order by 1,2")).rows;
- for(const t of tables){const q='"'+t.schemaname+'"."'+t.tablename+'"';const fingerprint=async db=>(await db.query('select count(*)::int n,md5(coalesce(string_agg(row_to_json(t)::text,E\'\\n\' order by row_to_json(t)::text),\'\')) hash from '+q+' t')).rows[0];assert.deepEqual(await fingerprint(restored),await fingerprint(source),'RESTORED_TABLE '+q);}
+ for(const t of tables){const q='"'+t.schemaname+'"."'+t.tablename+'"';const fingerprint=async db=>(await db.query('select count(*)::int n,md5(coalesce(string_agg(row_to_json(qa_restore_row)::text,E\'\\n\' order by row_to_json(qa_restore_row)::text),\'\')) hash from '+q+' qa_restore_row')).rows[0];assert.deepEqual(await fingerprint(restored),await fingerprint(source),'RESTORED_TABLE '+q);}
  const security=async db=>(await db.query("select c.relname,c.relrowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='attend_private' and c.relkind='r' order by c.relname")).rows;
  assert.deepEqual(await security(restored),await security(source));assert((await security(restored)).every(r=>r.relrowsecurity));
  const privileges=async db=>(await db.query("select routine_name,grantee,privilege_type from information_schema.routine_privileges where routine_schema='public' order by 1,2,3")).rows;
