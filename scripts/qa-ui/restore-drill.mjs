@@ -50,6 +50,7 @@ try{
  const item=recovered.objects.find(o=>o.path==='qa-restore/sentinel.pdf');assert(item);
  r=await admin.storage.from(item.bucket).upload(item.path,Buffer.from(item.bytes,'base64'),{contentType:'application/pdf'});assert.ifError(r.error);
  const downloaded=await admin.storage.from(item.bucket).download(item.path);assert.ifError(downloaded.error);assert.equal(digest(Buffer.from(await downloaded.data.arrayBuffer())),item.sha256);
+ await (await import('./attendance-burst.mjs')).attendanceBurst(restored,targetUrl);
  report.passed=true;report.tablesVerified=tables.length;report.storageObjects=objects.length;report.databaseDumpBytes=raw.length;report.encryptedArchiveBytes=encrypted.length;report.corruptionRejected=true;report.rlsPreserved=true;report.publicRoutineGrantsPreserved=true;report.storageBytesRecovered=true;
  console.log(JSON.stringify(report));
 }finally{
