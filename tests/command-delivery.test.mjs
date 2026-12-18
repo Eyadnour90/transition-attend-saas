@@ -19,3 +19,8 @@ test('round 3: a rejected write never reports success or refreshes; pending iden
  let committed=false,reads=0;await assert.rejects(commitAndRefresh(async()=>{throw Error('FORBIDDEN')},async()=>{reads++},()=>{committed=true}),/FORBIDDEN/);assert.equal(committed,false);assert.equal(reads,0);
  const deliver=createCommandDelivery(),keys=[];for(const userId of['actor-a','actor-b'])await assert.rejects(deliver({userId,tenantId:'tenant',body:{type:'example'},send:async key=>{keys.push(key);throw Error('OFFLINE')}}),/OFFLINE/);assert.notEqual(keys[0],keys[1]);
 });
+test('simultaneous taps share one in-flight operation and release on success',async()=>{
+ const deliver=createCommandDelivery();let calls=0;
+ const options={userId:'one',tenantId:'two',body:{type:'example'},send:async()=>++calls};
+ assert.deepEqual(await Promise.all([deliver(options),deliver(options)]),[1,1]);assert.equal(await deliver(options),2)
+});

@@ -5,6 +5,7 @@ const cli=join(import.meta.dirname,'node_modules/.bin/supabase');await mkdir(wor
 const path=join(work,'supabase/config.toml');let cfg=await readFile(path,'utf8');
 function setting(section,key,value){const pattern=new RegExp('(\\['+section.replaceAll('.','\\.')+'\\][\\s\\S]*?\\n)'+key+'\\s*=.*');if(!pattern.test(cfg))throw Error('CONFIG_KEY_MISSING '+section+'.'+key);cfg=cfg.replace(pattern,'$1'+key+' = '+value)}
 cfg=cfg.replace(/^project_id\s*=.*$/m,'project_id = "hodoory-ui-ci"');setting('auth','site_url','"http://127.0.0.1:4173"');setting('auth','additional_redirect_urls','["http://127.0.0.1:4173/**"]');setting('db.seed','enabled','false');setting('auth.email','enable_confirmations','true');setting('auth.rate_limit','email_sent','100');setting('auth.rate_limit','sign_in_sign_ups','1000');
+setting('auth.mfa.totp','enroll_enabled','true');setting('auth.mfa.totp','verify_enabled','true');
 // Cloudflare metadata does not exist locally. Adapt only the copied portal's
 // rate-limit identity. Real Auth, memberships, SQL permissions and RPCs remain.
 for(const name of['_shared','company-portal','attendance-media','employee-documents','public-config','billing-checkout','billing-enroll','billing-webhook'])await cp(join(repo,'supabase/functions',name),join(work,'supabase/functions',name),{recursive:true});

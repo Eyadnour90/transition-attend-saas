@@ -3,7 +3,7 @@ const work=process.env.HODOORY_UI_WORKDIR;if(!work)throw Error('LOCAL_STACK_REQU
 for(const address of[url,dbUrl])if(!address||!['127.0.0.1','localhost'].includes(new URL(address).hostname))throw Error('LOOPBACK_ONLY');if(new URL(url).port!=='54321'||new URL(dbUrl).port!=='54322'||!anon||!secret)throw Error('ISOLATED_CONFIG_INVALID');
 for(const value of[anon,secret,dbUrl])console.log('::add-mask::'+value);
 const db=new pg.Client({connectionString:dbUrl});await db.connect();
-try{for(const file of [...SCHEMA_FILES,'device-policy.sql','delegated-review.sql','staff-controls.sql']){try{await db.query(await readFile(new URL('../../supabase/'+file,import.meta.url),'utf8'))}catch(e){throw Error('REAL_SUPABASE_SCHEMA '+file+': '+e.message)}}await db.query("notify pgrst,'reload schema'");}catch(e){await db.end();throw e}
+try{for(const file of [...SCHEMA_FILES,'device-policy.sql','delegated-review.sql','staff-controls.sql','phase-one.sql']){try{await db.query(await readFile(new URL('../../supabase/'+file,import.meta.url),'utf8'))}catch(e){throw Error('REAL_SUPABASE_SCHEMA '+file+': '+e.message)}}await db.query("notify pgrst,'reload schema'");}catch(e){await db.end();throw e}
 const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}}),client=()=>createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}}),password='QA-'+crypto.randomUUID()+'-aA9!';console.log('::add-mask::'+password);
 const rpc=async(c,name,args)=>{for(let i=0;i<12;i++){const r=await c.rpc(name,args);if(!r.error)return r.data;if(r.error.code==='PGRST202'){await new Promise(r=>setTimeout(r,500));continue}throw Error(name+': '+r.error.message)}throw Error('REST_SCHEMA_CACHE_TIMEOUT')};
 const command=(c,t,body)=>rpc(c,'attend_command',{p_tenant:t,p_request:crypto.randomUUID(),p_body:body}),login=async(email)=>{const c=client(),r=await c.auth.signInWithPassword({email,password});if(r.error)throw Error('LOCAL_AUTH_LOGIN '+r.error.message);return c};
@@ -41,6 +41,7 @@ await db.query(`create table attend_private.qa_gateway_requests(id uuid primary 
  create function public.qa_provider_capture(p_body jsonb,p_order bigint)returns void language sql security definer set search_path='' as $$insert into attend_private.qa_gateway_requests values((p_body->>'special_reference')::uuid,p_order,p_body)$$;
  revoke all on function public.qa_provider_capture(jsonb,bigint)from public,anon,authenticated;
  grant execute on function public.qa_provider_capture(jsonb,bigint)to service_role;notify pgrst,'reload schema';`);
+await (await import("./health-check.mjs")).verify({companies,login,rpc});
 console.log('Local Auth fixtures ready: 20 companies / 144 employees / 121 accounts.');
 }finally{await db.end()}
 

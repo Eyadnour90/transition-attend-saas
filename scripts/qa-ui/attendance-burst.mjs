@@ -14,12 +14,13 @@ export async function attendanceBurst(db,url){
  insert into auth.sessions(id,user_id,created_at,updated_at)select s,u,now(),now() from staff;
  insert into attend_private.employees(id,tenant_id,payload)select e,t,jsonb_build_object('name','Burst','role','employee','email',u||'@example.invalid','active',true,'salary',10000,'branchId',b,'leaveBalance',21,'permissionBalance',4)from staff;
  insert into attend_private.members(tenant_id,user_id,employee_id,role,branch_id)select t,u,e,'employee',b from staff;
+ insert into attend_private.media(id,tenant_id,user_id,employee_id,object_path,kind,expires_at)select e,t,u,e,'synthetic/'||e||'.jpg','in',now()+interval '72 hours' from staff;
  create function public.qa_loopback_punch(co uuid,person uuid,who uuid,sess uuid)returns void language plpgsql as $$
- declare photo uuid:=gen_random_uuid();
+ declare photo uuid:=person;
  begin
  perform set_config('request.jwt.claims',jsonb_build_object('sub',who,'session_id',sess,'role','authenticated','aal','aal1')::text,true);
  perform set_config('request.jwt.claim.sub',who::text,true);
- insert into attend_private.media(id,tenant_id,user_id,employee_id,object_path,kind,expires_at)values(photo,co,who,person,'synthetic/'||photo||'.jpg','in',now()+interval '72 hours');
+
  perform public.attend_command(co,gen_random_uuid(),jsonb_build_object('type','attendance.clock','employeeId',person,'action','in','mediaId',photo,'position',jsonb_build_object('latitude',30,'longitude',31,'accuracy',3,'timestamp',extract(epoch from now())*1000)));
  end$$;`);
  const pool=new pg.Pool({connectionString:url.href,max:20});
