@@ -9,3 +9,17 @@
 
 - [ ] Store employee files automatically in private Cloudflare R2, including IDs, insurance paperwork and scans. Keep tenant, employee, object key and metadata in Supabase. Authorize every retrieval by company and role. Use short-lived access and fast private previews. Plan migration of existing files with integrity checks. Track actual storage and request costs. Keep independent backups separate from primary storage.
 - [ ] Compress image uploads automatically throughout Hodoory, including attendance photos and employee documents. Preserve orientation, readable small print and codes. Test Arabic IDs, both sides, and mobile photos. Keep original quality if compression would impair readability. Preserve non-image documents and report failures without losing the upload. Measure bytes saved and retrieval latency.
+
+## المتبقي من المجموعة الأولى لحضوري — 18 ديسمبر 2026
+
+من الـ15 نقطة الأصلية، اكتملت 11 حسب آخر متابعة.
+
+- [ ] جزئي — اختبار ميداني على أجهزة iPhone وAndroid حقيقية.
+- [ ] جزئي — متابعة تكلفة التخزين الفعلية.
+- [ ] مؤجل — النسخ الاحتياطي الخارجي التلقائي المستقل.
+- [ ] مؤجل — استرجاع بيانات شركة واحدة بشكل مستقل.
+
+إضافتان معتمدتان خارج عدد الـ15 ولسه ما اتنفذوش.
+
+- [ ] تخزين ملفات الموظفين والبطاقات والتأمينات تلقائيًا على Cloudflare R2 وربطها بـSupabase لاستدعائها بسرعة.
+- [ ] ضغط الصور تلقائيًا في السيستم كله مع الحفاظ على وضوح المستندات.
