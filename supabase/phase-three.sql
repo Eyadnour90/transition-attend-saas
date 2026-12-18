@@ -146,6 +146,20 @@ begin
 end$$;
 revoke all on function public.shift_info(uuid,uuid) from public,anon;
 grant execute on function public.shift_info(uuid,uuid) to authenticated;
+create function attend_private.punch_evidence(prior jsonb,loc jsonb,action text) returns jsonb
+language plpgsql set search_path='' as $$
+declare tm timestamptz:=clock_timestamp(); secs numeric; distance_m numeric; origin jsonb;
+begin
+ if action='in' then return jsonb_build_object('punchStart',tm);end if;
+ if action<>'out' or prior->>'punchStart' is null then return '{}';end if;
+ secs:=extract(epoch from tm-(prior->>'punchStart')::timestamptz);
+ origin:=prior->'position';
+ if origin is not null and secs>0 and secs<3600 then
+ distance_m:=6371000*2*asin(sqrt(least(1,power(sin(radians(((origin->>'latitude')::numeric-(loc->>'latitude')::numeric)/2)),2)+cos(radians((loc->>'latitude')::numeric))*cos(radians((origin->>'latitude')::numeric))*power(sin(radians(((origin->>'longitude')::numeric-(loc->>'longitude')::numeric)/2)),2))));
+ end if;
+ return jsonb_build_object('punchEnd',tm,'reviewTravel',coalesce(distance_m>greatest(500,secs*100),false));
+end$$;
+revoke all on function attend_private.punch_evidence(jsonb,jsonb,text) from public,anon,authenticated;
 do $$
 declare f text:=pg_get_functiondef('attend_private.command(uuid,uuid,jsonb)'::regprocedure);
 a text:=$x$elsif kind='schedule.save'then$x$;
@@ -159,6 +173,9 @@ begin
  loc:=loc-'qr';
  $x$);
  f:=replace(f,z,$x$if old?'pauseAt' and (kind='attendance.manual' or c->>'action'='out')then raise exception 'PAUSE_ACTIVE';end if;$x$||z);
+ if strpos(f,$x$if kind='attendance.clock'then val:=val||jsonb_build_object('photoPath'$x$)=0 then raise exception 'PUNCH_VERSION';end if;
+ f:=replace(f,$x$if kind='attendance.clock'then val:=val||jsonb_build_object('photoPath'$x$,$x$if kind='attendance.manual'then val:=val-'punchStart'-'punchEnd'-'reviewTravel';end if;
+ if kind='attendance.clock'then val:=val||attend_private.punch_evidence(old,loc,c->>'action')||jsonb_build_object('photoPath'$x$);
  execute f;
 end$$;
 notify pgrst,'reload schema';

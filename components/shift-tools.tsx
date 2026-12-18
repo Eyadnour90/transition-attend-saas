@@ -81,7 +81,7 @@ export default function ShiftTools({state:s,day,month,ar,save,scan}:Props){
  <details><summary>{tr('الجدول الشهري','Monthly calendar')}</summary>
  {Array.from({length:new Date(month+'-01T00:00:00Z').getUTCMonth()>=0?new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate():0},(_,i)=>{
  const d=datePlus(month+'-01',i),record=personal.find(x=>x.day===d),pol=record?.policy||schedulePolicy(s,id,d),net=record&&netMinutes(record);
- return <p key={d} dir="ltr">{d} · {d<day&&!record?.policy?'—':pol.weekdays.includes(new Date(d).getUTCDay())?pol.start+' – '+pol.end:tr('راحة','Off')} · {net==null?'—':net+' min'}</p>
+ return <p key={d} dir="ltr">{record?.reviewTravel&&tr("راجع المسافة بين الدخول والخروج · ","Review travel distance · ")}{d} · {d<day&&!record?.policy?'—':pol.weekdays.includes(new Date(d).getUTCDay())?pol.start+' – '+pol.end:tr('راحة','Off')} · {net==null?'—':net+' min'}</p>
  })}
  </details>
  {manage&&<details><summary>{tr('تناوب الشيفتات','Rotating shifts')}</summary>

@@ -57,3 +57,27 @@ test('one-day swap restores original shifts, deputy cannot cross tenants',async(
  const time=async(x,i)=>(await db.query("select attend_private.employee_policy($1,$2,$3)->>'start' s",[f.tenant,x.id,datePlus(f.today,i)])).rows[0].s;
  assert.equal(await time(a,1),'09:00');assert.equal(await time(b,1),'11:00');assert.equal(await time(a,2),'11:00');assert.equal(await time(b,2),'09:00')
 });
+test('real clock path rejects fabricated metadata and expired codes while preserving evidence',async()=>{
+ const f=await h.fixture(),w=await h.member(f),b=(await h.snapshot(f)).branches[0];
+ await h.command(f,{type:'shift.rules',employeeId:w.id,sites:[],days:[],qr:true});
+ const media=await h.as(w.user,()=>h.rpc('attend_service',['media.register',{tenantId:f.tenant,userId:w.user,employeeId:w.id,kind:'in',path:'qa/'+crypto.randomUUID()+'.jpg'}]),'service_role');
+ const punch=props=>h.command(f,{type:'attendance.clock',action:'in',employeeId:w.id,mediaId:media.id,position:{latitude:b.lat,longitude:b.lng,accuracy:2,timestamp:Date.now(),...props}},w.user);
+ const code=async()=> (await h.as(f.owner,()=>h.rpc('shift_info',[f.tenant,b.id]))).token;
+ await assert.rejects(punch({mocked:true}),/INVALID_LOCATION/);
+ await assert.rejects(punch({}),/QR_REQUIRED/);
+ const old=await code();
+ await db.query('update attend_private.clock_codes set expires=now() where tenant_id=$1',[f.tenant]);
+ await assert.rejects(punch({qr:old}),/QR_REQUIRED/);
+ await punch({qr:await code()});
+ const row=(await h.snapshot(f)).records.find(x=>x.employeeId===w.id);
+ assert.ok(row.inTime);assert.equal(row.position?.qr,undefined)
+});
+test('delegated manager rights expire with principal and cannot be re-issued',async()=>{
+ const f=await h.fixture(),a=await h.member(f,'manager'),b=await h.member(f,'manager'),w=await h.member(f);
+ const grant=(u,employee,rights)=>h.as(u,()=>h.rpc('hodoory_reviews',[f.tenant,'set',{employee,rights}]));
+ await grant(f.owner,a.id,['arrival']);
+ await h.command(f,{type:'shift.deputy',employeeId:a.id,deputy:b.id,from:f.today,until:f.today});
+ const check=async()=> (await db.query("select attend_private.is_reviewer($1,$2,'arrival') ok",[f.tenant,b.id])).rows[0].ok;
+ assert.equal(await check(),true);await assert.rejects(grant(b.user,w.id,['arrival']),/FORBIDDEN/);
+ await grant(f.owner,a.id,[]);assert.equal(await check(),false)
+});

@@ -3,8 +3,12 @@ export function datePlus(day:string,n:number){
  if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==day)throw Error('DATE');
  d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)
 }
-export function netMinutes(row:{inTime:string;outTime:string;pauseSeconds?:number;pauseAt?:string}){
+export function netMinutes(row:{punchStart?:string;punchEnd?:string;inTime:string;outTime:string;pauseSeconds?:number;pauseAt?:string}){
  if(!row.inTime||!row.outTime||row.pauseAt)return null;
+ if(row.punchStart&&row.punchEnd){
+ const seconds=(Date.parse(row.punchEnd)-Date.parse(row.punchStart))/1000-(row.pauseSeconds||0);
+ return Number.isFinite(seconds)&&seconds>=0?Math.floor(seconds/60):null
+ }
  const mins=(s:string)=>Number(s.slice(0,2))*60+Number(s.slice(3,5));
  const delta=mins(row.outTime)-mins(row.inTime);
  return Math.max(0,Math.floor(((delta<0?delta+1440:delta)*60-(row.pauseSeconds||0))/60))
