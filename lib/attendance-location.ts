@@ -1,4 +1,4 @@
-export function attendanceLocation(signal:AbortSignal):Promise<GeolocationPosition>{
+export function attendanceLocation(signal:AbortSignal,afterTimestamp=0):Promise<GeolocationPosition>{
  return new Promise((resolve,reject)=>{
   const geo=navigator.geolocation;
   if(!geo||signal.aborted){reject(Error('INVALID_LOCATION'));return}
@@ -17,7 +17,7 @@ export function attendanceLocation(signal:AbortSignal):Promise<GeolocationPositi
     const id=geo.watchPosition(p=>{
      if(version!==current||done)return;
      const {latitude,longitude,accuracy}=p.coords;
-     if([latitude,longitude,accuracy,p.timestamp].every(Number.isFinite)&&accuracy>0&&accuracy<=50&&Math.abs(Date.now()-p.timestamp)<=30000)finish(p);
+     if([latitude,longitude,accuracy,p.timestamp].every(Number.isFinite)&&p.timestamp>afterTimestamp&&accuracy>0&&accuracy<=50&&Math.abs(Date.now()-p.timestamp)<=30000)finish(p);
     },e=>{if(version!==current||done)return;if(e.code===1)finish();else{stop();interval=setTimeout(start,1000)}},{enableHighAccuracy:true,maximumAge:0,timeout:9000});
     if(done||version!==current)geo.clearWatch(id);else watcher=id;
    }catch{finish()}

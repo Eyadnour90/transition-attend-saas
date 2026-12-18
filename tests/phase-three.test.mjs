@@ -122,3 +122,14 @@ test('overlapping break and scheduled split gap are deducted only once',async()=
  const x={policy:{timezone:'UTC',firstEnd:'12:00',secondStart:'14:00'},inTime:'09:00',outTime:'18:00',punchStart:at('09:00'),punchEnd:at('18:00'),pauseSeconds:1800,intervals:[{kind:'break',from:at('11:45'),to:at('12:15')}]};
  assert.equal((await db.query('select attend_private.work_minutes($1) mins',[x])).rows[0].mins,405)
 });
+test('location watcher skips old timestamp until receiving a fresh fix',async()=>{
+ const {attendanceLocation}=await import('../lib/attendance-location.ts');
+ const old=Object.getOwnPropertyDescriptor(navigator,'geolocation');
+ let cleared=false;
+ try{
+ Object.defineProperty(navigator,'geolocation',{configurable:true,value:{watchPosition(cb){const coords={latitude:30,longitude:31,accuracy:5};cb({coords,timestamp:stamp});cb({coords,timestamp:stamp+1});return 17},clearWatch(n){cleared=n===17}}});
+ const stamp=Date.now()-500;
+ const fix=await attendanceLocation(new AbortController().signal,stamp);
+ assert.equal(fix.timestamp,stamp+1);assert.ok(cleared)
+ }finally{if(old)Object.defineProperty(navigator,'geolocation',old);else delete navigator.geolocation}
+});
