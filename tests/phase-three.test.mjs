@@ -1,0 +1,59 @@
+import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+import {before,after,test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {currentDatabase,harness} from './helpers/qa-fixture.mjs';
+let db,h;
+before(async()=>{db=await currentDatabase({extensions:{pgcrypto}});
+await db.exec('create extension pgcrypto with schema extensions');
+for(const file of ['device-policy','delegated-review','staff-controls'])await db.exec(await readFile('supabase/'+file+'.sql','utf8'));h=harness(db);await db.exec(await readFile('supabase/phase-three.sql','utf8'))});
+after(async()=>db?.close());
+test('rules and rotating codes are scoped to owner and branch',async()=>{
+ const f=await h.fixture(),other=await h.fixture(),w=await h.member(f);
+ const body={type:'shift.rules',employeeId:w.id,sites:[f.branch],days:[1],qr:true};
+ await assert.rejects(h.command(f,body,w.user),/FORBIDDEN/);
+ await assert.rejects(h.command(f,{...body,sites:[other.branch]}),/INVALID_SITE/);
+ await h.command(f,body);
+ const info=(u,b)=>h.as(u,()=>h.rpc('shift_info',[f.tenant,b]));
+ assert.equal((await info(w.user,null))[w.id].qr,true);
+ await assert.rejects(info(w.user,f.branch),/FORBIDDEN/);
+ await assert.rejects(info(f.owner,other.branch),/FORBIDDEN/);
+ assert.ok((await info(f.owner,f.branch)).token)
+});
+test('break is self-only and cannot close an attendance day during pause',async()=>{
+ const f=await h.fixture(),w=await h.member(f);
+ const body={type:'attendance.manual',employeeId:w.id,day:f.today,inTime:'00:00',outTime:'',reason:'QA'};
+ await h.command(f,body);
+ const pause=action=>h.command(f,{type:'shift.pause',action},w.user);
+ await pause('break');await assert.rejects(pause('break'),/INVALID_PAUSE/);
+ await assert.rejects(h.command(f,{...body,outTime:'20:00'}),/PAUSE_ACTIVE/);
+ await pause('resume');assert.equal((await h.snapshot(f)).records.find(x=>x.employeeId===w.id).intervals.length,1)
+});
+import{datePlus,deviceRows,netMinutes,rotation}from'../lib/shift-tools.ts';
+test('overnight net minutes, incomplete shifts, impossible dates and duplicate CSV',()=>{
+ assert.equal(netMinutes({inTime:'23:00',outTime:'07:00',pauseSeconds:1800}),450);
+ assert.equal(netMinutes({inTime:'23:00',outTime:''}),null);
+ assert.throws(()=>datePlus('2026-02-29',1));
+ assert.throws(()=>deviceRows('email,date,in,out\na,2026-01-01,08:00,16:00\nA,2026-01-01,08:00,16:00',[{email:'a',id:'1',active:true}]));
+});
+test('rotation applies and import is atomic and non-overwriting',async()=>{
+ const f=await h.fixture(),w=await h.member(f);
+ const rows=rotation(w.id,f.today,14,7,['08:00','16:00','10:00','18:00'],[0,1,2,3,4,5,6]);
+ await h.command(f,{type:'shift.batch',rows});
+ assert.equal((await h.snapshot(f)).workSchedules.length,2);
+ const row={employeeId:w.id,day:datePlus(f.today,-1),inTime:'09:00',outTime:'17:00'};
+ const save=rows=>h.command(f,{type:'shift.import',rows});
+ await assert.rejects(save([row,row]),/IMPORT_CONFLICT/);
+ await save([row]);await assert.rejects(save([row]),/IMPORT_CONFLICT/);
+});
+test('one-day swap restores original shifts, deputy cannot cross tenants',async()=>{
+ const f=await h.fixture(),a=await h.member(f,'manager'),b=await h.member(f,'manager'),c=await h.member(await h.fixture(),'manager');
+ const body={type:'shift.deputy',employeeId:a.id,deputy:b.id,from:f.today,until:datePlus(f.today,5)};
+ await assert.rejects(h.command(f,{...body,deputy:c.id}),/FORBIDDEN/);
+ await assert.rejects(h.command(f,body,a.user),/FORBIDDEN/);
+ await h.command(f,body);
+ await h.command(f,{type:'schedule.save',employeeIds:[a.id],inherit:false,label:'A',effectiveFrom:f.today,start:'11:00',end:'19:00',weekdays:[0,1,2,3,4,5,6]});
+ await h.command(f,{type:'shift.swap',employeeId:a.id,other:b.id,day:datePlus(f.today,1)});
+ const time=async(x,i)=>(await db.query("select attend_private.employee_policy($1,$2,$3)->>'start' s",[f.tenant,x.id,datePlus(f.today,i)])).rows[0].s;
+ assert.equal(await time(a,1),'09:00');assert.equal(await time(b,1),'11:00');assert.equal(await time(a,2),'11:00');assert.equal(await time(b,2),'09:00')
+});
