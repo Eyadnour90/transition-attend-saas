@@ -6,7 +6,7 @@ import {currentDatabase,harness} from './helpers/qa-fixture.mjs';
 let db,h;
 before(async()=>{db=await currentDatabase({extensions:{pgcrypto}});
 await db.exec('create extension pgcrypto with schema extensions');
-for(const file of ['device-policy','delegated-review','staff-controls'])await db.exec(await readFile('supabase/'+file+'.sql','utf8'));h=harness(db);await db.exec(await readFile('supabase/phase-three.sql','utf8'));await db.exec(await readFile('supabase/attendance-completion.sql','utf8'));await db.exec(await readFile('supabase/payroll-v4.sql','utf8'));await db.exec(await readFile('supabase/people-five.sql','utf8'));await db.exec(await readFile('supabase/manager-report.sql','utf8'))});
+for(const file of ['device-policy','delegated-review','staff-controls'])await db.exec(await readFile('supabase/'+file+'.sql','utf8'));h=harness(db);await db.exec(await readFile('supabase/phase-three.sql','utf8'));await db.exec(await readFile('supabase/attendance-completion.sql','utf8'));await db.exec(await readFile('supabase/payroll-v4.sql','utf8'));await db.exec(await readFile('supabase/people-five.sql','utf8'));await db.exec(await readFile('supabase/manager-report.sql','utf8'));await db.exec(await readFile('supabase/finance-access.sql','utf8'))});
 after(async()=>db?.close());
 test('owner-only, atomic reader grant, revocation, data limits and tenant boundaries',async()=>{
  const f=await h.fixture(),other=await h.fixture(),hr=await h.member(f,'hr'),e=await h.member(f);
@@ -41,4 +41,33 @@ test('daily report, 200 unique analyses, repeated lateness, holidays, history an
  assert.equal(rows[11].value,'1');assert.equal(rows[9].value,'+3');
  assert.equal(rows[17].value,'—');assert.equal(digest.days.length,1);
  assert.equal((await db.query("select count(*)::int n from attend_private.notices where tenant_id=$1 and title like 'المدير الذكي%' ",[f.tenant])).rows[0].n,1)
+});
+test('finance needs a distinct explicit owner grant, masks accounts and cannot approve or write',async()=>{
+ const f=await h.fixture(),hr=await h.member(f,'hr'),e=await h.member(f),other=await h.fixture();
+ const rpc=(u,m=f.month)=>h.as(u,()=>h.rpc('hodoory_finance_access',[f.tenant,m]));
+ const save=async(person,changes,user=f.owner)=>{
+ const prev=(await h.snapshot(f)).employees.find(x=>x.id===person.id);
+ return h.command(f,{...prev,type:'employee.save',expectedEmployee:prev,...changes},user)
+ };
+ const grant={financeAccess:'confirm_financial_read_only'};
+ await save(hr,{managerAccess:'confirm_read_only'});
+ assert.equal((await rpc(hr.user,null)).allowed,false);
+ await assert.rejects(rpc(hr.user),/FORBIDDEN/);
+ await assert.rejects(save(hr,grant,hr.user));
+ await assert.rejects(save(e,grant),/FORBIDDEN/);
+ await assert.rejects(save(hr,{financeAccess:'on'}),/FORBIDDEN/);
+ await db.query("insert into attend_private.pay4_inputs(tenant,employee,period,items,changed_by) values($1,$2,$3,$4,$5)",[f.tenant,e.id,f.month,{bank:'HiddenBank',account:'001122334455',reason:'PrivateNotes'},f.owner]);
+ await save(hr,grant);
+ assert.deepEqual((await rpc(f.owner,null)).readers,[hr.id]);
+ const data=await rpc(hr.user);
+ assert.ok(data.rows.some(x=>x.employee===e.id&&x.line.net>0));
+ assert.doesNotMatch(JSON.stringify(data),/HiddenBank|001122334455|PrivateNotes/);
+ assert.deepEqual((await rpc(hr.user,null)).readers,[]);
+ for(const u of [e.user,other.owner])await assert.rejects(rpc(u),/FORBIDDEN/);
+ await assert.rejects(h.as(hr.user,()=>h.rpc('payroll_four',[f.tenant,f.month,'view',{}])),/FORBIDDEN/);
+ await assert.rejects(h.as(hr.user,()=>h.rpc('payroll_four',[f.tenant,f.month,'save',{}])),/FORBIDDEN/);
+ await save(hr,{financeAccess:'revoke'});await assert.rejects(rpc(hr.user),/FORBIDDEN/);
+ assert.equal((await h.as(hr.user,()=>h.rpc('hodoory_manager',[f.tenant,false]))).allowed,true);
+ await save(hr,grant);await db.query("update attend_private.employees set payload=payload||'{\"active\":false}' where id=$1",[hr.id]);
+ assert.deepEqual((await rpc(f.owner,null)).readers,[])
 });

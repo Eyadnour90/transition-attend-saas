@@ -1,7 +1,7 @@
 import pg from '../../scripts/qa-ui/node_modules/pg/lib/index.js';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {test,expect,fixture as f,enter,nav} from './helpers.mjs';
+import {test,expect,fixture as f,enter,nav,client,rpc,state} from './helpers.mjs';
 // Disposable local database only. No production credentials or user provisioning.
 test.beforeAll(async()=>{
  const cfg=JSON.parse(await readFile(join(process.env.HODOORY_UI_WORKDIR,'status.json'),'utf8'));
@@ -15,6 +15,8 @@ test.beforeAll(async()=>{
  if(!check.rows[0].installed)await db.query(await readFile(new URL('../../supabase/people-five.sql',import.meta.url),'utf8'));
  if(!(await db.query("select to_regclass('attend_private.manager_days') as installed")).rows[0].installed)
  await db.query(await readFile(new URL('../../supabase/manager-report.sql',import.meta.url),'utf8'));
+ if(!(await db.query("select to_regclass('attend_private.finance_readers') as installed")).rows[0].installed)
+ await db.query(await readFile(new URL('../../supabase/finance-access.sql',import.meta.url),'utf8'));
  }finally{await db.end()}
 });
 test('publish, apply anonymously and review a CV',async({page,browser})=>{
@@ -51,8 +53,33 @@ test('owner report and separate explicit grant confirmation',async({page})=>{
  const check=page.getByRole('checkbox',{name:/السماح للـHR/});
  await page.getByText('تحديد الكل',{exact:true}).first().click();
  await expect(check).not.toBeChecked();
- await check.click();await expect(page.locator('.manager-warning')).toBeVisible();
+ const finance=page.locator('.finance-grant input[type=checkbox]');
+ await expect(finance).not.toBeChecked();await finance.click();
+ await expect(page.locator('#finance-grant-title')).toBeVisible();
+ await page.locator('.finance-grant dialog button').first().click();await expect(finance).not.toBeChecked();
+ await finance.click();await page.locator('.finance-grant .warn-confirm').click();
+ await expect(page.locator('[name=financeAccess]')).toHaveValue('confirm_financial_read_only');
+ await expect(check).not.toBeChecked();await finance.click();
+ await expect(page.locator('[name=financeAccess]')).toHaveCount(0);
+ await check.click();await expect(page.locator('#manager-grant-title')).toBeVisible();
  await page.getByText('لا، خليه خاص بيا').click();await expect(check).not.toBeChecked();
  await check.click();await page.getByText('أوافق على القراءة فقط').click();await expect(check).toBeChecked();
  await expect(page.locator('[name=managerAccess]')).toHaveValue('confirm_read_only');
+});
+test('delegated HR reads finance independently and loses access on revocation',async({page})=>{
+ const c=f.companies[15],owner=await client(c);
+ const update=async financeAccess=>{
+ const before=(await state(c)).employees.find(x=>x.id===c.people.readonlyhr.employeeId);
+ expect(before).toBeTruthy();
+ await rpc(owner,'attend_command',{p_tenant:c.id,p_request:crypto.randomUUID(),p_body:{...before,type:'employee.save',expectedEmployee:before,financeAccess}})
+ };
+ await update('confirm_financial_read_only');
+ try{
+ await enter(page,c,'readonlyhr');await nav(page,'المراجعة والتوقعات المالية');
+ await expect(page.locator('.finance').getByText('كل النتائج',{exact:true})).toBeVisible();
+ await expect(page.locator('.sidebar').getByText('المدير الذكي',{exact:true})).toHaveCount(0);
+ }finally{await update('revoke')}
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(page.locator('.finance')).toHaveCount(0);
+ await expect(page.locator('.sidebar').getByText('المراجعة والتوقعات المالية')).toHaveCount(0)
 });

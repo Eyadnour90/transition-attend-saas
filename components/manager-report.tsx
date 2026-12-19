@@ -8,17 +8,35 @@ async function fetchManager(t:string,report=false){
  const r=await getClient()!.rpc('hodoory_manager',{t,report}).abortSignal(AbortSignal.timeout(20000));
  if(r.error)throw r.error;return r.data
 }
-export function useManagerAccess(s:Snapshot|null,hidden:boolean){
+export function useManagerAccess(s:Snapshot|null,hidden:boolean,finance=false){
  const role=s?.me.role,key=!hidden&&s&&(role==='owner'||role==='hr')?s.company.id+':'+s.me.id+':'+role:'';
  const [access,set]=useState<{key:string;allowed:boolean;readers:string[]}>();
  useEffect(()=>{
  if(!s||!key){set(undefined);return}
  let active=true;
- const load=()=>fetchManager(s.company.id).then(v=>{if(active)set({...v,key})}).catch(()=>{if(active)set(undefined)});
+ const load=()=>(finance?fetchFinanceAccess(s.company.id):fetchManager(s.company.id)).then(v=>{if(active)set({...v,key})}).catch(()=>{if(active)set(undefined)});
  void load();window.addEventListener('focus',load);const timer=setInterval(load,60000);
  return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',load)}
- },[key,s]);
+ },[key,s,finance]);
  return {visible:!!key&&(role==='owner'||access?.key===key&&access.allowed),readers:access?.key===key?access.readers:undefined}
+}
+async function fetchFinanceAccess(t:string){
+ const r=await getClient()!.rpc('hodoory_finance_access',{t,m:null}).abortSignal(AbortSignal.timeout(15000));
+ if(r.error)throw r.error;return r.data
+}
+export function FinanceGrant({granted,ar}:{granted?:boolean;ar:boolean}){
+ const [choice,set]=useState<boolean>(),dialog=useRef<HTMLDialogElement>(null);
+ return <fieldset className="guide finance-grant"><legend>{ar?'المراجعة والتوقعات المالية · خاصة بالمالك':'Financial audit and forecasts · owner only'}</legend>
+ <p>{ar?'مستقلة عن المدير الذكي وعن تحديد الكل. تتيح قراءة النتائج المالية ومحاكاة السيناريوهات وتصدير التقارير. لا تمنح تعديل الرواتب أو اعتمادها.':'Separate from Smart manager and Select all. Allows viewing, exporting and simulating only.'}</p>
+ <label><input type="checkbox" disabled={granted===undefined} checked={choice??granted??false} onChange={e=>{if(e.target.checked)dialog.current?.showModal();else set(false)}}/>{ar?'السماح بقراءة المراجعة والتوقعات المالية':'Allow financial audit and forecast access'}</label>
+ {granted===undefined&&<p role="alert">{ar?'الصلاحية غير متاحة الآن. حدّث الصفحة وأعد فتح الملف.':'Refresh and reopen the employee file.'}</p>}
+ {choice!==undefined&&choice!==granted&&<input type="hidden" name="financeAccess" value={choice?'confirm_financial_read_only':'revoke'}/>}
+ <dialog ref={dialog} className="manager-warning" aria-labelledby="finance-grant-title" onCancel={()=>set(false)}>
+ <h3 id="finance-grant-title">{ar?'انتبه، دي بيانات مالية خاصة بصاحب الشركة':'Sensitive owner financial data'}</h3>
+ <p>{ar?'لو وافقت وحفظت، موظف الـHR ده هيقدر يشوف رواتب الموظفين والخصومات وتكلفة كل الفروع، ويصدّر نتائج المراجعة والتوقعات. سحب الصلاحية لاحقًا لا يمسح الملفات اللي نزّلها. هل توافق؟':'Saving this permission exposes salaries, deductions and costs across all branches and enables report downloads. Revoking access cannot recall downloaded files. Continue?'}</p>
+ <button type="button" className="button" onClick={()=>{set(false);dialog.current?.close()}}>{ar?'إلغاء ومواصلة الخصوصية':'Keep private'}</button>
+ <button type="button" className="button warn-confirm" onClick={()=>{set(true);dialog.current?.close()}}>{ar?'أوافق على الاطلاع المالي':'Allow financial access'}</button>
+ </dialog></fieldset>
 }
 export function ManagerGrant({granted,ar}:{granted?:boolean;ar:boolean}){
  const [choice,set]=useState<boolean>(),dialog=useRef<HTMLDialogElement>(null);

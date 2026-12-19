@@ -9,19 +9,24 @@ import type {CaseRow} from '../lib/people-five';
 async function read(t:string,m:string,signal:AbortSignal):Promise<Data>{
  const client=getClient()!;
  const payroll=async(month:string):Promise<Run>=>{
+ if(s?.me.role==='hr'){
+ const delegated=await client.rpc('hodoory_finance_access',{t,m:month}).abortSignal(signal);
+ if(delegated.error||!delegated.data?.rows)throw Error('ACCESS');
+ return delegated.data
+ }
  const result=await client.rpc('payroll_four',{t,m:month,op:'view',args:{}}).abortSignal(signal);
  if(result.error||!result.data?.rows)throw Error('RUN');return result.data
  };
  const s=await loadWorkspace(t,m,true);
- if(!s||s.company.id!==t||s.me.role!=='owner'||signal.aborted)throw Error('ACCESS');
+ if(!s||s.company.id!==t||!['owner','hr'].includes(s.me.role)||signal.aborted)throw Error('ACCESS');
  const run=await payroll(m),past:Period[]=[],missing:string[]=[];
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:s.company.policy.timezone||'Africa/Cairo'}).format(new Date());
- const people=await client.rpc('hodoory_people',{t,op:'view',p:{}}).abortSignal(signal);
- const contracts=people.error||!people.data?.owner?null:(people.data.cases as CaseRow[]).filter(x=>x.kind==='contract'&&x.status==='done'&&x.signature&&x.until_date).map(x=>({employee:x.employee,starts:x.starts,until_date:x.until_date!}));
+ const people=s.me.role==='hr'?null:await client.rpc('hodoory_people',{t,op:'view',p:{}}).abortSignal(signal);
+ const contracts=!people?(run as Run&{contracts:Data['contracts']}).contracts:people.error||!people.data?.owner?null:(people.data.cases as CaseRow[]).filter(x=>x.kind==='contract'&&x.status==='done'&&x.signature&&x.until_date).map(x=>({employee:x.employee,starts:x.starts,until_date:x.until_date!}));
  const months=[...new Set([shift(m,-1),...s.closedMonths.filter(x=>x<m).sort().reverse().slice(0,6)])].slice(0,6);
  for(const month of months){
  if(signal.aborted)throw Error('ABORTED');
- try{const p=await payroll(month);if(p.locked)past.push({month,rows:p.rows})}catch{missing.push(month)}
+ try{const p=await payroll(month);if(p.locked)past.push({month,rows:p.rows})}catch(e){if(s.me.role==='hr')throw e;missing.push(month)}
  }
  return {s,run,month:m,today,past,contracts,missing}
 }
