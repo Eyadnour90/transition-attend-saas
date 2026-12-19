@@ -13,6 +13,8 @@ test.beforeAll(async()=>{
  try{
  const check=await db.query("select to_regclass('attend_private.hr5_cases') as installed");
  if(!check.rows[0].installed)await db.query(await readFile(new URL('../../supabase/people-five.sql',import.meta.url),'utf8'));
+ if(!(await db.query("select to_regclass('attend_private.manager_days') as installed")).rows[0].installed)
+ await db.query(await readFile(new URL('../../supabase/manager-report.sql',import.meta.url),'utf8'));
  }finally{await db.end()}
 });
 test('publish, apply anonymously and review a CV',async({page,browser})=>{
@@ -38,4 +40,19 @@ test('publish, apply anonymously and review a CV',async({page,browser})=>{
  await panel.getByText('تحديث',{exact:true}).click();
  await panel.getByText(/متقدم تجريبي/).first().click();
  await expect(panel.getByText('خبرة في تحليل نظم التشغيل')).toBeVisible()
+});
+test('owner report and separate explicit grant confirmation',async({page})=>{
+ const c=f.companies[15];await enter(page,c);await nav(page,'المدير الذكي');
+ await expect(page.locator('.manager-view')).toContainText('200 من 200');
+ await page.locator('.manager-view input[type=search]').fill('عقود تنتظر');
+ await expect(page.locator('.manager-grid details')).toHaveCount(1);
+ await nav(page,'الموظفون');await page.getByRole('button',{name:'إضافة موظف',exact:true}).click();
+ await page.locator('select[name=role]').selectOption('hr');
+ const check=page.getByRole('checkbox',{name:/السماح للـHR/});
+ await page.getByText('تحديد الكل',{exact:true}).first().click();
+ await expect(check).not.toBeChecked();
+ await check.click();await expect(page.locator('.manager-warning')).toBeVisible();
+ await page.getByText('لا، خليه خاص بيا').click();await expect(check).not.toBeChecked();
+ await check.click();await page.getByText('أوافق على القراءة فقط').click();await expect(check).toBeChecked();
+ await expect(page.locator('[name=managerAccess]')).toHaveValue('confirm_read_only');
 });
