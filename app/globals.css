@@ -48,3 +48,20 @@ html,body{overflow-x:hidden}
 .pay-run input:not([type=checkbox]),.pay-run select{padding:9px;border:1px solid #b18a3666;border-radius:9px;max-width:100%;font:inherit}
 .pay-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;padding-block:8px}
 .pay-fields label,.pay-fields span{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+
+.people5{display:grid;gap:15px;min-width:0;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;line-height:1.65}
+.people5 :is(article,details,form,.hr5-tree),.career5 section{background:var(--surface,#fff);color:var(--ink,#27231d);border:1px solid #aa946b50;border-radius:17px;padding:clamp(12px,2vw,22px);margin-block:10px}
+.people5 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px;align-items:end}
+.people5 label{display:grid;gap:6px;font-weight:600;min-width:0}
+.people5 label:has(textarea),.career5 label{grid-column:1/-1}
+.people5 :is(input:not([type=checkbox]),textarea,select){border:1px solid #aa946b80;background:transparent;color:inherit;padding:11px;border-radius:10px;font:inherit;width:100%;min-width:0}
+.people5 textarea{resize:vertical;min-height:115px}
+.people5 summary{cursor:pointer;font-weight:bold}
+.people5 button{margin:4px;white-space:normal;max-width:100%;height:auto;min-height:42px}
+.hr5-tabs,.hr5-tree{display:flex;flex-wrap:wrap;gap:3px}
+.hr5-tree{flex-direction:column;flex-wrap:nowrap;max-height:420px;overflow:auto}
+.hr5-tree button,.hr5-tabs button{background:#ad854610;padding:10px 16px;border:1px solid #ad854640;border-radius:12px;text-align:start;color:inherit;cursor:pointer}
+.people5 button[aria-pressed=true]{background:#644615;color:white}
+.hr5-text{white-space:pre-wrap}
+.career5{width:min(780px,94%);margin:45px auto;padding:14px}
+.career5 label:has([type=checkbox]){display:flex;align-items:center}

@@ -1,0 +1,48 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {getClient} from '../../lib/client';
+type Job={id:string;title:string;description:string};
+export default function Careers(){
+ const [company,set]=useState(''),[jobs,update]=useState<Job[]>([]),[selected,select]=useState(''),[loaded,ready]=useState(false),[msg,tell]=useState(''),[busy,lock]=useState(false),[done,complete]=useState(false);
+ const tenant=()=>new URLSearchParams(location.search).get('company');
+ useEffect(()=>{let current=true;
+ async function load(){
+ const t=tenant();if(!t)throw Error();
+ const r=await getClient()!.rpc('hodoory_careers',{t}).abortSignal(AbortSignal.timeout(18000));
+ if(r.error)throw r.error;
+ if(current){set(r.data.company||'');update(r.data.jobs)}
+ }
+ void load().catch(()=>{if(current)tell('تعذّر تحميل الوظائف. راجع الرابط والاتصال.')}).finally(()=>{if(current)ready(true)});
+ return()=>{current=false}
+ },[]);
+ async function apply(form:HTMLFormElement){
+ if(busy)return;lock(true);tell('');
+ try{
+ const input=new FormData(form),file=input.get('pdf') as File;
+ let pdf:string|undefined;
+ if(file?.size){
+ if(file.size>1048576||file.type!=='application/pdf'){tell('ارفع ملف PDF بحجم لا يتجاوز 1 ميجابايت.');return}
+ const data=new Uint8Array(await file.arrayBuffer());let binary='';
+ for(let i=0;i<data.length;i+=8192)binary+=String.fromCharCode(...data.subarray(i,i+8192));
+ pdf=btoa(binary)
+ }
+ const r=await getClient()!.rpc('hodoory_careers',{t:tenant(),job:selected,p:{name:input.get('name'),email:input.get('email'),resume:input.get('resume'),consent:input.has('accept'),pdf}}).abortSignal(AbortSignal.timeout(30000));
+ if(r.error)throw r.error;complete(true);form.reset()
+ }catch{tell('لم يتأكد استلام الطلب. راجع البيانات وتأكد أن الوظيفة ما زالت متاحة ثم أعد المحاولة.')}finally{lock(false)}
+ }
+ return <main className="people5 career5" dir="rtl">
+ <header><small>حضوري · فرص العمل</small><h1>{company||'الوظائف المتاحة'}</h1></header>
+ {!loaded?<p>جارٍ التحميل…</p>:!jobs.length&&!msg?<p>لا توجد وظائف متاحة حاليًا.</p>:null}
+ {done?<section role="status"><h2>تم استلام طلبك</h2><p>هتراجعه إدارة التوظيف في {company}.</p></section>:jobs.filter(j=>!selected||j.id===selected).map(j=><section key={j.id}>
+ <h2>{j.title}</h2><p className="hr5-text">{j.description}</p>
+ {selected?<form onSubmit={e=>{e.preventDefault();void apply(e.currentTarget)}}>
+ <label>الاسم بالكامل<input name="name" required minLength={2} maxLength={100}/></label>
+ <label>البريد الإلكتروني<input name="email" type="email" required maxLength={180}/></label>
+ <label>ملخص الخبرات<textarea name="resume" required minLength={10} maxLength={12000}/></label>
+ <label>السيرة الذاتية PDF · اختياري حتى 1 ميجابايت<input type="file" accept="application/pdf" name="pdf"/></label>
+ <label><input type="checkbox" name="accept" required/> أوافق على مشاركة بياناتي مع {company} بغرض مراجعة طلب التوظيف.</label>
+ <button disabled={busy} className="button primary">{busy?'جارٍ الإرسال…':'إرسال طلب التوظيف'}</button>
+ <button type="button" disabled={busy} className="button" onClick={()=>{select('');tell('')}}>رجوع</button></form>:<button className="button primary" onClick={()=>select(j.id)}>التقديم للوظيفة</button>}
+ </section>)}
+ <p role="status">{msg}</p></main>
+}
