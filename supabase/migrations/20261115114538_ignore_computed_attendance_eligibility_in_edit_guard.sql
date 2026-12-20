@@ -1,0 +1,1 @@
+do $$declare def text;begin select pg_get_functiondef('attend_private.command(uuid,uuid,jsonb)'::regprocedure)into def;def:=replace(def,$a$((c->'expectedEmployee')-'id'-'userId')$a$,$b$((c->'expectedEmployee')-'id'-'userId'-'attendanceExempt')$b$);execute def;end$$;

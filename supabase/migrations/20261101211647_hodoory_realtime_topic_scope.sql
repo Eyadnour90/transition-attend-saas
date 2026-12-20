@@ -1,0 +1,1 @@
+do $$declare def text;begin select pg_get_functiondef('attend_private.can_listen(text)'::regprocedure)into def;def:=replace(replace(replace(replace(def,'id uuid','target_tenant uuid'),';id:=',';target_tenant:='),'role_for(id)','role_for(target_tenant)'),'tenant_id=id','tenant_id=target_tenant');execute def;end$$;

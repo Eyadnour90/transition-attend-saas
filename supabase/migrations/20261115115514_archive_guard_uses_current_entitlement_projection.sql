@@ -1,0 +1,1 @@
+do $$declare def text;begin select pg_get_functiondef('attend_private.archive_employee(uuid,jsonb)'::regprocedure)into def;def:=replace(def,$a$(target.payload-'userId')$a$,$b$(attend_private.entitlement_employee(t,target.id)-'userId')$b$);execute def;end$$;
