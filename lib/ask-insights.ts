@@ -6,7 +6,7 @@ import type {PeopleData} from './people-five.ts';
 import {normalizeArabic as norm} from './ask-hodoory-language.ts';
 export const modes={brief:'ملخص الصباح',capacity:'تخطيط التغطية والإجازات',compare:'مقارنة فترات وموظفين',deep:'تحليل الحضور',team:'تقرير الموظفين المخصص',salaries:'تحليل الرواتب عبر الشهور',money:'محاكاة الرواتب',schedule:'محاكاة الحضور',meeting:'اجتماع الإدارة',week:'تقرير الأسبوع',staff:'ملخص موظف',alert:'تنبيه تأخير',warning:'مسودة إنذار',letter:'تعريف بالراتب',policy:'شرح سياسة الحضور',tasks:'أولويات اليوم'};
 export type Mode=keyof typeof modes;
-export type Options={reprice?:boolean;periods?:string[];need?:number;mode:Mode;months:number;minSalary:number;minLate:number;noLeave:boolean;skip:string;skipPermits:boolean;sort:'amount'|'late'|'absence';minAbsent:number;join:'and'|'or';ids:string[];raise:number;ceiling:number;hires:number;salary:number;budget:number;start:string;rate:number;grace:number;employee:string;branch:string;ot:number;hours:number};
+export type Options={unit?:string;reprice?:boolean;periods?:string[];need?:number;mode:Mode;months:number;minSalary:number;minLate:number;noLeave:boolean;skip:string;skipPermits:boolean;sort:'amount'|'late'|'absence';minAbsent:number;join:'and'|'or';ids:string[];raise:number;ceiling:number;hires:number;salary:number;budget:number;start:string;rate:number;grace:number;employee:string;branch:string;ot:number;hours:number};
 export function options(s:Snapshot):Options{return {mode:'brief',months:3,minSalary:0,minLate:0,noLeave:false,skip:'',skipPermits:false,sort:'late',minAbsent:0,join:'and',ids:[],raise:0,ceiling:0,hires:0,salary:0,budget:0,start:s.company.policy.start,rate:s.company.policy.minuteRate||0,grace:s.company.policy.grace,employee:'',branch:'',ot:0,hours:8}}
 export const rangeFor=(o:Options,day:string)=>({from:o.mode==='week'?new Date(Date.parse(day+'T12:00:00Z')-6*86400000).toISOString().slice(0,10):shift(day.slice(0,7),1-o.months)+'-01',to:day});
 export function check(o:Options){
@@ -17,6 +17,8 @@ const eq=(a:string,b:string)=>norm(a)===norm(b);
 export function route(input:string,s:Snapshot):Options|string|undefined{
  const q=norm(input),o=options(s);
  if(/^(?:توقع استهلاك الاجازات|محتاجين كام موظف|تخطيط التوظيف|احتياجات التوظيف|توقع الاجازات)$/.test(q)){o.mode='capacity';return o}
+ const unit=q.match(/^(?:حلل|اعرض|هاتلي|قارن) (?:حضور|تاخير|غياب|بيانات) (?:قسم|اداره|فريق|وظيفه) (.{2,60})$/);
+ if(unit){o.mode='deep';o.unit=unit[1];return o}
  const compare=q.match(/^قارن (?:الحضور|الغياب|التاخير) (?:بين )?(20[0-9]{2}-[01][0-9]) (?:و|مع )? ?(20[0-9]{2}-[01][0-9])$/);
  if(compare){
  o.periods=[compare[1],compare[2]];o.months=12;o.mode='compare';
@@ -73,7 +75,15 @@ export function operational(s:Snapshot,b:ReportBundle,o:Options,day:string,peopl
  const pending=req.filter(r=>r.status==='pending'||r.status==='pending_branch');
  const branch=(id:string)=>s.branches.find(x=>x.id===id)?.name||'غير محدد';
  const byDay=(r:typeof records[number])=>req.filter(q=>q.employeeId===r.employeeId&&q.status==='approved'&&q.start<=r.day&&q.end>=r.day&&(!q.weekdays?.length||q.weekdays.includes(new Date(r.day+'T12:00:00Z').getUTCDay())));
- const selected=roster.filter(e=>(!o.employee||e.id===o.employee)&&(!o.branch||e.branchId===o.branch)&&(!o.skip||e.branchId!==o.skip)&&(!o.ids.length||o.ids.includes(e.id)));
+ let scoped:Set<string>|undefined;
+ if(o.unit){
+ if(!owner||!people?.owner)throw Error('ACCESS');
+ const units=people.units.filter(u=>['department','job','team'].includes(u.kind)&&eq(u.name,o.unit!));
+ const staff=people.staff.filter(x=>eq(x.title||'',o.unit!));
+ if(units.length>1||(!units.length&&!staff.length))throw Error('UNIT');
+ scoped=new Set((units.length?people.staff.filter(x=>[x.org?.team,x.org?.department,x.org?.job].includes(units[0].id)):staff).map(x=>x.id));
+ }
+ const selected=roster.filter(e=>(!scoped||scoped.has(e.id))&&(!o.employee||e.id===o.employee)&&(!o.branch||e.branchId===o.branch)&&(!o.skip||e.branchId!==o.skip)&&(!o.ids.length||o.ids.includes(e.id)));
  const stats=selected.map(e=>{
  const rows=records.filter(r=>r.employeeId===e.id),late=rows.filter(r=>reportRecordStatus(r,req)==='late'),abs=rows.filter(r=>reportRecordStatus(r,req)==='absent');
  const leave=req.filter(q=>q.employeeId===e.id&&q.status==='approved'&&q.kind==='leave'&&q.start<=day&&q.end>=from&&periods.some(m=>q.start<=m+'-31'&&q.end>=m+'-01'));
@@ -111,6 +121,21 @@ export function operational(s:Snapshot,b:ReportBundle,o:Options,day:string,peopl
  });
  const notes=['المصدر سجلات الحضور والطلبات من '+from+' إلى '+to+'. لا يُعامل غياب البصمة كغياب مسجل. الشهر الحالي قد يكون غير مكتمل.','معدل التأخير = مرات التأخير ÷ مرات الحضور. التغير بين أول شهر وآخر شهر تتوفر لهما سجلات في طرفي الفترة.'];
  const prompts:string[]=[];
+ if(o.unit)notes.unshift('تحديد النطاق من الهيكل التنظيمي الحالي — '+o.unit);
+ if(o.mode==='deep'||o.mode==='meeting'){
+ const grade=sheet('اتجاه تقييمات الأداء المسجلة',['الموظف','متوسط أول شهر تقييم','متوسط آخر شهر تقييم','فرق الدرجات'],units);
+ if(owner&&people?.owner)for(const x of chosen){
+ const scored=people.cases.filter(c=>c.employee===x.e.id&&c.kind==='monthly'&&c.status==='done'&&c.starts&&c.starts>=from&&c.starts<=day&&Array.isArray(c.reviews));
+ const history=new Map<string,number[]>();
+ for(const c of scored)for(const v of c.reviews){if(Number.isFinite(v.score)){const key=c.starts!.slice(0,7);history.set(key,[...(history.get(key)||[]),v.score])}}
+ const keys=[...history.keys()].sort();
+ if(keys.length<2)continue;
+ const average=(k:string)=>round(sum(history.get(k)!,v=>v)/history.get(k)!.length),a=average(keys[0]),z=average(keys.at(-1)!);
+ grade.rows.push([x.e.name,a,z,round(z-a)])
+ }
+ if(grade.rows.length){grade.notes.push('متوسط المراجعات الرقمية للأهداف الشهرية المكتملة فقط. تتحقق الإدارة من قابلية مقارنة الأهداف قبل الاستنتاج.');details.push(grade)}else notes.push('لا تتوفر تقييمات شهرية رقمية مكتملة قابلة للمقارنة هنا. بيانات الانضباط وحدها لا تقيس الأداء الوظيفي.');
+ }
+
  if(!all.length)notes.push('لا توجد سجلات مطابقة. الأصفار لا تثبت انتظام الحضور.');
  if(missing)prompts.push('راجع '+missing+' سجل دخول بلا خروج قبل اليوم.');
  const prev=o.mode==='compare'?undefined:totals.at(-3),last=totals.at(-2);
@@ -148,6 +173,20 @@ export function operational(s:Snapshot,b:ReportBundle,o:Options,day:string,peopl
  if(queue.rows.length)details.push(queue);
  if(people?.owner&&owner){
  const until=new Date(Date.parse(day+'T12:00:00Z')+30*86400000).toISOString().slice(0,10);
+ const managers=sheet('توزيع الطلبات حسب المدير التنظيمي',['المدير التنظيمي الحالي','الطلبات المعلقة لفريقه','منها بمرحلة الفرع'],units);
+ const staffById=new Map(people.staff.map(x=>[x.id,x]));
+ const waits=new Map<string,typeof pending>();
+ for(const req of pending){
+ if(!chosen.some(x=>x.e.id===req.employeeId))continue;
+ const lead=staffById.get(req.employeeId)?.org?.manager;
+ if(lead&&staffById.has(lead))waits.set(lead,[...(waits.get(lead)||[]),req]);
+ }
+ for(const [lead,rows]of waits){
+ const name=staffById.get(lead)!.name;
+ managers.rows.push([name,rows.length,rows.filter(x=>x.status==='pending_branch').length]);
+ if(rows.length>=3)prompts.push('تابع '+rows.length+' طلبات معلقة لفريق '+name+'. تحقق من صاحب خطوة الاعتماد الفعلية.');
+ }
+ if(managers.rows.length){managers.notes.push('المدير التنظيمي لا يساوي بالضرورة صاحب الاعتماد.');details.push(managers)}
  const due=people.cases.filter(c=>c.kind==='contract'&&c.signature&&c.status==='done'&&c.until_date&&c.until_date>=day&&c.until_date<=until&&chosen.some(x=>x.e.id===c.employee));
  if(due.length)prompts.push('راجع '+due.length+' عقد موقّع ينتهي خلال ٣٠ يومًا.');
  }else if(owner)notes.push('لم تُقرأ العقود ضمن هذا التقرير.');
@@ -230,6 +269,8 @@ export function operational(s:Snapshot,b:ReportBundle,o:Options,day:string,peopl
  notes.push('تكرر التأخير ثلاث مرات أو أكثر لدى '+recurring.length+' موظف. راجع الجداول والأذونات قبل تفسير الأسباب.');
  }
  if(o.mode==='team'&&o.minSalary===0&&o.minAbsent===0&&o.minLate===0)notes.splice(notes.findIndex(n=>n.startsWith('الشروط الرقمية')),1,'لا يوجد حد رقمي أدنى.'+(o.skipPermits?' استُبعد أصحاب إذن حضور معتمد يوم التأخير.':'')+(o.noLeave?' استُبعد أصحاب الإجازات المعتمدة.':'')+(o.skip?' الفرع المستبعد '+branch(o.skip):''));
+ if(count!==sum(monthly.rows,r=>Number(r[2]))||absent!==sum(monthly.rows,r=>Number(r[3]))||sum(chosen,x=>x.minutes)!==sum(monthly.rows,r=>Number(r[4])))throw Error('MISMATCH');
+ notes.push('التحقق الحسابي — تمت مطابقة مجاميع التأخير والغياب والدقائق مع تجميع الشهور. يحتسب الخروج الناقص للأيام قبل اليوم.');
  if(['alert','warning','letter','policy'].includes(o.mode))report.notes=[...notes,...prompts];else report.notes=[...prompts,...notes];report.sections=[...details,monthly,branches];
  return {report,ids:chosen.map(x=>x.e.id),prompts}
 }
@@ -243,6 +284,7 @@ export function financial(d:Data,o:Options){
  const adjusted=schedule.map((x,i)=>round(x.total+raises[i].increase));
  r.rows=schedule.map((x,i)=>[x.month,x.recurring,raises[i].increase,x.hires,x.overtime,adjusted[i],round(adjusted[i]-x.recurring),o.budget?Math.max(0,round(adjusted[i]-o.budget)):'—']);
  const annual=sum(adjusted,x=>x),diff=round(annual-sum(schedule,x=>x.recurring));
+ if(annual!==sum(r.rows,x=>Number(x[5]))||Math.abs(diff-sum(r.rows,x=>Number(x[6])))>.01)throw Error('MISMATCH');
  r.summary=[{label:'نهاية الشهر الحالي تقديريًا',value:base.expected},{label:'تكلفة ١٢ شهرًا قادمة',value:annual},{label:'فرق السنة',value:diff}];
  const first=schedule.find((x,i)=>o.budget&&adjusted[i]>o.budget);
  const flags=audit(d);

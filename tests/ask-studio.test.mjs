@@ -82,3 +82,14 @@ test('payroll trends reconcile with all monthly rows and deny HR',()=>{
  assert.equal(r.report.rows.length,3);assert.equal(r.report.rows[0][1],s.employees.length*15000);
  s.me.role='hr';assert.throws(()=>operational(s,bundle,o,day))
 });
+test('organizational scope requires owner, unique units and real reviewed scores',()=>{
+ const {s,b,o}=fixture(),e=s.employees[0];
+ const people={owner:true,staff:[{id:e.id,title:e.title,org:{department:'d'}}],units:[{id:'d',kind:'department',name:'الدعم'}],cases:['10','11'].map((m,i)=>({employee:e.id,kind:'monthly',status:'done',starts:'2026-'+m+'-01',reviews:[{score:70+5*i}]}))};
+ const scoped=route('حلل حضور قسم الدعم',s);
+ const history={...b,from:'2026-10-01',snapshots:['2026-10','2026-11','2026-12'].map(month=>({month,state:s}))};
+ const result=operational(s,history,scoped,day,people);
+ assert.deepEqual(result.ids,[e.id]);
+ assert.equal(result.report.sections.find(x=>x.title.includes('تقييمات')).rows[0][3],5);
+ people.units.push({...people.units[0],id:'other'});assert.throws(()=>operational(s,history,scoped,day,people));
+ assert.throws(()=>operational(s,history,scoped,day));
+});

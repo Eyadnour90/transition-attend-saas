@@ -38,3 +38,11 @@ export function category(q:string){
  const t=simplify(q);
  return /مرتب|رواتب|قيمه|راتب|تكلف|اجر|خصم|خصوم|مكاف|بونص|حوافز|قبض|مالي|اوفرتايم|اضافي|محاكا|محاكاه|زياده/.test(t)?'financial':/سلف|قروض|اقساط/.test(t)?'loans':/غياب|حضر|تاخ|بصم|غاب/.test(t)?'attendance':/اجاز|اذن|اذون/.test(t)?'leave':/قارن|مقارنه/.test(t)?'compare':/سياسه|لايحه/.test(t)?'policy':/عقد|عقود|توظيف|موظف/.test(t)?'people':'other'
 }
+// Suggest a clarification only: never execute a fuzzy match or resolve a person by similarity.
+export function hints(raw:string,premium:boolean){
+ const terms=n(raw).split(' ').filter(x=>x.length>2);
+ const library=['مين اتأخر النهارده','إجمالي دقائق التأخير الشهر ده','مين غاب امبارح','عدد الموظفين النشطين','مين حضر النهارده','إجمالي الخصومات الشهر ده','صافي الرواتب الشهر ده','تقرير الحضور','الاجازات المعلقة','رصيد الإجازات السنوية','الأذونات المعلقة','انصراف ناقص النهارده','التأخير حسب الفروع الشهر ده',...(premium?['أقساط السلف الشهر ده']:[])];
+ const grams=(w:string)=>new Set(Array.from(w.slice(1),(_,i)=>w.slice(i,i+2)));
+ const match=(x:string,y:string)=>{const a=grams(x),b=grams(y);return 2*[...a].filter(k=>b.has(k)).length/Math.max(1,a.size+b.size)};
+ return library.map(question=>({question,label:question,score:Math.max(0,...n(question).split(' ').filter(w=>w.length>3&&!['الشهر','النهارده','امبارح'].includes(w)).flatMap(w=>terms.map(x=>match(x,w))))})).filter(x=>x.score>=.55).sort((a,b)=>b.score-a.score).slice(0,3);
+}
