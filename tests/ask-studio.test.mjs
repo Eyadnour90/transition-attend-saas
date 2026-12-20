@@ -1,0 +1,59 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewSeed} from '../lib/review.ts';
+import {colloquial,frames,trails,unframe,splitQuestions} from '../lib/ask-dialog.ts';
+import {groups,fluent} from '../lib/ask-fluent.ts';
+import {normalizeArabic as n} from '../lib/ask-hodoory-language.ts';
+import {operational,financial,options,route,rangeFor} from '../lib/ask-insights.ts';
+const day='2026-12-20',now=day+'T11:00:00Z';
+test('one million distinct compositional prompts recover their core, mapped cores match expected plans',()=>{
+ const s=reviewSeed(),cores=new Set(),common=['النهارده','امبارح','اول امبارح','الشهر ده','الشهر اللي فات','الاسبوع ده','الاسبوع اللي فات','اخر 7 ايام','اخر 30 يوم'];
+ for(const [index,g] of groups.slice(0,12).entries())for(const date of common){
+ const base=fluent(g[0]+' '+date,s,now);assert.ok(base.ok,g[0]+date);
+ for(const variant of g)for(const q of [variant+' '+date,date+' '+variant]){
+ const core=n(q);if(cores.has(core))continue;
+ const p=fluent(colloquial(core,s),s,now);assert.ok(p.ok,core);
+ for(const k of ['kind','metric','branch','employee','status','from','to','group','top'])assert.equal(p.plan[k],base.plan[k],core);
+ cores.add(core)
+ }}
+ const prefixes=frames.map(n),suffixes=trails.map(n);
+ assert.equal(new Set(prefixes).size,prefixes.length);assert.equal(new Set(suffixes).size,suffixes.length);
+ let count=0;
+ for(const core of cores)for(const prefix of prefixes)for(const suffix of suffixes){
+ const q=[prefix,core,suffix].join(' ').trim();assert.equal(unframe(q),core,q);count++;
+ }
+ console.log('Compositional bank',cores.size,'cores',count,'forms');assert.ok(count>=1000000)
+});
+test('mixed questions and Franco, date and role guards',()=>{
+ const s=reviewSeed();
+ for(const q of ['meen et2a5ar elnaharda','who was late today','ميناتاخرالنهارده','مين اتخر النهارده']){
+ const p=fluent(colloquial(q,s),s,now);assert.equal(p.plan.kind,'late');assert.equal(p.plan.from,day)
+ }
+ assert.equal(splitQuestions('مين حضر؟ مين غاب؟').length,2);
+ assert.equal(splitQuestions('مين حضر وغاب الشهر ده؟').length,1)
+});
+function fixture(){
+ const s=reviewSeed();s.requests=[];s.adjustments=[];s.employees.forEach(e=>e.salary=15000);
+ s.records=[1,2,3,4,5].map(i=>({id:'r'+i,employeeId:s.employees[0].id,day:'2026-12-0'+i,inTime:'10:00',outTime:'17:00',source:'manual',lateMinutes:60,deduction:50,overtime:0,overtimeApproved:false,waived:false,reason:'',policy:structuredClone(s.company.policy)}));
+ const o={...options(s),months:1};return {s,o,b:{...rangeFor(o,day),generatedAt:now,snapshots:[{month:'2026-12',state:s}]}}
+}
+test('multiple conditions, exclusions, group, time and unchanged policy',()=>{
+ const {s,o,b}=fixture();
+ const q=route('هاتلي الموظفين اللي مرتباتهم فوق 10 آلاف، واتأخروا أكتر من 4 مرات، ومعندهمش إجازات الشهر ده، واستبعد موظفين فرع إسكندرية، ورتبهم حسب قيمة الخصومات',s);
+ assert.equal(q.minSalary,10000);assert.equal(q.skip,'b2');
+ const a=operational(s,b,{...q,skip:''},day);assert.equal(a.ids.length,1);assert.equal(a.report.rows[0][3],300);assert.equal(a.report.rows[0][8],250);
+ const before=JSON.stringify(s);
+ const sim=operational(s,b,{...o,mode:'schedule',start:'09:00',grace:0,rate:2},day);
+ assert.equal(sim.report.sections[0].rows[0][3],600);assert.equal(JSON.stringify(s),before);
+ assert.throws(()=>operational(s,{...b,snapshots:[]},o,day));
+ assert.throws(()=>operational({...s,me:{...s.me,id:'wrong'}},b,o,day));
+ s.me.role='hr';assert.throws(()=>operational(s,b,q,day));
+ assert.ok(!operational(s,b,o,day).report.headers.includes('خصم التأخير المسجل'));
+});
+test('payroll scenario salary ceiling and no mutation',()=>{
+ const {s}=fixture(),q=route('لو زودت كل الموظفين 15% ما عدا اللي مرتباتهم فوق 20 ألف، وعينت 5 موظفين بمتوسط 12 ألف، هحتاج كام زيادة في السنة؟',s);
+ const rows=[10000,30000].map((base,i)=>({employee:'a'+i,name:'A',active:true,previous:base,items:{basic:base},line:{base,bonus:0,net:base,overtime:0,deduction:0,gross:base,employerCost:base}}));
+ const d={s,month:'2026-12',today:day,run:{rows,locked:true},past:[],contracts:[],missing:[]};
+ const before=JSON.stringify(d);assert.equal(financial(d,q).report.summary[2].value,738000);assert.equal(JSON.stringify(d),before);
+ s.me.role='hr';assert.throws(()=>financial(d,q))
+});

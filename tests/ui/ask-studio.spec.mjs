@@ -1,0 +1,29 @@
+import {test,expect,fixture as f,enter,nav,client,rpc} from './helpers.mjs';
+test('studio private questions, dictionary isolation and role checks',async()=>{
+ const c=f.companies[12],owner=await client(c),hr=await client(c,'hr'),other=await client(f.companies[13]);
+ const request=(user,op,p={})=>rpc(user,'hodoory_ask_studio',{t:c.id,op,p});
+ const thread=crypto.randomUUID(),term='استعلام المتابعه';
+ try{
+ const saved=await request(owner,'save',{thread,items:['مين اتأخر']});expect(saved.threads[0].id).toBe(thread);
+ expect((await request(hr,'list')).threads).toEqual([]);
+ await request(owner,'publish',{term,target:1});
+ expect((await request(hr,'list')).terms[term]).toBe(1);
+ for(const [u,op] of [[hr,'publish'],[other,'list'],[await client(c,'employee'),'list']]){
+ const r=await u.rpc('hodoory_ask_studio',{t:c.id,op,p:{term,target:2}});expect(r.error).toBeTruthy()
+ }
+ await request(hr,'sensitive',{topic:'financial'});
+ expect((await request(hr,'list')).audit).toEqual([]);
+ expect((await request(owner,'list')).audit.length).toBeGreaterThan(0)
+ }finally{await request(owner,'remove',{term});await request(owner,'delete',{thread})}
+});
+test('Arabic analysis and chart, follow-up, history and question splitting',async({page})=>{
+ await enter(page,f.companies[13]);await nav(page,'التقارير');await page.locator('#reports-tab-ask').click();
+ const ask=async q=>{await page.locator('#hodoory-question').fill(q);await page.locator('.ask-composer button[type=submit]').click()};
+ await ask('ملخص الصباح');
+ await expect(page.locator('.ask-response').last()).toContainText('ملخص الصباح',{timeout:30000});
+ await page.getByText('رسم ومقارنة',{exact:true}).first().click();await expect(page.getByLabel('مقياس الرسم')).toBeVisible();
+ await ask('مين حضر النهارده؟ مين غاب امبارح؟');
+ await expect(page.locator('.ask-response')).toHaveCount(3,{timeout:30000});
+ await page.getByText('اختصر الإجابة',{exact:true}).last().click();await expect(page.getByText('اشرح بالتفصيل',{exact:true})).toBeVisible();
+ await page.getByText(/المحادثات المحفوظة/).first().click();await page.getByText('حفظ أسئلة المحادثة',{exact:true}).click();await expect(page.getByText('تم حفظ الأسئلة فقط.')).toBeVisible();
+});
