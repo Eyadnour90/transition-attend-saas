@@ -22,12 +22,13 @@ export function colloquial(input:string,s:Snapshot,prior?:AskPlan){
  q=q.replace(/\blate arrivals\b/g,'مين اتأخر').replace(/\blate minutes\b/g,'إجمالي دقائق التأخير').replace(/\bwho (?:was|is|came) late\b/g,'مين اتأخر').replace(/\bwho was absent\b/g,'مين غاب').replace(/\bhow many employees\b/g,'كام موظف').replace(/\bthis month\b/g,'الشهر ده').replace(/\blast month\b/g,'الشهر اللي فات').replace(/\blast week\b/g,'الأسبوع اللي فات').replace(/\bnet (?:salary|payroll)\b/g,'صافي الرواتب').replace(/\bpending leaves\b/g,'الإجازات المعلقة').replace(/\btotal late minutes\b/g,'إجمالي دقائق التأخير');
  q=q.split(' ').map(x=>roster.has(x)?x:entries.get(x)||x).join(' ');
  }
+ if(/^(?:طب )?(?:و)?(?:الشهر اللي فات|الشهر ده|النهارده|امبارح)$/.test(q))return q;
  if(prior&&prior.employee!=='all'&&prior.actorId===s.me.id&&prior.tenantId===s.company.id){
  const e=s.employees.find(e=>e.id===prior.employee);
  if(e&&prior.resolvedEmployeeName&&n(e.name)===n(prior.resolvedEmployeeName)&&s.employees.filter(x=>n(x.name)===n(e.name)).length===1){
  q=q.replace(/^(?:طب |طيب )?(?:و?هو|و?هي) /,e.name+' ').replace(/^(?:طب |طيب )?(مرتب|راتب|خصومات|حوافز)(?:ه|ها) /,'$1 '+e.name+' ');
  }}
- return n(q).replace(/^ايه عدد اللي اتاخروا/,'كام موظف اتأخر').replace(/^مين اللي كان عنده تاخير/,'مين اتأخر')
+ return n(q).replace(/(^| )(?:بيتاخروا|بيتاخرو|بيتأخروا|بيتاخرون|بيوصلوا متاخر|بييجوا متاخر|بيجوا متاخر)(?= |$)/g,'$1اتاخروا').replace(/^(?:هو )?انا حاسس ان الدنيا الشهر ده مش مظبوطه خالص شوفلي كده /,'').replace(/^ايه عدد اللي اتاخروا/,'كام موظف اتأخر').replace(/^مين اللي كان عنده تاخير/,'مين اتأخر')
 }
 export function splitQuestions(raw:string){
  const parts=raw.split(/[؟?؛;\n]+|(?:،|,)\s*وكمان\s+|\s+وكمان\s+(?=مين|كام|كم|اعرض|قارن)/).map(x=>x.trim()).filter(Boolean);

@@ -27,3 +27,16 @@ test('Arabic analysis and chart, follow-up, history and question splitting',asyn
  await page.getByText('اختصر الإجابة',{exact:true}).last().click();await expect(page.getByText('اشرح بالتفصيل',{exact:true})).toBeVisible();
  await page.getByText(/المحادثات المحفوظة/).first().click();await page.getByText('حفظ أسئلة المحادثة',{exact:true}).click();await expect(page.getByText('تم حفظ الأسئلة فقط.')).toBeVisible();
 });
+test('mixed dialect, closed-scope analytics and multiple month payroll',async({page})=>{
+ await enter(page,f.companies[11]);await nav(page,'التقارير');await page.locator('#reports-tab-ask').click();
+ async function send(q,text){
+ const n=await page.locator('.ask-response').count();
+ await page.locator('#hodoory-question').fill(q);await page.locator('.ask-composer button[type=submit]').click();
+ await expect(page.locator('.ask-response').nth(n)).toContainText(text,{timeout:35000})
+ }
+ await send('meen et2a5ar elnaharda','الموظفين المطابقين');
+ await send('قارن المرتبات آخر ٣ شهور','تحليل الرواتب عبر الشهور');
+ await send('تحليل الحضور','تحليل الحضور');
+ await send('احتياجات التوظيف','تخطيط التغطية');
+ await send('تقرير الموظفين المخصص','تقرير الموظفين المخصص');
+});

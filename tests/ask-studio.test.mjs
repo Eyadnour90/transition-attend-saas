@@ -57,3 +57,28 @@ test('payroll scenario salary ceiling and no mutation',()=>{
  const before=JSON.stringify(d);assert.equal(financial(d,q).report.summary[2].value,738000);assert.equal(JSON.stringify(d),before);
  s.me.role='hr';assert.throws(()=>financial(d,q))
 });
+test('top-ten group supports a simulated penalty without changing payroll',()=>{
+ const {s,o,b}=fixture();
+ const p=fluent(colloquial('مين أكتر 10 موظفين بيتأخروا؟',s),s,now);
+ assert.equal(p.plan.top,10);
+ const a=operational(s,b,{...o,mode:'team',ids:[s.employees[0].id],reprice:true},day);
+ assert.equal(a.report.sections[0].rows[0][1],5);
+ assert.equal(a.report.sections[0].rows[0][3],250)
+});
+test('non-consecutive months and leave capacity exclude missing periods',()=>{
+ const {s,o,b}=fixture();
+ const three={...o,months:3,mode:'compare',periods:['2026-10','2026-12']};
+ const bundle={...b,...rangeFor(three,day),snapshots:['2026-10','2026-11','2026-12'].map(month=>({month,state:s}))};
+ const result=operational(s,bundle,three,day);
+ assert.deepEqual(result.report.sections.find(x=>x.title==='اتجاهات الفترة').rows.map(x=>x[0]),three.periods);
+ assert.throws(()=>operational(s,bundle,{...three,periods:['2024-01','2026-10']},day));
+ assert.equal(operational(s,bundle,{...three,mode:'capacity',need:5},day).report.sections.find(x=>x.title==='تخطيط التغطية').rows[0][4],'—');
+});
+test('payroll trends reconcile with all monthly rows and deny HR',()=>{
+ const {s,b}=fixture();
+ const o=route('قارن المرتبات آخر ٣ شهور',s);
+ const bundle={...b,from:'2026-10-01',to:'2026-12-31',snapshots:['2026-10','2026-11','2026-12'].map(month=>({month,state:s}))};
+ const r=operational(s,bundle,o,day);
+ assert.equal(r.report.rows.length,3);assert.equal(r.report.rows[0][1],s.employees.length*15000);
+ s.me.role='hr';assert.throws(()=>operational(s,bundle,o,day))
+});
