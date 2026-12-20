@@ -14,6 +14,13 @@ function Code({id,done}:{id:string;done:()=>void}){
  <button className="button primary" disabled={busy}>تحقق · Verify</button><p role="status">{msg}</p></form>
 }
 
+// Reload into a new release by itself when nothing is being edited; otherwise
+// keep the bar and reload as soon as the app goes to the background.
+function editing(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;return !!document.querySelector('[role="dialog"],dialog[open]')}
+function applyUpdate(commit:string){try{const key='hodoory-reloaded-'+commit,last=Number(sessionStorage.getItem(key)||0);if(Date.now()-last<120000)return;
+ const go=()=>{sessionStorage.setItem(key,String(Date.now()));location.reload()};
+ if(document.hidden||!editing())go();else{const later=()=>{if(document.hidden){document.removeEventListener('visibilitychange',later);go()}};document.addEventListener('visibilitychange',later)}}catch{}}
+
 export function Runtime(){
  const [factor,ask]=useState(''),[offline,net]=useState(false),[update,offer]=useState(false);
  useEffect(()=>{
@@ -21,8 +28,10 @@ export function Runtime(){
  const check=async()=>{
  net(!navigator.onLine);if(document.hidden||!navigator.onLine)return;
  try{const r=await fetch('/hodoory-release.json',{cache:'no-store'});if(!r.ok)return;
- const {commit}=await r.json();if(!alive||!commit)return;if(previous&&previous!==commit)offer(true);previous=commit}catch{}
+ const {commit}=await r.json();if(!alive||!commit)return;if(previous&&previous!==commit){offer(true);applyUpdate(commit)}previous=commit}catch{}
  };
+ (window as Window&{__hdAlive?:number}).__hdAlive=Date.now();
+ try{const u=new URL(location.href);if(u.searchParams.has('r')){u.searchParams.delete('r');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch{}
  void check();const timer=setInterval(check,300000);
  const events=['online','offline','visibilitychange','pageshow'];
  events.forEach(k=>window.addEventListener(k,check));
@@ -35,7 +44,7 @@ export function Runtime(){
  return()=>{alive=false;clearInterval(timer);events.forEach(k=>window.removeEventListener(k,check));sub?.data.subscription.unsubscribe()}
  },[]);
  if(factor)return <div style={{position:'fixed',inset:0,background:'#fcfaf4',zIndex:2147483647,padding:'10vh 6vw',overflow:'auto'}} role="dialog" aria-modal="true"><h2>التحقق بخطوتين · Two-step verification</h2><Code id={factor} done={()=>location.reload()}/><button onClick={async()=>{await getClient()?.auth.signOut({scope:'local'});location.assign('/')}}>خروج · Sign out</button></div>;
- if(offline||update)return <aside role="status" style={{position:'fixed',top:0,insetInline:0,textAlign:'center',background:'#352e24',color:'white',padding:10,zIndex:100000}}>{offline?'الاتصال مقطوع. الحضور يتطلب إنترنت · Offline':<button style={{color:'inherit'}} onClick={()=>{if(confirm('احفظ تعديلاتك أولاً. تحديث الآن؟ · Reload now?'))location.reload()}}>نسخة جديدة · Update available</button>}</aside>;
+ if(offline||update)return <aside role="status" style={{position:'fixed',top:0,insetInline:0,textAlign:'center',background:'#352e24',color:'white',padding:10,zIndex:100000}}>{offline?'الاتصال مقطوع. الحضور يتطلب إنترنت · Offline':<button style={{color:'inherit',font:'inherit',textDecoration:'underline'}} onClick={()=>{if(!editing()||confirm('احفظ تعديلاتك أولاً. تحديث الآن؟ · Reload now?'))location.reload()}}>نسخة جديدة من حضوري جاهزة · تحديث</button>}</aside>;
  return null;
 }
 
