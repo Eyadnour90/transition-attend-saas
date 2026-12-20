@@ -9,7 +9,7 @@
 - **قبل الرفع:** `npm run typecheck` و`npm test` و`node scripts/build-hostinger.mjs`.
 - **ممنوع من غير تكليف صريح:** الدفع (Paymob Test، مستني موافقة Paymob)، مزامنة ترانزيشن، إغلاق النظام القديم، البنود 124–126، والمرحلة 2 كاملة.
 - **أي حذف في الإنتاج** بموافقة أياد قبلها.
-- **الداتابيز:** المصدر الوحيد هو `supabase/migrations/` (92 ملف = اللي اتطبّق على الإنتاج بالظبط، والاختبار `tests/db-rebuild.test.mjs` بيأكد إن الـ 190 دالة مطابقين للإنتاج). أي تغيير = migration جديدة بالخطوات اللي في `supabase/migrations/README.md`. ملفات `supabase/*.sql` القديمة تاريخية، ماتشغّلهاش.
+- **الداتابيز:** المصدر الوحيد هو `supabase/migrations/` (كل ملف = migration اتطبّقت على الإنتاج بالظبط، والاختبار `tests/db-rebuild.test.mjs` بيأكد إن كل الدوال مطابقين لبصمة الإنتاج). أي تغيير = migration جديدة بالخطوات اللي في `supabase/migrations/README.md`. ملفات `supabase/*.sql` القديمة تاريخية، ماتشغّلهاش.
 
 ## قرارات أياد الثابتة (2026-12-20)
 - **الدفع:** متوقف لحد موافقة Paymob. بعدها يتعمل زي دوامي بالظبط (مفيش حساب من غير دفع، جنيه التفعيل منفصل عن التجديد، إيصالات، تذكير، إلغاء، تجديد تلقائي).
@@ -18,6 +18,11 @@
 - **مزامنة ترانزيشن:** التشييك كل ساعة، والمزامنة الفعلية مرة في اليوم 23:55 القاهرة. فاضلة لحد ما موظفين ترانزيشن ينقلوا بالكامل على حضوري.
 
 ## سجل الشغل (الأحدث فوق)
+- **2026-12-20 — التحديث التدريجي («مفيش جديد = مفيش تحميل»، زي `dwaami_sync`):**
+  - migration `20261220141342_workspace_change_counter`: جدول `attend_private.tenant_revs` (عدّاد تغييرات لكل شركة) + constraint trigger مؤجّل `zz_tenant_rev` على 63 جدول من جداول الشركة، بيزوّد العدّاد مرة واحدة لكل transaction وقت الـ commit (فمفيش deadlock). جداول مستبعدة لأنها ضوضاء أو مش في الـ workspace: `clock_codes` (كود الـ QR بيتغيّر كل 90 ثانية)، `client_health`، `ask_events`، `billing_attempts`، `payment_events`، `manager_days`، `hr5_events`، `transition_import_rows`، `transition_sync_items`، `trial_claims`، `terms_acceptances`، وجداول الـ worker والـ tour. `messages` بتتربط بالشركة عن طريق `tickets`، و`grants_chain` عن طريق `employees`.
+  - `public.hodoory_sync(p_tenant, p_rev)`: بيرجّع `{rev, unchanged}` بعد نفس فحص الصلاحية بتاع الـ workspace.
+  - الواجهة (`refresh` في `workspace.tsx` + `checkWorkspace` في `lib/transport.ts`): قبل أي قراءة كاملة بتسأل عن العدّاد. التحديث في الخلفية (كل 30 ثانية / Realtime / الرجوع للتاب) بيتوقف لو مفيش جديد، وبيعمل قراءة كاملة على الأقل كل 5 دقايق (عشان الحاجات اللي بتتغيّر بالوقت زي اليوم والاشتراك) وبعد أي حفظ أو تغيير شهر. لو `hodoory_sync` فشل لأي سبب بيرجع للقراءة الكاملة زي الأول. **أي جدول جديد للشركة لازم ياخد نفس الـ trigger** (الـ DO block في الـ migration).
+  - اتجرّب: `tests/workspace-sync.test.mjs` (PGlite)، وعلى الإنتاج جوه transaction واترجعت (تعديلين ← العدّاد زاد واحد بس)، والمهام الخلفية شغّالة بعدها.
 - **2026-12-20 — الداتابيز بقت ليها مصدر واحد:**
   - اتصدّرت الـ 90 migration من الإنتاج (`supabase_migrations.schema_migrations`) لـ `supabase/migrations/` بنفس الأرقام والأسماء. مفيش أسرار جوه (اتفحصت).
   - `scripts/db-rebuild.mjs` بيبني داتابيز فاضية منهم في PGlite (بدائل لخدمات Supabase) في حوالي 3 ثواني. النتيجة: 190 دالة مطابقين حرفيًا للإنتاج.

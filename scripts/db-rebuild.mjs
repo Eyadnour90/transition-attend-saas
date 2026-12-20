@@ -35,7 +35,7 @@ export const STUBS = `
 `;
 
 const normalise = def => def.replace(/\s+/g, ' ').trim();
-export async function rebuild({log = () => {}} = {}) {
+export async function rebuild({log = () => {}, keepOpen = false} = {}) {
   const db = new PGlite({extensions: {pgcrypto}});
   await db.exec(BOOTSTRAP_SQL);
   await db.exec(STUBS);
@@ -49,8 +49,10 @@ export async function rebuild({log = () => {}} = {}) {
   }
   const {rows} = await db.query(`select n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')' sig, pg_get_functiondef(p.oid) def
     from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('attend_private','public') and p.prokind in ('f','p') order by 1`);
+  const defs = Object.fromEntries(rows.map(r => [r.sig, r.def]));
+  if (keepOpen) return {files: files.length, defs, db};
   await db.close();
-  return {files: files.length, defs: Object.fromEntries(rows.map(r => [r.sig, r.def]))};
+  return {files: files.length, defs};
 }
 export const hashes = defs => Object.fromEntries(Object.entries(defs).map(([k, v]) => [k, createHash('sha256').update(normalise(v)).digest('hex')]));
 

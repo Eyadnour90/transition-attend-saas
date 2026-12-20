@@ -2,7 +2,7 @@
 
 **الفولدر ده هو المصدر الوحيد لقاعدة بيانات حضوري من 2026-12-20.** كل ملف هنا هو نفس الـ SQL بالظبط اللي اتطبّق على الإنتاج (`pemnpcomfhlbflxkaiur`)، متصدّر من `supabase_migrations.schema_migrations`، وبنفس رقم الـ version والاسم.
 
-- **اتأكدنا:** بناء داتابيز فاضية من الـ 92 ملف دول (`node scripts/db-rebuild.mjs`) بيطلّع الـ 190 دالة في `attend_private` و`public` **مطابقين حرفيًا** للإنتاج. الاختبار `tests/db-rebuild.test.mjs` بيعيد التأكيد ده مع كل push، وبيقارن بـ `supabase/production-functions.json` (sha256 لكل دالة من الإنتاج).
+- **اتأكدنا:** بناء داتابيز فاضية من الملفات دي (`node scripts/db-rebuild.mjs`) بيطلّع كل الدوال (190 وقت التصدير) في `attend_private` و`public` **مطابقين حرفيًا** للإنتاج. الاختبار `tests/db-rebuild.test.mjs` بيعيد التأكيد ده مع كل push، وبيقارن بـ `supabase/production-functions.json` (sha256 لكل دالة من الإنتاج).
 - **ملفات `supabase/*.sql` القديمة** (schema.sql، phase-one.sql، …) تاريخية، والاختبارات القديمة لسه بتستخدمها. **ماتعدّلهاش ولا تشغّلها على الإنتاج.** أي تغيير جديد يبقى migration هنا.
 
 ## إزاي تعمل تغيير في الداتابيز
