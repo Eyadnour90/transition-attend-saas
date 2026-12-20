@@ -8,6 +8,7 @@ import './company.css';
 import './actions.css';
 import './branding.css';
 import './payment.css';
+import './subscription.css';
 import './employee-files.css';
 import './schedules.css';
 import './permissions.css';

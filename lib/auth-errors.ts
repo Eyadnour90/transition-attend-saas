@@ -7,6 +7,9 @@ export function authErrorText(error:unknown,lang:'ar'|'en',context:'account'|'su
  if(context==='subscriber'&&(code==='email_not_confirmed'||message==='VERIFY_EMAIL_FIRST'||/email not confirmed/i.test(message)))return say('هذا الإيميل غير مسجل لدينا. أكمل الاشتراك والدفع أولًا.','This email is not registered with us. Complete your subscription and payment first.');
  if(code==='email_not_confirmed'||message==='VERIFY_EMAIL_FIRST'||/email not confirmed/i.test(message))return say('أكّد بريدك الإلكتروني من رسالة حضوري أولًا، ثم سجّل الدخول. راجع الرسائل غير المرغوب فيها أيضًا.','Confirm your email using the Hodoory message first, then sign in. Check your spam folder too.');
  if(message==='ACCOUNT_EXISTS')return say('الإيميل مستخدم بالفعل أو مرتبط بموظف. سجّل الدخول بحسابك الحالي.','This email already belongs to an account or invited employee. Sign in with your existing account.');
+ if(message==='CHECKOUT_RATE_LIMIT')return say('محاولات دفع كثيرة. انتظر قليلًا ثم حاول مرة أخرى.','Too many payment attempts. Wait before trying again.');
+ if(message==='CHECKOUT_IN_PROGRESS')return say('في صفحة دفع لسه بتتجهّز. حاول بعد دقيقة.','A payment page is still being prepared. Try again in a minute.');
+ if(message==='INVALID_ENROLLMENT')return say('راجع البيانات وكلمة المرور (10 أحرف على الأقل).','Check your details and password (at least 10 characters).');
  if(message==='ENROLLMENT_RATE_LIMIT')return say('محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.','Too many attempts. Wait before trying again.');
  if(message==='PAYMOB_UNAVAILABLE')return say('تعذر فتح Paymob. الاشتراك لم يتفعّل ولم يتم تأكيد الدفع.','Unable to open Paymob. Your subscription and payment are not confirmed.');
  if(code==='invalid_credentials')return say('البريد الإلكتروني أو كلمة المرور غير صحيحين.','The email or password is incorrect.');

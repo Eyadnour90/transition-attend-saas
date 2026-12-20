@@ -34,6 +34,8 @@ await mkdir(resolve('ui-test-results'),{recursive:true});await writeFile(resolve
 // Extra production enrollment migrations are intentionally applied after seeding:
 // existing baseline fixtures predate the mandatory terms wrapper.
 for(const file of ['payment-enrollment.sql','payment-failure-recovery.sql','payment-enrollment-invites.sql','terms-acceptance.sql'])await db.query(await readFile(new URL('../../supabase/'+file,import.meta.url),'utf8'));
+// Production billing lifecycle (signup after payment, receipts, upgrade, saved card, cancel, special).
+for(const file of (await (await import('node:fs/promises')).readdir(new URL('../../supabase/migrations/',import.meta.url))).filter(f=>/_billing_(lifecycle_tables|signup_after_payment|ledger_and_owner)\.sql$/.test(f)).sort())await db.query(await readFile(new URL('../../supabase/migrations/'+file,import.meta.url),'utf8'));
 await db.query("select vault.create_secret($1,$2)",[JSON.stringify({mode:'test',integrationId:12345,publicKey:'egy_pk_test_fixture',secretKey:'egy_sk_test_fixture',hmac:'fictional-HMAC-test-fixture-only'}),'hodoory_paymob_test_v1']);
 await db.query(`create table attend_private.qa_gateway_requests(id uuid primary key,order_id bigint not null,body jsonb not null);
  alter table attend_private.qa_gateway_requests enable row level security;
