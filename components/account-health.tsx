@@ -1,4 +1,5 @@
 'use client';
+import{installErrorReporter,setErrorRelease}from'../lib/error-reporter';
 import {useEffect,useState} from 'react';
 import {getClient} from '../lib/client';
 import type {Factor} from '@supabase/supabase-js';
@@ -28,9 +29,9 @@ export function Runtime(){
  const check=async()=>{
  net(!navigator.onLine);if(document.hidden||!navigator.onLine)return;
  try{const r=await fetch('/hodoory-release.json',{cache:'no-store'});if(!r.ok)return;
- const {commit}=await r.json();if(!alive||!commit)return;if(previous&&previous!==commit){offer(true);applyUpdate(commit)}previous=commit}catch{}
+ const {commit}=await r.json();if(!alive||!commit)return;setErrorRelease(String(commit).slice(0,40));if(previous&&previous!==commit){offer(true);applyUpdate(commit)}previous=commit}catch{}
  };
- (window as Window&{__hdAlive?:number}).__hdAlive=Date.now();
+ installErrorReporter();(window as Window&{__hdAlive?:number}).__hdAlive=Date.now();
  try{const u=new URL(location.href);if(u.searchParams.has('r')){u.searchParams.delete('r');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch{}
  void check();const timer=setInterval(check,300000);
  const events=['online','offline','visibilitychange','pageshow'];

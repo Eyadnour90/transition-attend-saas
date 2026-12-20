@@ -60,6 +60,7 @@ import{translate,weekNames,errorText,type Word}from'../lib/i18n';
 import Entry from './entry';
 import{SubscriptionPanel,BillingReminder,LockActions,useBillingStatus}from'./subscription';
 import TempPasswordBar from'./temp-password';
+import{setErrorContext}from'../lib/error-reporter';
 import Brand,{BrowserBrand}from'./brand';
 import AppActions from './app-actions';
 import{readRequest,readSequence}from'../lib/read-request';
@@ -83,6 +84,7 @@ const[employeeFileTab,setEmployeeFileTab]=useState<'work'|'documents'>('work');c
 const reads=useRef(readSequence()),refreshing=useRef(false);const trail=useRef<{tab:Tab;settings:string;ticket:string}[]>([]),rewinding=useRef(false);
 useEffect(()=>{const here={tab,settings:settingsTab,ticket:ticketId};if(rewinding.current){rewinding.current=false;return}const last=trail.current.at(-1);if(!last||last.tab!==tab||last.settings!==settingsTab||last.ticket!==ticketId)trail.current.push(here)},[tab,settingsTab,ticketId]);
 const pushLock=useRef(false);const busyRef=useRef(false);const stateRef=useRef(state);stateRef.current=state;const loaded=useRef(false);const t=(k:Word)=>translate(k,lang);const owner=state?canManage(state):false,platform=state?.me.role==='platform_owner',support=state?.me.role==='support',manager=state?.me.role==='manager',hr=state?.me.role==='hr',allStaff=state?companyReader(state):false;
+useEffect(()=>{setErrorContext(review||preview?'':state?.company.id||'');return()=>setErrorContext('')},[state?.company.id,review,preview]);
 const billingOwner=!!state&&state.me.role==='owner'&&!review&&!preview&&!ownerDemo;const{status:billingStatus,reload:reloadBilling}=useBillingStatus(state?.company.id||'',billingOwner,(state?.company.expiresAt||'')+'|'+(state?.company.billingStatus||'')+'|'+(state?.company.plan||''));
 const money=(n:number)=>new Intl.NumberFormat(lang==='ar'?'ar-EG':'en-GB',{style:'currency',currency:state?.company.policy?.currency||'EGP',maximumFractionDigits:2}).format(n||0);const num=(n:number)=>new Intl.NumberFormat(lang==='ar'?'ar-EG':'en').format(n||0);
 const labelKind=(kind:string)=>t(({leave:'leave',arrival:'arrival',departure:'departure',remote:'remote',correction:'correction',mission:'mission'}as Record<string,Word>)[kind]||'requests');
