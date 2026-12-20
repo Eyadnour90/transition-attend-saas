@@ -57,3 +57,8 @@
 .entry-pay-failed .button{width:auto}
 .entry-pay-failed .text-button{margin-top:0}
 @media(max-width:700px){.sub-summary{flex-direction:column}.sub-box{padding:16px}.sub-table th:nth-child(4),.sub-table td:nth-child(4){display:none}}
+
+/* Temporary password reminder (above the page content, every screen, until changed) */
+.temp-pw-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;margin-bottom:16px;border:1px solid #d7cda9;background:#fbf4dd;border-radius:10px;font-size:12px;color:#7d6a3a;line-height:1.7}
+.temp-pw-bar span{flex:1;min-width:180px}
+.temp-pw-bar .button{width:auto}

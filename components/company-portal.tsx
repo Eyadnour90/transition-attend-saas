@@ -7,6 +7,8 @@ import{Globe,LoaderCircle,Building2}from'lucide-react';
 import Workspace from'./workspace';
 import Brand,{BrowserBrand}from'./brand';
 import AppActions from'./app-actions';
+import NewPassword from'./new-password';
+import{strongPassword}from'../lib/password-rules';
 import{readRequest}from'../lib/read-request';
 import{getClient}from'../lib/client';
 import{companyPath,saveCompanyReturn,validCompanyId,type CompanyBrand}from'../lib/company-portal';
@@ -15,7 +17,7 @@ import type{Lang}from'../lib/types';
 import {Gate,verify} from './devices';
 export default function CompanyPortal(){
  const [binding,setBinding]=useState<{user:string;initial:Awaited<ReturnType<typeof verify>>}>();
-  const[lang,setLang]=useState<Lang>('ar'),[id,setId]=useState(''),[brand,setBrand]=useState<CompanyBrand|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[open,setOpen]=useState(false),[mode,setMode]=useState<'login'|'activate'|'reset'|'recovery'>('login'),[error,setError]=useState(''),[message,setMessage]=useState(''),[choices,setChoices]=useState<{id:string;name:string}[]>([]);
+  const[lang,setLang]=useState<Lang>('ar'),[id,setId]=useState(''),[brand,setBrand]=useState<CompanyBrand|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[passwordOk,setPasswordOk]=useState(false),[open,setOpen]=useState(false),[mode,setMode]=useState<'login'|'activate'|'reset'|'recovery'>('login'),[error,setError]=useState(''),[message,setMessage]=useState(''),[choices,setChoices]=useState<{id:string;name:string}[]>([]);
   const say=(ar:string,en:string)=>lang==='ar'?ar:en;
   async function refreshPortal(){const client=getClient();if(!client)throw Error('NOT_CONNECTED');if(id){const result=await readRequest(signal=>client.functions.invoke('company-portal',{body:{action:'branding',tenantId:id},signal}));if(result.error||!result.data?.id)throw Error('COMPANY_NOT_FOUND');setBrand(result.data);setError('')}else{const result=await readRequest(signal=>client.rpc('hodoory_employee_routes').abortSignal(signal));if(result.error)throw result.error;setChoices(result.data||[])}}
   async function claim(tenantId:string,name?:string){const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{data,error}=await c.auth.getUser();if(error||!data.user?.email_confirmed_at)throw Error('VERIFY_EMAIL_FIRST');const result=await c.rpc('hodoory_employee_claim',{p_tenant:tenantId,p_name:name||null});if(result.error)throw result.error;const initial=await verify(tenantId,data.user.id);localStorage.setItem('hodoory-company-last',tenantId);if(initial.state==='open')setOpen(true);else setBinding({user:data.user.id,initial});setError('');}
@@ -38,7 +40,7 @@ export default function CompanyPortal(){
   async function submit(event:React.FormEvent<HTMLFormElement>){event.preventDefault();if(busy||!brand)return;const d=Object.fromEntries(new FormData(event.currentTarget)),email=String(d.email||'').trim().toLowerCase(),name=String(d.name||'').trim(),c=getClient();setBusy(true);setError('');setMessage('');try{
     if(!c)throw Error('NOT_CONNECTED');
     if(mode==='recovery'){
-      if(d.password!==d.confirm)throw Error('PASSWORD_MISMATCH');const user=await c.auth.getUser();if(user.error||!user.data.user)throw Error('RECOVERY_REQUIRED');
+      if(d.password!==d.confirm)throw Error('PASSWORD_MISMATCH');if(!strongPassword(String(d.password)))throw Error('WEAK_PASSWORD');const user=await c.auth.getUser();if(user.error||!user.data.user)throw Error('RECOVERY_REQUIRED');
       await requireCompanyRecovery(c,id);const result=await c.auth.updateUser({password:String(d.password)});if(result.error)throw result.error;history.replaceState(null,'',companyPath(id));setMode('login');await claim(id);return;
     }
     const gate=await c.functions.invoke('company-portal',{body:{action:'eligibility',tenantId:id,email}});if(gate.error)throw Error('PORTAL_UNAVAILABLE');
@@ -48,13 +50,13 @@ export default function CompanyPortal(){
     }
     if(!gate.data?.allowed)throw Error('EMPLOYEE_NOT_ALLOWED');
     if(mode==='activate'){
-      if(d.password!==d.confirm)throw Error('PASSWORD_MISMATCH');if(name.length<1||name.length>100)throw Error('INVALID_NAME');saveCompanyReturn(id,name);
+      if(d.password!==d.confirm)throw Error('PASSWORD_MISMATCH');if(!strongPassword(String(d.password)))throw Error('WEAK_PASSWORD');if(name.length<1||name.length>100)throw Error('INVALID_NAME');saveCompanyReturn(id,name);
       const result=await c.auth.signUp({email,password:String(d.password),options:{emailRedirectTo:location.origin+'/auth/callback/',data:{display_name:name}}});if(result.error)throw result.error;
       if(result.data.session){await claim(id,name);return}
       setMessage(say('راجع بريدك وأكّد ملكية الإيميل لإكمال التفعيل. لو عندك حساب بالفعل، استخدم تسجيل الدخول أو نسيت كلمة المرور.','Check your inbox and confirm your email to finish activation. If you already have an account, sign in or reset your password.'));return;
     }
     const result=await signInWithTransition(c,email,String(d.password));if(result.error)throw result.error;await claim(id);
-  }catch(reason){const code=reason instanceof Error?reason.message:String((reason as{message?:string})?.message||'');setError(code==='EMPLOYEE_NOT_ALLOWED'?say('الإيميل ده مش مضاف للشركة أو حساب الموظف معطّل. راجع الأدمن.','This email is not listed or the employee is inactive. Contact your administrator.'):code==='PASSWORD_MISMATCH'?say('كلمتا المرور غير متطابقتين.','Passwords do not match.'):code==='VERIFY_EMAIL_FIRST'?say('أكّد إيميلك من الرسالة أولًا، وبعدها سجّل دخولك.','Confirm your email first, then sign in.'):say('تعذر إكمال الخطوة. راجع البيانات أو رابط الاستعادة وحاول مرة أخرى.','Unable to complete this step. Check your details or recovery link and retry.'))}finally{setBusy(false)}}
+  }catch(reason){const code=reason instanceof Error?reason.message:String((reason as{message?:string})?.message||'');setError(code==='EMPLOYEE_NOT_ALLOWED'?say('الإيميل ده مش مضاف للشركة أو حساب الموظف معطّل. راجع الأدمن.','This email is not listed or the employee is inactive. Contact your administrator.'):code==='PASSWORD_MISMATCH'?say('كلمتا المرور غير متطابقتين.','Passwords do not match.'):code==='WEAK_PASSWORD'?say('كلمة المرور لازم تكون 10 أحرف على الأقل وفيها حرف كبير وحرف صغير بالإنجليزي ورقم ورمز.','The password needs at least 10 characters with an uppercase letter, a lowercase letter, a number and a symbol.'):code==='VERIFY_EMAIL_FIRST'?say('أكّد إيميلك من الرسالة أولًا، وبعدها سجّل دخولك.','Confirm your email first, then sign in.'):say('تعذر إكمال الخطوة. راجع البيانات أو رابط الاستعادة وحاول مرة أخرى.','Unable to complete this step. Check your details or recovery link and retry.'))}finally{setBusy(false)}}
   if(open)return <Workspace review={false}tenantId={id}/>;
   if(binding)return <Gate {...binding} t={id} ar={lang==='ar'} open={()=>setOpen(true)}/>;
   const title=mode==='activate'?say('تفعيل حساب جديد','Activate your account'):mode==='reset'?say('نسيت كلمة المرور؟','Forgot your password?'):mode==='recovery'?say('اختار كلمة مرور جديدة','Choose a new password'):say('أهلًا بعودتك','Welcome back');
@@ -66,10 +68,10 @@ export default function CompanyPortal(){
       <h2>{title}</h2><form onSubmit={submit}key={mode}>
       {mode!=='recovery'&&<label className="field">{say('الإيميل المسجّل عند شركتك','Your company-listed email')}<input name="email"type="email"required maxLength={254}autoComplete="email"/></label>}
       {mode==='activate'&&<label className="field">{say('الاسم بالكامل','Full name')}<input name="name"required maxLength={100}autoComplete="name"/></label>}
-      {mode!=='reset'&&<label className="field">{say('كلمة المرور','Password')}<input name="password"type="password"required minLength={mode==='login'?1:10}autoComplete={mode==='login'?'current-password':'new-password'}/></label>}
-      {(mode==='activate'||mode==='recovery')&&<label className="field">{say('تأكيد كلمة المرور','Confirm password')}<input name="confirm"type="password"required minLength={10}autoComplete="new-password"/></label>}
+      {mode==='login'&&<label className="field">{say('كلمة المرور','Password')}<input name="password"type="password"required minLength={1}autoComplete="current-password"/></label>}
+      {(mode==='activate'||mode==='recovery')&&<NewPassword key={mode}lang={lang}onValid={setPasswordOk}/>}
       {error&&<p className="form-error"role="alert">{error}</p>}{message&&<p className="entry-message"role="status">{message}</p>}
-      <button className="button primary"disabled={busy}>{busy&&<LoaderCircle size={17}className="spin"/>}{mode==='activate'?say('تفعيل الحساب','Activate account'):mode==='reset'?say('إرسال رابط الاستعادة','Send recovery link'):mode==='recovery'?say('حفظ والدخول','Save and sign in'):say('الدخول للسيستم','Open workspace')}</button></form>
+      <button className="button primary"disabled={busy||((mode==='activate'||mode==='recovery')&&!passwordOk)}>{busy&&<LoaderCircle size={17}className="spin"/>}{mode==='activate'?say('تفعيل الحساب','Activate account'):mode==='reset'?say('إرسال رابط الاستعادة','Send recovery link'):mode==='recovery'?say('حفظ والدخول','Save and sign in'):say('الدخول للسيستم','Open workspace')}</button></form>
       {mode==='login'&&<button className="text-button"onClick={()=>{setMode('reset');setError('');setMessage('')}}>{say('نسيت كلمة المرور؟','Forgot your password?')}</button>}
       {mode==='reset'&&<button className="text-button"onClick={()=>{setMode('login');setError('');setMessage('')}}>{say('الرجوع لتسجيل الدخول','Back to sign in')}</button>}
       {mode==='activate'&&<p className="company-entry-note">{say('التفعيل للإيميلات اللي أضافها مسؤول شركتك فقط. هنأكد ملكية بريدك قبل فتح الحساب.','Only emails added by your company administrator can activate. Email verification is required.')}</p>}

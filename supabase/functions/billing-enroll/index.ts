@@ -1,6 +1,7 @@
 import{admin,response}from'../_shared/runtime.ts';
 import{checkoutUrl,intentionBody}from'../_shared/paymob.ts';
 import{provisionSignup}from'../_shared/signup.ts';
+import{weakPassword}from'../_shared/password.ts';
 import bcrypt from'npm:bcryptjs@2.4.3';
 // New subscriber (no login): nothing is created until the 1 EGP TEST activation is paid.
 //  begin  {email,password,profile}  -> {url, enrollmentToken}   (only a bcrypt hash of the password is stored)
@@ -29,8 +30,9 @@ Deno.serve(async request=>{
   if(b.action==='begin'){
    if(b.profile?.termsAccepted!==true||b.profile?.termsVersion!=='2026-12-10.1'||!['ar','en'].includes(b.profile?.termsLanguage))throw Error('TERMS_REQUIRED');
    const email=String(b.email||'').trim().toLowerCase(),password=b.password;
-   // bcrypt reads at most 72 bytes.
-   if(typeof password!=='string'||password.length<10||new TextEncoder().encode(password).length>72||!b.profile||b.profile.paymentMethod!=='card')throw Error('INVALID_ENROLLMENT');
+   if(!b.profile||b.profile.paymentMethod!=='card')throw Error('INVALID_ENROLLMENT');
+   // 10+ characters with upper, lower, digit and symbol; bcrypt reads at most 72 bytes.
+   if(weakPassword(password))throw Error('WEAK_PASSWORD');
    const ip=(request.headers.get('cf-connecting-ip')||request.headers.get('x-forwarded-for')||'unknown').split(',')[0].trim();
    const ipHash=await hash(ip);
    const admitted=await rpc('admit',{email,ipHash});
@@ -74,7 +76,7 @@ Deno.serve(async request=>{
   }
  }catch(e){
   if(attempt){try{await billing('failure',{id:attempt})}catch{}}
-  const known=['TERMS_REQUIRED','ACCOUNT_EXISTS','INVALID_PROFILE','INVALID_ENROLLMENT','ENROLLMENT_RATE_LIMIT','BILLING_NOT_CONFIGURED','CHECKOUT_RATE_LIMIT','CHECKOUT_IN_PROGRESS','CARD_TEST_ONLY'];
+  const known=['WEAK_PASSWORD','TERMS_REQUIRED','ACCOUNT_EXISTS','INVALID_PROFILE','INVALID_ENROLLMENT','ENROLLMENT_RATE_LIMIT','BILLING_NOT_CONFIGURED','CHECKOUT_RATE_LIMIT','CHECKOUT_IN_PROGRESS','CARD_TEST_ONLY'];
   const code=e&&typeof e==='object'&&'message'in e?String(e.message):'';
   return response(request,{error:known.includes(code)?code:'PAYMOB_UNAVAILABLE',...(enrollmentToken?{enrollmentToken}:{})},enrollmentToken?200:409);
  }
