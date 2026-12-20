@@ -122,7 +122,7 @@ export default async function LegalPage({params}:{params:Promise<{slug:string}>}
     <div className={styles.title}><p>{page.english}</p><h1>{page.title}</h1><time>آخر تحديث: 10 ديسمبر 2026</time></div>
     <p className={styles.lead}>{page.lead}</p>
     {page.prices&&<Prices/>}
-    {page.sections.map((section,index)=><section key={`${section.title}-${index}`} className={styles.section}><h2>{section.title}</h2>{section.paragraphs?.map((paragraph,i)=><p key={i}>{paragraph}</p>)}{section.bullets&&<ul>{section.bullets.map((item,i)=><li key={i}>{item}</li>)}</ul>}</section>)}
+    {page.sections.map((section,index)=><section key={`${section.title}-${index}`} className={styles.section}><h2>{section.title}</h2>{section.paragraphs?.map((paragraph,i)=><p key={i}>{paragraph}</p>)}{section.bullets&&<ul>{section.bullets.map((item,i)=><li key={i}>{item.startsWith('الهاتف: ')?<>الهاتف: <bdi dir="ltr" style={{whiteSpace:'nowrap'}}>{item.slice('الهاتف: '.length)}</bdi></>:item}</li>)}</ul>}</section>)}
   </article>
   <footer className={styles.footer}><nav><Link href="/legal/about/">من نحن</Link><Link href="/legal/terms/">الشروط والأحكام</Link><Link href="/legal/privacy/">سياسة الخصوصية</Link><Link href="/legal/refund/">الاسترداد والإلغاء</Link><Link href="/legal/digital-service/">تقديم الخدمة الرقمية</Link><Link href="/legal/contact/">تواصل معنا</Link></nav><span>حضوري | Hodoory</span></footer>
 </main>}
