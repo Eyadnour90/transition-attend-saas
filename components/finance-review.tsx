@@ -6,7 +6,7 @@ import {csv,type Run} from '../lib/pay-run';
 import {audit,defaults,forecast,fmt,shift,sum,severity,type Data,type Period,type Plan} from '../lib/finance-review';
 import type {CaseRow} from '../lib/people-five';
 
-async function read(t:string,m:string,signal:AbortSignal):Promise<Data>{
+export async function read(t:string,m:string,signal:AbortSignal):Promise<Data>{
  const client=getClient()!;
  const payroll=async(month:string):Promise<Run>=>{
  if(s?.me.role==='hr'){
