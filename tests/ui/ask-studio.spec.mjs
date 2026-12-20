@@ -40,3 +40,12 @@ test('mixed dialect, closed-scope analytics and multiple month payroll',async({p
  await send('احتياجات التوظيف','تخطيط التغطية');
  await send('تقرير الموظفين المخصص','تقرير الموظفين المخصص');
 });
+test('owner can enable and stop private overview monitoring',async({page})=>{
+ await enter(page,f.companies[14]);
+ const watch=page.locator('section[aria-label="متابعة اسأل حضوري"]');
+ await watch.locator('summary').click();
+ await watch.getByText('تفعيل المتابعة',{exact:true}).click();
+ await expect(watch.getByText(/آخر فحص/)).toBeVisible({timeout:30000});
+ await watch.getByText('إيقاف المتابعة',{exact:true}).click();
+ await expect(watch.getByText(/آخر فحص/)).toHaveCount(0);
+});
