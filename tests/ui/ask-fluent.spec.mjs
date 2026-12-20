@@ -8,5 +8,6 @@ test('conversational Arabic uses actual attendance, follow-up and safe clarifica
  await page.locator('.ask-choices').getByText('اتأخروا قد إيه؟',{exact:true}).click();
  await expect(page.locator('.ask-response').last()).toContainText('دقائق التأخير');
  await send('مين مجاش؟');await expect(page.locator('.ask-clarification').last()).toContainText('لا يثبت الغياب');
+ await send('قارن التأخير بين امبارح والنهارده');await expect(page.locator('.ask-response').last()).toContainText('النطاق الثاني');
  await send('عندنا كام فرع؟');await expect(page.locator('.ask-response').last()).toContainText('الفروع الظاهرة');
 });

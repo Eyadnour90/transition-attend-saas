@@ -49,3 +49,16 @@ test('explicit roster and historical filters persist without widening',()=>{
  assert.equal(prior.plan.branch,b.id);assert.equal(prior.plan.from,'2026-11-01');
  const payroll=fluent('هندفع كام مرتبات الشهر الجاي',s,now);assert.equal(payroll.ok,false);
 });
+import {pair,pairAnswer} from '../lib/ask-pair.ts';
+test('two scoped answers compare period, employee or branch, never guessed',()=>{
+ const s=reviewSeed();s.records=[];s.requests=[];s.adjustments=[];
+ const dates=pair('قارن التأخير بين امبارح والنهارده',s,now);
+ assert.deepEqual(dates.map(x=>x.from),['2026-12-18','2026-12-19']);
+ const result=pairAnswer(...dates.map(p=>answerAskQuestion({from:p.from,to:p.to,generatedAt:now,snapshots:[{month:'2026-12',state:s}]},p)));
+ assert.deepEqual(result.report.rows[2].slice(1),[0,0,0]);
+ assert.deepEqual(pair('قارن الحضور بين فرع القاهرة وفرع الإسكندرية الشهر ده',s,now).map(p=>p.branch),['b1','b2']);
+ const [a,b]=s.employees;
+ const question='قارن الغياب بين '+a.name+' و'+b.name+' النهارده';
+ assert.deepEqual(pair(question,s,now).map(p=>p.employee),[a.id,b.id]);
+ s.employees.push({...a,id:'duplicate'});assert.equal(typeof pair(question,s,now),'string');
+});
