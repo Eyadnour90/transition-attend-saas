@@ -8,7 +8,7 @@ const now='2026-12-19T11:00:00Z';
 test('composed Egyptian and formal questions, reordered periods and topics',()=>{
  const set=new Set(),s=reviewSeed();
  for(const [i,g]of groups.entries()){
- const period=i<30?'الشهر ده':'';
+ const period=i<32?'الشهر ده':'';
  const base=fluent(g[0]+' '+period,s,now);
  assert.ok(base.ok,g[0]);
  for(const x of g){
@@ -61,4 +61,16 @@ test('two scoped answers compare period, employee or branch, never guessed',()=>
  const question='قارن الغياب بين '+a.name+' و'+b.name+' النهارده';
  assert.deepEqual(pair(question,s,now).map(p=>p.employee),[a.id,b.id]);
  s.employees.push({...a,id:'duplicate'});assert.equal(typeof pair(question,s,now),'string');
+});
+test('long informal request keeps threshold, named payslip keeps its subject, and ambiguity never selects a namesake',()=>{
+ const s=reviewSeed();
+ const p=fluent('عندي ميتنج ومحتاج اعرف مين جه بعد معاده أكتر من ٣ مرات الشهر ده لو سمحت',s,now);
+ assert.equal(p.plan.conditions[0].value,3);
+ assert.equal(p.plan.conditions[0].operator,'gt');
+ const a=s.employees[0];
+ const salary=fluent('ليه مرتب '+a.name+' قل',s,now);
+ assert.equal(salary.plan.employee,a.id);assert.equal(salary.plan.explainPayroll,true);
+ s.employees.push({...a,id:'also',name:a.name.split(' ')[0]+' السابع'});
+ const ambiguous=fluent('مرتب '+a.name.split(' ')[0]+' كام',s,now);
+ assert.equal(ambiguous.ok,false);assert.ok(ambiguous.choices.length>=2);
 });
