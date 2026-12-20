@@ -18,6 +18,7 @@
 - **مزامنة ترانزيشن:** التشييك كل ساعة، والمزامنة الفعلية مرة في اليوم 23:55 القاهرة. فاضلة لحد ما موظفين ترانزيشن ينقلوا بالكامل على حضوري.
 
 ## سجل الشغل (الأحدث فوق)
+- **2026-12-20 — تنظيف أول شاشة:** `AppActions` بقى فيه `compact` (في الصفحة الرئيسية قبل الدخول وصفحة دخول الشركة): الزراير أصغر في سطر واحد، و«رجوع» و«تحديث» أيقونات بس على الموبايل (بـ aria-label). زرار «التنبيهات» مابيظهرش خالص لو مفيش `onNotifications` ولا `notificationHint` (يعني قبل الدخول). اتجرّب في Chrome محلي (390 و1280).
 - **2026-12-20 — التحديث التدريجي («مفيش جديد = مفيش تحميل»، زي `dwaami_sync`):**
   - migration `20261220141342_workspace_change_counter`: جدول `attend_private.tenant_revs` (عدّاد تغييرات لكل شركة) + constraint trigger مؤجّل `zz_tenant_rev` على 63 جدول من جداول الشركة، بيزوّد العدّاد مرة واحدة لكل transaction وقت الـ commit (فمفيش deadlock). جداول مستبعدة لأنها ضوضاء أو مش في الـ workspace: `clock_codes` (كود الـ QR بيتغيّر كل 90 ثانية)، `client_health`، `ask_events`، `billing_attempts`، `payment_events`، `manager_days`، `hr5_events`، `transition_import_rows`، `transition_sync_items`، `trial_claims`، `terms_acceptances`، وجداول الـ worker والـ tour. `messages` بتتربط بالشركة عن طريق `tickets`، و`grants_chain` عن طريق `employees`.
   - `public.hodoory_sync(p_tenant, p_rev)`: بيرجّع `{rev, unchanged}` بعد نفس فحص الصلاحية بتاع الـ workspace.

@@ -19,3 +19,8 @@
 @keyframes installFade{from{opacity:0}}@keyframes installUp{from{transform:translateY(20px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.install-guide-backdrop,.install-bar{animation:none}}
 @media print{.install-bar,.install-guide-backdrop{display:none!important}}
+/* Public pages: one small row instead of four large buttons above the content. */
+.app-actions.compact{flex-wrap:nowrap;gap:8px;padding:6px 0}
+.app-actions.compact .app-action-navigation,.app-actions.compact .app-action-device{width:auto;flex-wrap:nowrap;gap:6px}
+.app-actions.compact .app-action{flex:none;min-height:36px;padding:6px 10px;font-size:13px;border-radius:10px}
+@media(max-width:700px){.app-actions.compact{align-items:center}.app-actions.compact .app-action-navigation .app-action span{display:none}.app-actions.compact .app-action-navigation .app-action{width:36px;padding:0}}
