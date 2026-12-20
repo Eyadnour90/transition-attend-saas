@@ -6,7 +6,7 @@ import {csv,type Run} from '../lib/pay-run';
 import {audit,defaults,forecast,fmt,shift,sum,severity,type Data,type Period,type Plan} from '../lib/finance-review';
 import type {CaseRow} from '../lib/people-five';
 
-export async function read(t:string,m:string,signal:AbortSignal):Promise<Data>{
+export async function read(t:string,m:string,signal:AbortSignal,ask=false):Promise<Data>{
  const client=getClient()!;
  const payroll=async(month:string):Promise<Run>=>{
  if(s?.me.role==='hr'){
@@ -14,7 +14,7 @@ export async function read(t:string,m:string,signal:AbortSignal):Promise<Data>{
  if(delegated.error||!delegated.data?.rows)throw Error('ACCESS');
  return delegated.data
  }
- const result=await client.rpc('payroll_four',{t,m:month,op:'view',args:{}}).abortSignal(signal);
+ const result=await (ask?client.rpc('hodoory_ask_read',{src:'forecast',p_tenant:t,p_from:month+'-01'}):client.rpc('payroll_four',{t,m:month,op:'view',args:{}})).abortSignal(signal);
  if(result.error||!result.data?.rows)throw Error('RUN');return result.data
  };
  const s=await loadWorkspace(t,m,true);

@@ -49,3 +49,18 @@ test('owner can enable and stop private overview monitoring',async({page})=>{
  await watch.getByText('إيقاف المتابعة',{exact:true}).click();
  await expect(watch.getByText(/آخر فحص/)).toHaveCount(0);
 });
+test('server read receipts and unit aliases remain private to the owner',async()=>{
+ const c=f.companies[12],owner=await client(c),hr=await client(c,'hr');
+ const call=(u,op,p={})=>rpc(u,'hodoory_ask_studio',{t:c.id,op,p});
+ const term='فريق العملاء';
+ try{
+ await call(owner,'unit',{term,unit:'الدعم'});
+ expect((await call(owner,'list')).units[term]).toBe('الدعم');
+ expect((await call(hr,'list')).units).toEqual({});
+ expect((await owner.rpc('hodoory_ask_catalog',{t:c.id,slot_id:1,active:true})).error).toBeTruthy();
+ const d=new Date().toISOString().slice(0,10);
+ await rpc(owner,'hodoory_ask_read',{p_tenant:c.id,src:'reports',p_from:d,p_to:d});
+ expect((await call(owner,'list')).receipts.some(x=>x.source==='reports')).toBeTruthy();
+ expect((await call(hr,'list')).receipts).toEqual([]);
+ }finally{await call(owner,'forget_unit',{term})}
+});

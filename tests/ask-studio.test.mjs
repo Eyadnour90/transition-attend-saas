@@ -93,3 +93,24 @@ test('organizational scope requires owner, unique units and real reviewed scores
  people.units.push({...people.units[0],id:'other'});assert.throws(()=>operational(s,history,scoped,day,people));
  assert.throws(()=>operational(s,history,scoped,day));
 });
+test('expanded register, protected identities and auditable bounded filters',async()=>{
+ const {s,o,b}=fixture();
+ const {repair,presets}=await import('../lib/ask-dialog.ts');
+ for(const q of ['please tell me who arrived late today','law sama7t meen et25ar enaharda','ميناتاخرالبارح'.replace('البارح','امبارح'),'مين جا متأخر مبارح']){
+ assert.equal(n(colloquial(q,s)),n('مين اتأخر النهارده').replace('النهارده',/مبارح/.test(q)?'امبارح':'النهارده'),q)}
+ for(const q of presets)assert.ok(fluent(colloquial(q,s),s,now).ok,q);
+ assert.equal(repair('اجمالي الخصوما الشهر ده',s).question,'اجمالي الخصومات الشهر ده');
+ s.employees[0].name='الخصوما';assert.equal(repair('اجمالي الخصوما الشهر ده',s),undefined);
+ const options=route('اعرض الموظفين بدون غياب وتاخير بحد اقصى ٥',s);
+ assert.deepEqual(operational(s,b,options,day).ids,[s.employees[0].id]);
+ assert.equal(operational(s,b,{...options,maxLate:4},day).ids.length,0);
+ assert.equal(operational(s,b,{...options,window:{from:'2026-12-03',to:'2026-12-04'}},day).report.rows[0][2],2);
+ assert.throws(()=>operational(s,b,{...o,external:-1},day));
+});
+test('overnight flex and split shifts remain eligible without mutating the underlying record',()=>{
+ const {s,o,b}=fixture();
+ for(const r of s.records){Object.assign(r.policy,{overnight:true,start:'22:00',end:'06:00',flexMinutes:15});r.inTime='23:00'}
+ const before=JSON.stringify(s);
+ const sim=operational(s,b,{...o,mode:'schedule',start:'22:00',grace:0,pricing:'fixed',fixed:30},day);
+ assert.equal(sim.report.sections[0].rows[0][3],150);assert.equal(JSON.stringify(s),before);
+});
