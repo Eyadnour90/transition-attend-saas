@@ -62,3 +62,22 @@
 .temp-pw-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;margin-bottom:16px;border:1px solid #d7cda9;background:#fbf4dd;border-radius:10px;font-size:12px;color:#7d6a3a;line-height:1.7}
 .temp-pw-bar span{flex:1;min-width:180px}
 .temp-pw-bar .button{width:auto}
+/* «بياناتي والخصوصية» (components/data-privacy.tsx) */
+.privacy-page .sub-box{background:#fff}
+.privacy-stats{display:flex;flex-wrap:wrap;gap:8px}
+.privacy-stats span{display:grid;gap:2px;min-width:92px;padding:9px 12px;border:1px solid #ecebe3;border-radius:12px;background:#fbfaf6;font-size:11px;color:#6f736d}
+.privacy-stats b{font-size:18px;color:#24282d}
+.privacy-kinds{display:flex;flex-wrap:wrap;gap:8px}
+.privacy-kinds label{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #e3e4da;border-radius:10px;font-size:12px;cursor:pointer;background:#fff}
+.privacy-kinds label.selected{border-color:var(--accent,#a8822b);background:var(--accent-soft,#fbf4dd)}
+.privacy-kinds input{accent-color:var(--accent,#a8822b)}
+.privacy-text{width:100%;border:1px solid #e3e4da;border-radius:10px;padding:10px 12px;font:inherit;font-size:13px;resize:vertical;min-height:64px;background:#fff}
+.privacy-status{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;background:#f1f1ec;color:#5f645e}
+.privacy-status.pending{background:#fbf1d8;color:#8a6d3b}
+.privacy-status.done{background:#e6f3ea;color:#2f6b45}
+.privacy-status.refused{background:#f8e6e4;color:#a24b44}
+.privacy-wrap{white-space:normal!important;overflow-wrap:anywhere;min-width:170px;max-width:280px}
+.privacy-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:20px;background:var(--accent,#a8822b);color:#fff;font-size:11px}
+.privacy-decide{display:grid;gap:8px;width:100%;padding:12px;border:1px dashed var(--accent-border,#d9c48e);border-radius:12px;background:#fdfbf4}
+.privacy-note{margin:0;padding:10px 14px;border-radius:12px;background:#e6f3ea;color:#2f6b45;font-size:12px}
+@media (max-width:760px){.privacy-text{font-size:16px}.privacy-stats span{min-width:calc(50% - 4px)}}
