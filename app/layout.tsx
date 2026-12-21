@@ -13,6 +13,7 @@ import './employee-files.css';
 import './schedules.css';
 import './permissions.css';
 import './reports.css';
+import './chat.css';
 import {AppDeviceProvider} from '../components/app-actions';
 export const metadata:Metadata={title:'Hodoory | حضوري',description:'Attendance, payroll and people — built around your company.',manifest:'/hodoory-install-v2.webmanifest',icons:{icon:[{url:'/favicon.ico?v=hodoory-brand-1',sizes:'any'},{url:'/favicon.png?v=hodoory-brand-1',type:'image/png',sizes:'48x48'}],apple:'/brand/hodoory-install-apple-v2.png'},appleWebApp:{capable:true,statusBarStyle:'default',title:'حضوري'}};
 // Rescue: if the app code fails to load or the app has not started within 12s,

@@ -1,5 +1,6 @@
 'use client';
 import{installErrorReporter,setErrorRelease}from'../lib/error-reporter';
+import{startTracking}from'../lib/track';
 import {useEffect,useState} from 'react';
 import {getClient} from '../lib/client';
 import type {Factor} from '@supabase/supabase-js';
@@ -31,7 +32,7 @@ export function Runtime(){
  try{const r=await fetch('/hodoory-release.json',{cache:'no-store'});if(!r.ok)return;
  const {commit}=await r.json();if(!alive||!commit)return;setErrorRelease(String(commit).slice(0,40));if(previous&&previous!==commit){offer(true);applyUpdate(commit)}previous=commit}catch{}
  };
- installErrorReporter();(window as Window&{__hdAlive?:number}).__hdAlive=Date.now();
+ installErrorReporter();startTracking();(window as Window&{__hdAlive?:number}).__hdAlive=Date.now();
  try{const u=new URL(location.href);if(u.searchParams.has('r')){u.searchParams.delete('r');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch{}
  void check();const timer=setInterval(check,300000);
  const events=['online','offline','visibilitychange','pageshow'];

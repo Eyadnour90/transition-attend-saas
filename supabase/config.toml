@@ -21,3 +21,5 @@ verify_jwt = false
 verify_jwt = false
 [functions.media-url]
 verify_jwt = true
+[functions.track]
+verify_jwt = false
