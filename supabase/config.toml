@@ -19,3 +19,5 @@ verify_jwt = false
 
 [functions.transition-access]
 verify_jwt = false
+[functions.media-url]
+verify_jwt = true

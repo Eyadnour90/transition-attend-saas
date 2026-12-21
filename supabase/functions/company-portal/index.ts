@@ -1,5 +1,6 @@
 import{admin,cors,response,url}from'../_shared/runtime.ts';
 import{managedClientIp}from'../_shared/tour-handler.ts';
+import{files}from'../_shared/files.ts';
 Deno.serve(async request=>{
   if(request.method==='OPTIONS')return new Response(null,{headers:cors(request)});
   if(request.method!=='POST')return response(request,{error:'METHOD_NOT_ALLOWED'},405);
@@ -18,7 +19,7 @@ Deno.serve(async request=>{
     if(error)throw error;if(data?.limited)return response(request,{error:'RATE_LIMITED'},429);
     if(!data)return response(request,{error:'COMPANY_NOT_FOUND'},404);
     if(action==='eligibility')return response(request,{allowed:data.allowed===true});
-    let logo='';if(data.logo){const signed=await client.storage.from('attend-branding').createSignedUrl(data.logo,300);logo=signed.data?.signedUrl||'';}
+    let logo='';if(data.logo){const signed=await files(client).signedUrl('attend-branding',data.logo,300);logo=signed.data?.signedUrl||'';}
     return response(request,{id:data.id,name:data.name,theme:data.theme,logo});
   }catch{return response(request,{error:'PORTAL_UNAVAILABLE'},503)}
 });

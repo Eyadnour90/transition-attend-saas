@@ -9,7 +9,7 @@ export const BOOTSTRAP_SQL=`set timezone='Africa/Cairo';create role anon;create 
  create trigger qa_session after insert on auth.users for each row execute function auth.qa_session();
  create schema storage;grant usage on schema storage to authenticated;
  create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
- create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,metadata jsonb);
  alter table storage.objects enable row level security;grant select on storage.objects to authenticated;
  create schema realtime;grant usage on schema realtime to authenticated;
  create table realtime.messages(extension text);alter table realtime.messages enable row level security;

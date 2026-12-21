@@ -19,6 +19,14 @@ export async function onboard(name:string,plan:string){const c=getClient();if(!c
 // Edge-function errors come back as {error:CODE} in the body; surface the code, not the HTTP wrapper.
 async function functionCall<T=Record<string,unknown>>(name:string,body:Record<string,unknown>):Promise<T>{const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{data,error}=await c.functions.invoke(name,{body});if(error){let code='';try{const ctx=(error as{context?:Response}).context;const j=ctx&&typeof ctx.json==='function'?await ctx.clone().json():null;code=j?.error||''}catch{}throw Error(code||error.message||'PAYMOB_UNAVAILABLE')}if(data&&typeof data==='object'&&'error'in data&&data.error)throw Error(String(data.error));return data as T}
 // mode: 'auto' (first activation or renewal), 'renew', 'upgrade' (Standard -> Premium). Returns 'done' when no payment page is needed.
+// Short read link for a logo, attendance photo or support image (media-url checks access, then signs).
+const mediaCache=new Map<string,{url:string;until:number}>();
+export async function mediaUrl(bucket:'attend-branding'|'attend-attendance'|'attend-support',path:string){
+ const key=bucket+'/'+path,hit=mediaCache.get(key);if(hit&&hit.until>Date.now())return hit.url;
+ const data=await functionCall<{url:string}>('media-url',{bucket,path});
+ const u=new URL(data.url);if(u.protocol!=='https:')throw Error('FILE_UNAVAILABLE');
+ mediaCache.set(key,{url:u.href,until:Date.now()+(bucket==='attend-branding'?240000:40000)});return u.href;
+}
 export async function checkout(tenantId:string,plan:string,mode:'auto'|'renew'|'upgrade'='auto'){const data=await functionCall<{done?:boolean}>('billing-checkout',{tenantId,plan,mode});if(data.done)return 'done' as const;location.assign(verifiedCheckout(data));return 'redirect' as const}
 export async function chargeSavedCard(tenantId:string){return functionCall<{status:'submitted'|'pending'|'failed'|'unknown';reason?:string}>('billing-checkout',{tenantId,mode:'saved'})}
 export async function billing<T=Record<string,unknown>>(tenantId:string,action:'status'|'payments'|'autorenew'|'forget_card'|'cancel'|'resume'|'special',body:Record<string,unknown>={}):Promise<T>{const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{data,error}=await c.rpc('hodoory_billing',{p_tenant:tenantId,p_action:action,p_body:body});if(error)throw error;if(data&&typeof data==='object'&&'error'in data&&data.error)throw Error(String(data.error));return data as T}
