@@ -16,7 +16,10 @@ export async function provisionSignup(db:SupabaseClient,id:string):Promise<'done
    userId=created.data.user.id;
   }
   const done=await call('provision',{id,userId});
-  return done.state==='conflict'?'conflict':'done';
+  if(done.state==='conflict')return 'conflict';
+  // Welcome email, once per company (the database ignores repeats).
+  if(done.tenantId){const w=await db.rpc('hodoory_mail_service',{p_action:'welcome',p_body:{tenant:done.tenantId}});if(w.error)console.error('welcome mail',w.error.message)}
+  return 'done';
  }
  throw Error('SIGNUP_ACCOUNT_FAILED');
 }
