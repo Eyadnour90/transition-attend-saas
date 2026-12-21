@@ -1,0 +1,114 @@
+name: Daily database backup
+
+# Every night: a full copy of the Hodoory database, encrypted, kept 30 days as a private artifact of this repo.
+# Every copy is restored into a throwaway database right after, and its row counts are checked against the live data,
+# so a backup that can't be restored fails the run (and GitHub e-mails the repo owner).
+# Secrets (added by Eyad in GitHub > Settings > Secrets and variables > Actions):
+#   SUPABASE_DB_URL     Session pooler connection string from Supabase (Connect > Session pooler), with the DB password in it.
+#   BACKUP_PASSPHRASE   Encryption passphrase. Without it the backups can't be opened, so it is kept outside GitHub too.
+# Restore steps are in CLAUDE.md ("النسخة الاحتياطية اليومية").
+
+on:
+  schedule:
+    - cron: "17 0 * * *"   # 00:17 UTC = 02:17 Cairo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      restoretest:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restoretest
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGBIN: /usr/lib/postgresql/17/bin
+      TEST_DB: postgresql://postgres:restoretest@localhost:5432/postgres
+    steps:
+      - name: Check secrets
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$DB_URL" || { echo "::error::SUPABASE_DB_URL secret is missing"; exit 1; }
+          test -n "$PASS" || { echo "::error::BACKUP_PASSPHRASE secret is missing"; exit 1; }
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          $PGBIN/pg_dump --version
+
+      - name: Dump the live database
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          STAMP=$(date -u +%Y-%m-%d_%H%M)
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          COUNTS="select 'tenants', count(*) from attend_private.tenants union all select 'employees', count(*) from attend_private.employees union all select 'members', count(*) from attend_private.members union all select 'users', count(*) from auth.users union all select 'records', count(*) from attend_private.records order by 1"
+          $PGBIN/psql "$DB_URL" -At -F' ' -c "$COUNTS" > live_counts.txt
+          $PGBIN/psql "$DB_URL" -At -c "select table_name from information_schema.tables where table_schema='attend_private' and table_type='BASE TABLE' order by 1" > live_tables.txt
+          $PGBIN/pg_dump "$DB_URL" -Fc --no-owner --no-privileges -n public -n attend_private -n auth -n storage -f "hodoory-$STAMP.dump"
+          $PGBIN/pg_restore -l "hodoory-$STAMP.dump" > toc.txt; grep -q "TABLE DATA attend_private tenants" toc.txt || { echo "::error::dump has no tenants table"; exit 1; }
+          echo "Live counts:"; cat live_counts.txt
+          ls -lh "hodoory-$STAMP.dump"
+
+      - name: Restore test into a throwaway database
+        run: |
+          # Roles that Supabase policies and grants refer to.
+          for r in anon authenticated service_role authenticator supabase_admin supabase_auth_admin supabase_storage_admin dashboard_user pgbouncer; do
+            $PGBIN/psql "$TEST_DB" -q -c "do \$\$ begin create role $r nologin; exception when duplicate_object then null; end \$\$;"
+          done
+          # Supabase keeps its extensions in an "extensions" schema; recreate that layout so defaults like extensions.gen_random_bytes() work.
+          $PGBIN/psql "$TEST_DB" -q -c "create schema if not exists extensions; create extension if not exists pgcrypto schema extensions; create extension if not exists \"uuid-ossp\" schema extensions;"
+          # Some Supabase-only objects (extensions that only exist there) can't be recreated here; the data is what we check.
+          $PGBIN/pg_restore -d "$TEST_DB" --no-owner --no-privileges "hodoory-$STAMP.dump" 2> restore_errors.txt || true
+          echo "Restore warnings: $(wc -l < restore_errors.txt) lines"; head -n 20 restore_errors.txt || true
+          COUNTS="select 'tenants', count(*) from attend_private.tenants union all select 'employees', count(*) from attend_private.employees union all select 'members', count(*) from attend_private.members union all select 'users', count(*) from auth.users union all select 'records', count(*) from attend_private.records order by 1"
+          $PGBIN/psql "$TEST_DB" -At -F' ' -c "$COUNTS" > restored_counts.txt
+          $PGBIN/psql "$TEST_DB" -At -c "select table_name from information_schema.tables where table_schema='attend_private' and table_type='BASE TABLE' order by 1" > restored_tables.txt
+          echo "Tables: live $(wc -l < live_tables.txt), restored $(wc -l < restored_tables.txt)"
+          echo "Restored counts:"; cat restored_counts.txt
+          # Companies, employees, members and users must match exactly; attendance may move by a few rows while the dump runs.
+          python3 - <<'PY'
+          live = dict(l.split() for l in open("live_counts.txt"))
+          rest = dict(l.split() for l in open("restored_counts.txt"))
+          bad = [k for k in ("tenants", "employees", "members", "users") if live[k] != rest[k]]
+          missing = set(open("live_tables.txt").read().split()) - set(open("restored_tables.txt").read().split())
+          if missing: bad.append(f"missing tables {sorted(missing)}")
+          lr, rr = int(live["records"]), int(rest["records"])
+          if abs(lr - rr) > max(20, lr // 100): bad.append("records")
+          if bad:
+              raise SystemExit(f"::error::restored data does not match live data: {bad} live={live} restored={rest}")
+          print("Restore test passed:", rest)
+          PY
+
+      - name: Encrypt
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o "hodoory-$STAMP.dump.gpg" "hodoory-$STAMP.dump"
+          shred -u "hodoory-$STAMP.dump"
+          ls -lh "hodoory-$STAMP.dump.gpg"
+
+      - name: Keep for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: hodoory-db-${{ env.STAMP }}
+          path: hodoory-${{ env.STAMP }}.dump.gpg
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
