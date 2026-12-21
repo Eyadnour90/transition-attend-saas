@@ -7,10 +7,16 @@ Header always set X-Content-Type-Options "nosniff"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
 Header always set X-Frame-Options "SAMEORIGIN"
 Header always set Permissions-Policy "camera=(self), geolocation=(self), microphone=()"
-Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://*.r2.cloudflarestorage.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
 </IfModule>
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# support.hodoory.com serves the support desk only (same files as app.hodoory.com).
+RewriteCond %{HTTP_HOST} ^support\.hodoory\.com$ [NC]
+RewriteRule ^$ /desk/ [R=302,L,QSA]
+RewriteCond %{HTTP_HOST} ^support\.hodoory\.com$ [NC]
+RewriteCond %{REQUEST_URI} !^/(desk|_next|fonts|brand|sw\.js|desk\.webmanifest|favicon|icon|apple-touch-icon|hodoory-release\.json)
+RewriteRule ^(.*)$ https://app.hodoory.com/$1 [R=302,L,QSA]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}/index.html -f

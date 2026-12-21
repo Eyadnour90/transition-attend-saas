@@ -23,3 +23,5 @@ verify_jwt = false
 verify_jwt = true
 [functions.track]
 verify_jwt = false
+[functions.desk-invite]
+verify_jwt = true

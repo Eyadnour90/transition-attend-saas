@@ -58,7 +58,7 @@ export function startTracking(){
   if(!w.__hdTrackTest&&(navigator.webdriver||/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)))return;
   if(get(localStorage,STAFF)==='1')return;
   // Employees sign in from their company link; those pages are not marketing visits.
-  if(/^\/(company|preview|owner-demo|account)\//.test(location.pathname))return;
+  if(/^\/(company|preview|owner-demo|account|desk)\//.test(location.pathname))return;
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;if(!url)return;
   endpoint=url.replace(/\/$/,'')+'/functions/v1/track';started=true;
   vid=get(localStorage,VID)||'';if(!/^[A-Za-z0-9_-]{8,64}$/.test(vid)){vid='v'+rid(10);set(localStorage,VID,vid);isNew=true}
