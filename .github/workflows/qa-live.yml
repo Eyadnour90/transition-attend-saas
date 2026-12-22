@@ -45,7 +45,7 @@ jobs:
       - name: Create QA company
         if: inputs.action == 'run'
         run: |
-          QA_PASSWORD="Qa!$(openssl rand -hex 12)Z9"
+          export QA_PASSWORD="Qa!$(openssl rand -hex 12)Z9"
           echo "::add-mask::$QA_PASSWORD"
           echo "QA_PASSWORD=$QA_PASSWORD" >> "$GITHUB_ENV"
           node scripts/qa-live/seed.mjs
