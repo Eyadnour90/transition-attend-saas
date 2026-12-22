@@ -118,7 +118,7 @@ export default function PeopleFive({s,lang,day,logo,reload}:{s:Snapshot;lang:Lan
  </article>
  }
  async function download(id:string){
- const {pdf}=await rpc('cv',{id});
+ const r=await getClient()!.functions.invoke('careers-cv',{body:{action:'download',tenant,id}});if(r.error||!r.data?.pdf)throw Error(lang==='ar'?'تعذّر تحميل السيرة الذاتية.':'Could not download the CV.');const pdf:string=r.data.pdf;
  const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(pdf),c=>c.charCodeAt(0))],{type:'application/pdf'}));
  const a=document.createElement('a');a.href=url;a.download='CV-'+id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
  }

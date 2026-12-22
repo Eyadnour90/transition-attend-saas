@@ -25,3 +25,5 @@ verify_jwt = true
 verify_jwt = false
 [functions.desk-invite]
 verify_jwt = true
+[functions.careers-cv]
+verify_jwt = false

@@ -19,15 +19,12 @@ export default function Careers(){
  if(busy)return;lock(true);tell('');
  try{
  const input=new FormData(form),file=input.get('pdf') as File;
- let pdf:string|undefined;
- if(file?.size){
- if(file.size>1048576||file.type!=='application/pdf'){tell('ارفع ملف PDF بحجم لا يتجاوز 1 ميجابايت.');return}
- const data=new Uint8Array(await file.arrayBuffer());let binary='';
- for(let i=0;i<data.length;i+=8192)binary+=String.fromCharCode(...data.subarray(i,i+8192));
- pdf=btoa(binary)
- }
- const r=await getClient()!.rpc('hodoory_careers',{t:tenant(),job:selected,p:{name:input.get('name'),email:input.get('email'),resume:input.get('resume'),consent:input.has('accept'),pdf}}).abortSignal(AbortSignal.timeout(30000));
- if(r.error)throw r.error;complete(true);form.reset()
+ if(file?.size&&(file.size>1048576||file.type!=='application/pdf')){tell('ارفع ملف PDF بحجم لا يتجاوز 1 ميجابايت.');return}
+ // The CV goes to file storage through the careers-cv function, not into the database.
+ const body=new FormData();body.set('tenant',tenant()||'');body.set('job',selected);body.set('name',String(input.get('name')||''));body.set('email',String(input.get('email')||''));body.set('resume',String(input.get('resume')||''));body.set('consent',String(input.has('accept')));
+ if(file?.size)body.set('file',file,'cv.pdf');
+ const r=await getClient()!.functions.invoke('careers-cv',{body});
+ if(r.error||!(r.data as{ok?:boolean})?.ok)throw r.error||Error('APPLY');complete(true);form.reset()
  }catch{tell('لم يتأكد استلام الطلب. راجع البيانات وتأكد أن الوظيفة ما زالت متاحة ثم أعد المحاولة.')}finally{lock(false)}
  }
  return <main className="people5 career5" dir="rtl">
