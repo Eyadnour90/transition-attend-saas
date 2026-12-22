@@ -32,7 +32,6 @@ p{margin:0}
 /* Buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:700 16px/1 "Messiri",Tahoma,sans-serif;text-decoration:none;cursor:pointer;transition:transform .15s ease,box-shadow .2s ease,background-color .2s ease;white-space:nowrap}
 .btn svg{font-size:18px}
-[dir=rtl] .btn svg{transform:scaleX(-1)}
 .btn-lg{min-height:56px;padding:0 30px;font-size:18px}
 .btn-gold{background:var(--gold-grad);background-size:160% 100%;color:#2a2108;border-color:#b8933f;box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 10px 24px -12px rgba(138,106,31,.8)}
 .btn-gold:hover{background-position:100% 0;transform:translateY(-1px)}

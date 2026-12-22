@@ -3,7 +3,6 @@
 export const APP = 'https://app.hodoory.com';
 export const SITE = 'https://hodoory.com';
 // Set the support WhatsApp number (international format, digits only, e.g. 2010xxxxxxxx) to show WhatsApp buttons.
-export const WHATSAPP = '';
 export const SUPPORT_EMAIL = 'support@hodoory.com';
 
 export const content = {

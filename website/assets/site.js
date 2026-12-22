@@ -218,6 +218,7 @@
       finally { busy = false; }
     });
     render(); if (saved) { poll(); loop(); }
+    $$('[data-chat-trigger]').forEach(x => x.addEventListener('click', () => setOpen(true)));
     // Opening /?chat=1 (e.g. from an ad) opens the chat.
     if (/[?&]chat=1\b/.test(location.search)) setOpen(true);
   }

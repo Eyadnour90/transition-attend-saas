@@ -4,7 +4,7 @@ import {mkdirSync, rmSync, cpSync, writeFileSync, readFileSync, existsSync} from
 import {createHash} from 'node:crypto';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {content, APP, SITE, WHATSAPP, SUPPORT_EMAIL} from './content.mjs';
+import {content, APP, SITE, SUPPORT_EMAIL} from './content.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DIST = join(ROOT, 'dist');
@@ -22,7 +22,6 @@ const HERO = existsSync(join(ROOT, 'assets', 'img', 'hero.webp'));
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const appLink = (path = '/') => APP + path;
-const wa = t => WHATSAPP ? `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t)}` : '';
 
 const icon = {
   arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -264,7 +263,7 @@ function home(c) {
 function pos(t) { const [h, m] = t.split(':').map(Number); return Math.max(0, Math.min(1, ((h * 60 + m) - 480) / 540)).toFixed(3); }
 
 function contactBody(c) {
-  const t = c.contactPage, waLink = wa(c.lang === 'ar' ? 'أهلًا، عايز أعرف أكتر عن حضوري' : 'Hello, I would like to know more about Hodoory');
+  const t = c.contactPage;
   return `<section class="contact">
   <div class="wrap contact-in">
     <div class="contact-copy">
@@ -272,7 +271,7 @@ function contactBody(c) {
       <p class="lead">${esc(t.text)}</p>
       <p class="other">${esc(t.other)}</p>
       <ul class="direct">
-        ${waLink ? `<li><a href="${waLink}" rel="noopener" data-track="whatsapp">${icon.wa}WhatsApp</a></li>` : ''}
+        <li><button type="button" class="btn btn-glass" data-chat-trigger>${icon.chat}${esc(c.chat.start)}</button></li>
         <li><a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></li>
       </ul>
     </div>
