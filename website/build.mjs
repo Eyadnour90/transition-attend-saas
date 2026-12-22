@@ -138,10 +138,11 @@ ${chat(c)}
 }
 
 function home(c) {
+  const sfx = c.lang === 'en' ? '-en' : ''; // English pages show the app in English.
   const L = c.live, h = c.hero;
   const heroVisual = HERO
     ? `<img class="hero-photo" src="/assets/img/hero.webp" srcset="/assets/img/hero-760.webp 760w, /assets/img/hero.webp 1280w" sizes="(max-width:1240px) 100vw, 1200px" alt="${esc(h.alt)}" width="1280" height="486" fetchpriority="high">`
-    : `<div class="hero-product"><img src="/assets/img/shot-overview.webp" alt="" width="1600" height="1011" fetchpriority="high"><img class="hero-phone" src="/assets/img/phone-myday.webp" alt="" width="600" height="1298"></div>`;
+    : `<div class="hero-product"><img src="/assets/img/shot-overview${sfx}.webp" alt="" width="1600" height="1011" fetchpriority="high"><img class="hero-phone" src="/assets/img/phone-myday${sfx}.webp" alt="" width="600" height="1298"></div>`;
   return `
 <section class="hero${HERO ? ' has-photo' : ''}">
   <div class="wrap hero-in">
@@ -189,9 +190,9 @@ ${HERO ? '' : `      <p class="lead">${esc(h.text)}</p>
       <div class="day-stage" aria-hidden="true">
         <div class="frame">
           <div class="frame-bar"><i></i><i></i><i></i><span>app.hodoory.com</span></div>
-          <div class="frame-shots">${c.day.steps.map((s, i) => `<img src="/assets/img/shot-${s.img}.webp" alt="" width="1600" height="1011" loading="lazy" data-shot="${i}"${i ? '' : ' class="on"'}>`).join('')}</div>
+          <div class="frame-shots">${c.day.steps.map((s, i) => `<img src="/assets/img/shot-${s.img}${sfx}.webp" alt="" width="1600" height="1011" loading="lazy" data-shot="${i}"${i ? '' : ' class="on"'}>`).join('')}</div>
         </div>
-        <div class="stage-phone">${c.day.steps.map((s, i) => s.phone ? `<img src="/assets/img/phone-${s.phone}.webp" alt="" width="600" height="1298" loading="lazy" data-phone="${i}"${i ? '' : ' class="on"'}>` : '').join('')}</div>
+        <div class="stage-phone">${c.day.steps.map((s, i) => s.phone ? `<img src="/assets/img/phone-${s.phone}${sfx}.webp" alt="" width="600" height="1298" loading="lazy" data-phone="${i}"${i ? '' : ' class="on"'}>` : '').join('')}</div>
       </div>
       <ol class="day-steps">
         ${c.day.steps.map((s, i) => `<li class="step${i ? '' : ' on'}" data-step="${i}">
@@ -199,7 +200,7 @@ ${HERO ? '' : `      <p class="lead">${esc(h.text)}</p>
           <h3>${esc(s.title)}</h3>
           <p>${esc(s.text)}</p>
           <ul>${s.points.map(p => `<li>${icon.check}<span>${esc(p)}</span></li>`).join('')}</ul>
-          <img class="step-shot" src="/assets/img/shot-${s.img}.webp" alt="${esc(s.title)}" width="1600" height="1011" loading="lazy">
+          <img class="step-shot" src="/assets/img/shot-${s.img}${sfx}.webp" alt="${esc(s.title)}" width="1600" height="1011" loading="lazy">
         </li>`).join('')}
       </ol>
     </div>
