@@ -152,8 +152,6 @@ function home(c) {
         <a class="btn btn-gold btn-lg" href="${appLink()}" data-app data-track="visit_system_hero">${esc(c.visit)}</a>
         <a class="btn btn-glass btn-lg" href="${c.nav[3][0]}" data-track="contact_hero">${esc(c.contact)}</a>
       </div>
-      <a class="tour-link" href="${appLink()}" data-app data-track="tour_hero">${icon.play}${esc(c.tour)}</a>
-      <p class="note">${esc(h.note)}</p>
     </div>
     <div class="hero-visual">
       ${heroVisual}
