@@ -30,7 +30,7 @@ try{
  const w=await as(owner,`select public.attend_workspace($1,null) r`,[t]);
  const branch=w.branches[0].id;
  const command=body=>as(owner,`select public.attend_command($1,gen_random_uuid(),$2) r`,[t,body]);
- for(const [role,name,extra] of [['hr','QA Live HR',{canManageEmployeeFiles:true,canApproveRequests:true,canManageHrDesk:true,canManageSchedules:true,canManageEntitlements:true}],['manager','QA Live Manager',{canApproveRequests:true}],['employee','QA Live Employee',{}]]){
+ for(const [role,name,extra] of [['hr','QA Live HR',{canManageEmployeeFiles:true,canApproveRequests:true,canManageHrDesk:true,canManageSchedules:true,canManageEntitlements:true}],['manager','QA Live Manager',{}],['employee','QA Live Employee',{}]]){
   const u=await account(role,name),eid=(await db.query('select gen_random_uuid() id')).rows[0].id;
   await command({type:'employee.save',id:eid,name,email:u.email,role,branchId:branch,title:'QA '+role,salary:9000,leaveBalance:21,permissionBalance:4,active:true,...extra});
   await as(u,`select public.hodoory_employee_claim($1,$2) r`,[t,name]);u.employeeId=eid;
