@@ -69,15 +69,16 @@ p{margin:0}
 .note{margin-top:10px;font-size:15px;color:var(--faint)}
 .hero-visual{position:relative;min-height:520px}
 /* With the photo: copy on top, the photo as a wide band under it, the live day pinned on its desk side. */
-.has-photo .hero-in{grid-template-columns:1fr;gap:48px;min-height:0}
-.has-photo .hero-copy{display:grid;grid-template-columns:1.05fr .95fr;column-gap:64px;align-items:end}
-.has-photo .hero-copy h1{grid-column:1;grid-row:1/5;margin:0;align-self:end}
-.has-photo .hero-copy>:not(h1){grid-column:2}
-.has-photo .hero-copy .cta-row{margin-top:24px}
-.has-photo .hero h1,.hero.has-photo h1{font-size:clamp(44px,5.4vw,80px)}
+.has-photo .hero-in{grid-template-columns:1fr;gap:34px;min-height:0}
+.has-photo .hero-visual{order:-1}
+.hero.has-photo{padding-top:16px}
+.has-photo .hero-copy{max-width:none;text-align:center}
+.hero.has-photo h1{font-size:clamp(30px,3.6vw,52px);line-height:1.2}
+.hero.has-photo h1{display:flex;flex-wrap:wrap;justify-content:center;column-gap:.28em;margin:0}
+.hero.has-photo h1 span{white-space:nowrap}
 .has-photo .hero-visual{min-height:0}
 .hero-photo{width:100%;aspect-ratio:1280/486;object-fit:cover;object-position:62% 50%;border-radius:var(--r-l);box-shadow:0 40px 80px -46px rgba(60,45,10,.6),0 0 0 1px rgba(36,40,45,.05)}
-.has-photo .live{inset-inline-end:auto;left:28px;bottom:-40px;width:min(290px,38%)}
+.has-photo .live{inset-inline-end:auto;left:24px;bottom:24px;width:min(290px,34%)}
 .hero-product{position:relative;padding-bottom:70px}
 .hero-product>img:first-child{border-radius:var(--r-m);box-shadow:0 30px 70px -36px rgba(60,45,10,.55),0 0 0 1px rgba(36,40,45,.06);width:100%}
 .hero-phone{position:absolute;inset-inline-start:-4%;bottom:0;width:27%;border-radius:26px;border:6px solid #fff;box-shadow:0 24px 50px -24px rgba(36,40,45,.5);aspect-ratio:600/1050;object-fit:cover;object-position:top}
@@ -294,8 +295,6 @@ fieldset{border:0;padding:0;margin:0}
  .hero-visual{min-height:0;margin-bottom:30px}
  .live{inset-inline-end:10px}
  .has-photo .live{width:min(300px,46%)}
- .has-photo .hero-copy{display:block}
- .has-photo .hero-copy h1{margin-bottom:22px}
  .day-grid{grid-template-columns:1fr}
  .day-stage{display:none}
  .step{opacity:1}
@@ -320,7 +319,7 @@ fieldset{border:0;padding:0;margin:0}
  .hero-phone{width:34%;inset-inline-start:-2%}
  .hero-product{padding-bottom:40px}
  .hero-photo{aspect-ratio:4/3.4;object-position:78% 50%;border-radius:var(--r-m)}
- .has-photo .live{left:auto;bottom:auto;width:100%}
+ .has-photo .live{display:none}
  .has-photo .hero-visual{margin-bottom:0}
  .has-photo .hero-in{gap:30px}
  .live{position:relative;inset:auto;width:100%;margin-top:18px}
