@@ -1,0 +1,63 @@
+name: Deploy hodoory.com website
+
+# The marketing site (website/) is plain static files. Every push that touches it builds it and,
+# once the SITE_FTP_* secrets exist, uploads it to hodoory.com over verified FTPS.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - 'scripts/deploy-hostinger.py'
+      - '.github/workflows/website.yml'
+      - '.github/production-public.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hodoory-website
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - name: Build the static site
+        run: node website/build.mjs
+      - name: Check the build
+        run: |
+          set -e
+          for f in index.html en/index.html contact/index.html en/contact/index.html 404.html sitemap.xml robots.txt .htaccess assets/site.css assets/site.js assets/img/og-ar.jpg; do
+            test -s "website/dist/$f" || { echo "Missing $f"; exit 1; }
+          done
+          ! grep -rl "sb_secret_\|service_role" website/dist
+      - name: Check deploy secrets
+        id: secrets
+        env:
+          SITE_FTP_SERVER: ${{ secrets.SITE_FTP_SERVER }}
+        run: |
+          if [ -z "$SITE_FTP_SERVER" ]; then
+            echo "SITE_FTP_* secrets are not set yet: built and checked, nothing uploaded."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload over verified TLS and confirm public release
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          FTP_SERVER: ${{ secrets.SITE_FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.SITE_FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.SITE_FTP_PASSWORD }}
+          HD_REMOTE_ROOT: ${{ secrets.SITE_FTP_ROOT }}
+          HD_OUT: website/dist
+          HD_ORIGIN: https://hodoory.com
+          HD_MARKER: hodoory-site-release.json
+        run: python3 scripts/deploy-hostinger.py

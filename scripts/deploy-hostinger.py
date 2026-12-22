@@ -1,4 +1,7 @@
-"""Deploy only Next's static export. No remote pruning or plaintext fallback."""
+"""Deploy a static export over FTPS. No remote pruning or plaintext fallback.
+
+Defaults deploy the app (out/ -> app.hodoory.com). The marketing site sets HD_OUT, HD_ORIGIN,
+HD_REMOTE_ROOT and HD_MARKER (website/dist -> hodoory.com)."""
 import ftplib
 import io
 import ipaddress
@@ -13,8 +16,12 @@ import time
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'out'
-ORIGIN = 'https://app.hodoory.com'
+OUT = (ROOT / os.environ['HD_OUT']).resolve() if os.environ.get('HD_OUT') else ROOT / 'out'
+ORIGIN = os.environ.get('HD_ORIGIN') or 'https://app.hodoory.com'
+REMOTE_ROOT = os.environ.get('HD_REMOTE_ROOT') or '/public_html'
+MARKER = os.environ.get('HD_MARKER') or 'hodoory-release.json'
+if not re.fullmatch(r'https://[a-z0-9.-]+', ORIGIN) or not re.fullmatch(r'/[A-Za-z0-9_./-]*', REMOTE_ROOT) or '..' in REMOTE_ROOT or not re.fullmatch(r'[a-z0-9-]+\.json', MARKER):
+    raise SystemExit('Invalid deploy target configuration')
 
 
 def tls_hostname(server):
@@ -60,7 +67,7 @@ def export_files():
 
 
 def ensure_dir(ftp, relative):
-    ftp.cwd('/public_html')
+    ftp.cwd(REMOTE_ROOT)
     for part in relative.parts:
         try:
             ftp.cwd(part)
@@ -130,7 +137,7 @@ def secure_connection(server, user, password):
         ftp.auth()
         ftp.login(user, password)
         ftp.prot_p()
-        ftp.cwd('/public_html')
+        ftp.cwd(REMOTE_ROOT)
         return ftp
     except BaseException:
         ftp.close()
@@ -141,11 +148,11 @@ def verify(release):
     for attempt in range(18):
         try:
             request = urllib.request.Request(
-                ORIGIN + '/hodoory-release.json?release=' + release + '&attempt=' + str(attempt),
+                ORIGIN + '/' + MARKER + '?release=' + release + '&attempt=' + str(attempt),
                 headers={'Cache-Control': 'no-cache'},
             )
             with urllib.request.urlopen(request, timeout=15) as response:
-                if response.geturl().split('/')[2] != 'app.hodoory.com':
+                if response.geturl().split('/')[2] != ORIGIN.split('/')[2]:
                     raise ValueError('Unexpected release verification redirect')
                 if json.load(response).get('commit') == release:
                     print('Verified release at ' + ORIGIN)
@@ -172,7 +179,7 @@ def main():
             if index % 25 == 0 or index == len(files):
                 print('Transferred ' + str(index) + '/' + str(len(files)) + ' static files', flush=True)
         marker = json.dumps({'commit': release}).encode()
-        uploader.send(Path('hodoory-release.json'), lambda: io.BytesIO(marker), release)
+        uploader.send(Path(MARKER), lambda: io.BytesIO(marker), release)
     finally:
         uploader.close()
     print('Uploaded ' + str(len(files)) + ' static files; retained existing remote files.')
@@ -186,5 +193,5 @@ if __name__ == '__main__':
         sys.exit('FTPS certificate verification failed: ' + error.verify_message + '. Plaintext fallback is disabled.')
     except ftplib.error_perm as error:
         # Avoid echoing a server response that might contain credentials.
-        sys.exit('FTP permission/login error ' + str(error)[:3] + '; check credentials and /public_html access.')
+        sys.exit('FTP permission/login error ' + str(error)[:3] + '; check credentials and ' + REMOTE_ROOT + ' access.')
 

@@ -61,6 +61,9 @@ export function startTracking(){
   if(/^\/(company|preview|owner-demo|account|desk)\//.test(location.pathname))return;
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;if(!url)return;
   endpoint=url.replace(/\/$/,'')+'/functions/v1/track';started=true;
+  // A visitor coming from hodoory.com keeps the same id, so the signup is tied to the ad that brought them.
+  const handed=new URLSearchParams(location.search).get('hd_vid')||'';
+  if(/^[A-Za-z0-9_-]{8,64}$/.test(handed)&&!get(localStorage,VID))set(localStorage,VID,handed);
   vid=get(localStorage,VID)||'';if(!/^[A-Za-z0-9_-]{8,64}$/.test(vid)){vid='v'+rid(10);set(localStorage,VID,vid);isNew=true}
   const q=new URLSearchParams(location.search),now=Date.now();
   try{session=JSON.parse(get(sessionStorage,SESS)||'null')}catch{session=null}
