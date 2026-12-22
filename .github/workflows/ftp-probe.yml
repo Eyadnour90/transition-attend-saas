@@ -7,19 +7,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: List folders the existing FTP account can see (names only)
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          HD_REMOTE_ROOT: /
         run: |
           python3 - <<'P'
-          import ftplib, os, ssl
-          f = ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=30)
-          f.connect(os.environ['FTP_SERVER'], 21); f.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD']); f.prot_p()
-          print('pwd', f.pwd())
-          for d in ['/', '/domains', '/domains/hodoory.com', '/domains/hodoory.com/public_html', '/public_html']:
-              try: print(d, '->', sorted(f.nlst(d))[:40])
-              except Exception as e: print(d, 'ERR', e)
+          import importlib.util, os
+          spec = importlib.util.spec_from_file_location('d', 'scripts/deploy-hostinger.py'); d = importlib.util.module_from_spec(spec); spec.loader.exec_module(d)
+          f = d.secure_connection(os.environ['FTP_SERVER'], os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
+          print('PWD', f.pwd())
+          for p in ['/', '/domains', '/domains/hodoory.com', '/domains/hodoory.com/public_html', '/public_html']:
+              try: print('LIST', p, '->', sorted(f.nlst(p))[:40])
+              except Exception as e: print('LIST', p, 'ERR', e)
           f.quit()
           P
