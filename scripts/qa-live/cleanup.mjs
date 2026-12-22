@@ -19,5 +19,7 @@ try{
  }
  await db.query(`delete from attend_private.tenants where id=$1`,[t]);
  await db.query(`delete from auth.users where id=any($1)`,[emails.map(u=>u.id)]);
- console.log(`Removed QA company ${c.name} and ${emails.length} accounts.`);
+ // qa-live accounts left without any company (a seed that stopped half way).
+ const orphans=await db.query(`delete from auth.users u where u.email ~ '^qa-live-[a-z]+-[0-9]+@hodoory[.]test$' and not exists(select from attend_private.members m where m.user_id=u.id) returning email`);
+ console.log(`Removed QA company ${c.name}, ${emails.length} accounts and ${orphans.rowCount} orphan QA accounts.`);
 }finally{await db.end()}
