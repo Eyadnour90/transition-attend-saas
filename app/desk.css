@@ -142,3 +142,16 @@ body:has(.dk) .install-bar,body:has(.dk-gate) .install-bar,body:has(.dk-splash) 
 .dk .dk-cards article p{color:#4d473a}
 .dk .dk-known-box{color:#2f6b3f}
 @media(max-width:900px){.dk-filters,.dk-kinds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.dk-filters button,.dk-kinds button{flex:none}}
+.dk-install{display:inline-flex;align-items:center;gap:6px;border:1px solid #e3d3a8;background:linear-gradient(115deg,#fbf3dc,#f3e5bd);color:#6b4f12;border-radius:999px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;justify-self:center}
+.dk-install:hover{background:#efdca6}
+@media(max-width:900px){.dk-top .dk-install span{display:none}.dk-top .dk-install{padding:8px;border-radius:10px}}
+.dk-alerts{display:grid;gap:10px;max-width:900px}
+.dk-alert{background:#fff;border:1px solid var(--line);border-inline-start:4px solid #d6c18c;border-radius:14px;padding:12px 14px;display:grid;gap:6px;opacity:.75}
+.dk-alert.new{opacity:1;box-shadow:0 6px 18px #2a211314}
+.dk-alert.critical{border-inline-start-color:#c0392b}.dk-alert.warn{border-inline-start-color:#d99a1e}.dk-alert.info{border-inline-start-color:#3e6b8a}
+.dk-alert-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dk-alert-top b{font-size:14.5px}.dk-alert-top time{margin-inline-start:auto;font-size:11.5px;color:#8b8371}.dk-alert-top small{font-size:11px;background:#f1ece0;border-radius:999px;padding:1px 7px;color:#6b6352}
+.dk-alert-top em{font-style:normal;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#f1ece0;color:#6b6352}
+.dk-alert.critical em{background:#fde4e1;color:#a3302a}.dk-alert.warn em{background:#fff1d6;color:#94600a}.dk-alert.info em{background:#e4edf3;color:#3e6b8a}
+.dk .dk-alert p{margin:0;font-size:13px;color:#4d473a;white-space:pre-wrap;overflow-wrap:anywhere}
+.dk-alert-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:#8b8371}.dk-ok{display:inline-flex;gap:3px;align-items:center;color:#2f6b3f}
+.dk-page header .dk-send{justify-content:flex-start}

@@ -3,15 +3,17 @@
 // assignment, canned replies, team management, browser-error feed, sound/badge/push alerts and a PWA.
 import{useCallback,useEffect,useMemo,useRef,useState}from'react';
 import{AlertTriangle,ArrowRight,Bell,BellOff,Building2,Check,CheckCheck,ChevronDown,Clock,Download,Globe,Image as ImageIcon,Inbox,LoaderCircle,LogOut,Mail,MessageSquare,
-  MessagesSquare,Phone,RotateCcw,Search,Send,StickyNote,Trash2,User,UserPlus,Users,Volume2,VolumeX,X,Zap}from'lucide-react';
+  MessagesSquare,Phone,RotateCcw,Search,Send,Siren,StickyNote,Trash2,User,UserPlus,Users,Volume2,VolumeX,X,Zap}from'lucide-react';
 import{deskClient,deskCall,deskError,CHANNELS,ROLES,EVENTS,VIEWS,waNumber,fillSnippet,ago,waitLevel,
   type Item,type Stats,type Agent,type Thread,type Snippet,type TeamMember,type ClientError,type Kind}from'../lib/desk';
 import{RunnerMark}from'./brand';
 import NewPassword from'./new-password';
+import{useInstall}from'./app-actions';
 import PasswordField from'./password-field';
 
 type Me={role:'owner'|'agent';id:string;name:string;email:string};
-type Page='inbox'|'snippets'|'team'|'errors';
+type Page='inbox'|'snippets'|'team'|'errors'|'alerts';
+type OpsAlert={key:string;severity:'info'|'warn'|'critical';title:string;body:string;hits:number;firstAt:string;lastAt:string;sentAt:string|null;new:boolean};
 type Filter='mine'|'unassigned'|'waiting'|'open'|'closed'|'all';
 
 export default function SupportDesk(){
@@ -46,6 +48,7 @@ function Login({onDone}:{onDone:()=>void}){
     {error&&<p className="form-error" role="alert">{error}</p>}{msg&&<p className="entry-message" role="status">{msg}</p>}
     <button className="button primary" disabled={busy}>{busy&&<LoaderCircle className="spin" size={16}/>}{reset?'إرسال الرابط':'دخول'}</button>
     <button type="button" className="text-button" onClick={()=>{setReset(!reset);setError('');setMsg('')}}>{reset?'رجوع لتسجيل الدخول':'نسيت كلمة المرور؟'}</button>
+    <InstallButton label/>
   </form></main>
 }
 
@@ -65,7 +68,7 @@ const pref=(k:string,d='1')=>{try{return localStorage.getItem('hodoory-desk-'+k)
 const setPref=(k:string,v:string)=>{try{localStorage.setItem('hodoory-desk-'+k,v)}catch{}};
 
 function Desk({me,setMe}:{me:Me;setMe:(m:Me)=>void}){
-  const[page,setPage]=useState<Page>('inbox'),[items,setItems]=useState<Item[]>([]),[stats,setStats]=useState<Stats|null>(null),[agents,setAgents]=useState<Agent[]>([]);
+  const[page,setPage]=useState<Page>(()=>typeof window!=='undefined'&&new URLSearchParams(location.search).get('alerts')&&me.role==='owner'?'alerts':'inbox'),[opsOpen,setOpsOpen]=useState(0),[items,setItems]=useState<Item[]>([]),[stats,setStats]=useState<Stats|null>(null),[agents,setAgents]=useState<Agent[]>([]);
   const[filter,setFilter]=useState<Filter>(()=>pref('filter','open')as Filter),[kind,setKind]=useState<'all'|Kind>('all'),[q,setQ]=useState(''),[loaded,setLoaded]=useState(false),[offline,setOffline]=useState(false);
   const[sel,setSel]=useState<{kind:Kind;id:string}|null>(()=>{if(typeof window==='undefined')return null;const p=new URLSearchParams(location.search);const c=p.get('chat'),t=p.get('ticket');return c?{kind:'c',id:c}:t?{kind:'t',id:t}:null});
   const[sound,setSound]=useState(()=>pref('sound')==='1'),[now,setNow]=useState(()=>Date.now()),[snippets,setSnippets]=useState<Snippet[]>([]),[showCtx,setShowCtx]=useState(false);
@@ -83,6 +86,8 @@ function Desk({me,setMe}:{me:Me;setMe:(m:Me)=>void}){
   },[sel]);
   useEffect(()=>{void load();const t=setInterval(()=>{if(document.visibilityState==='visible'||Date.now()%30000<5000)void load()},5000);const v=()=>{if(document.visibilityState==='visible')void load()};document.addEventListener('visibilitychange',v);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',v)}},[load]);
   useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(t)},[]);
+  // Problem alerts count (owner): every 30 seconds.
+  useEffect(()=>{if(me.role!=='owner')return;const read=()=>{void deskClient()?.rpc('hodoory_ops',{p_action:'list',p_body:{}}).then(({data})=>{if(data)setOpsOpen(Number(data.open)||0)})};read();const t=setInterval(()=>{if(document.visibilityState==='visible')read()},30000);return()=>clearInterval(t)},[me.role,page]);
   useEffect(()=>{void deskCall<{snippets:Snippet[]}>('snippets').then(d=>setSnippets(d.snippets)).catch(()=>{})},[]);
   const unread=items.filter(i=>i.unread>0).length;
   useEffect(()=>{document.title=(unread?`(${unread}) `:'')+'دعم حضوري';const n=navigator as Navigator&{setAppBadge?:(n:number)=>Promise<void>;clearAppBadge?:()=>Promise<void>};if(unread)void n.setAppBadge?.(unread).catch(()=>{});else void n.clearAppBadge?.().catch(()=>{})},[unread]);
@@ -109,16 +114,17 @@ function Desk({me,setMe}:{me:Me;setMe:(m:Me)=>void}){
       </div>}
       <div className="dk-top-actions">{offline&&<span className="dk-offline" role="status">مفيش اتصال</span>}
         <button className="dk-icon" onClick={()=>{const v=!sound;setSound(v);setPref('sound',v?'1':'0');if(v)beep()}} aria-label={sound?'إيقاف الصوت':'تشغيل الصوت'} title={sound?'إيقاف الصوت':'تشغيل الصوت'}>{sound?<Volume2 size={18}/>:<VolumeX size={18}/>}</button>
-        <PushButton/><InstallButton/>
+        <PushButton/><InstallButton label/>
         <span className="dk-me" title={me.email}><User size={15}/>{me.name}</span>
         <button className="dk-icon" onClick={async()=>{await deskClient()?.auth.signOut();location.reload()}} aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut size={18}/></button></div></header>
     <nav className="dk-nav" aria-label="أقسام اللوحة">
       <button className={page==='inbox'?'on':''} onClick={()=>setPage('inbox')}><Inbox size={19}/><span>الصندوق</span>{unread>0&&<i>{unread}</i>}</button>
       <button className={page==='snippets'?'on':''} onClick={()=>setPage('snippets')}><Zap size={19}/><span>الردود الجاهزة</span></button>
       {me.role==='owner'&&<button className={page==='team'?'on':''} onClick={()=>setPage('team')}><Users size={19}/><span>الفريق</span></button>}
+      {me.role==='owner'&&<button className={page==='alerts'?'on':''} onClick={()=>setPage('alerts')}><Siren size={19}/><span>التنبيهات</span>{opsOpen>0&&<i>{opsOpen}</i>}</button>}
       {me.role==='owner'&&<button className={page==='errors'?'on':''} onClick={()=>setPage('errors')}><AlertTriangle size={19}/><span>أخطاء المستخدمين</span></button>}
     </nav>
-    {page==='snippets'?<SnippetsPage snippets={snippets} setSnippets={setSnippets}/>:page==='team'?<TeamPage me={me} setMe={setMe}/>:page==='errors'?<ErrorsPage/>:<>
+    {page==='alerts'?<AlertsPage onCount={setOpsOpen}/>:page==='snippets'?<SnippetsPage snippets={snippets} setSnippets={setSnippets}/>:page==='team'?<TeamPage me={me} setMe={setMe}/>:page==='errors'?<ErrorsPage/>:<>
     <aside className="dk-list">
       <div className="dk-search"><Search size={16}/><input ref={search} value={q} onChange={e=>setQ(e.target.value)} placeholder="دوّر بالاسم أو الشركة أو الرسالة… ( / )" aria-label="بحث"/>{q&&<button onClick={()=>setQ('')} aria-label="مسح"><X size={14}/></button>}</div>
       <div className="dk-filters">{([['open','مفتوحة',counts.open],['waiting','مستنية رد',counts.waiting],['mine','محادثاتي',counts.mine],['unassigned','مش مستلمة',counts.unassigned],['closed','مقفولة',null],['all','الكل',null]]as[Filter,string,number|null][]).map(([f,l,n])=>
@@ -229,12 +235,10 @@ function PushButton(){
       const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});await deskCall('push_subscribe',sub.toJSON()as Record<string,unknown>);setState('on')}
     catch{setState('off');alert('ماقدرناش نفعّل الإشعارات. اسمح بالإشعارات للموقع من إعدادات المتصفح، وعلى الآيفون ثبّت اللوحة على الشاشة الرئيسية الأول.')}}}>{state==='on'?<Bell size={18}/>:<BellOff size={18}/>}</button>
 }
-function InstallButton(){
-  const[ev,setEv]=useState<(Event&{prompt:()=>Promise<void>})|null>(null);
-  useEffect(()=>{const h=(e:Event)=>{e.preventDefault();setEv(e as Event&{prompt:()=>Promise<void>})};addEventListener('beforeinstallprompt',h);return()=>removeEventListener('beforeinstallprompt',h)},[]);
-  if(!ev)return null;return<button className="dk-icon" onClick={()=>{void ev.prompt();setEv(null)}} title="ثبّت اللوحة كتطبيق" aria-label="تثبيت"><Download size={18}/></button>
+function InstallButton({label}:{label?:boolean}){
+  const{installed,start}=useInstall();if(installed)return null;
+  return<button className={label?'dk-install':'dk-icon dk-install-icon'} onClick={()=>void start()} title="ثبّت اللوحة كتطبيق" aria-label="ثبّت اللوحة كتطبيق"><Download size={18}/>{label&&<span>ثبّت اللوحة كتطبيق</span>}</button>
 }
-
 function SnippetsPage({snippets,setSnippets}:{snippets:Snippet[];setSnippets:(s:Snippet[])=>void}){
   const[edit,setEdit]=useState<Partial<Snippet>|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   async function save(e:React.FormEvent){e.preventDefault();if(!edit)return;setBusy(true);setError('');try{setSnippets((await deskCall<{snippets:Snippet[]}>('snippet_save',edit as Record<string,unknown>)).snippets);setEdit(null)}catch(err){setError(deskError(err))}finally{setBusy(false)}}
@@ -266,4 +270,22 @@ function ErrorsPage(){
   return<section className="dk-page"><header><h1><AlertTriangle size={20}/>أخطاء المستخدمين (آخر 7 أيام)</h1><p>أي خطأ حصل في متصفح أي مستخدم في حضوري، متجمّع. ده بيوريك المشاكل قبل ما حد يشتكي.</p></header>
     {rows===null?<div className="dk-empty"><LoaderCircle className="spin" size={22}/></div>:!rows.length?<div className="dk-empty"><CheckCheck size={30}/><p>مفيش أخطاء. 👌</p></div>:
     <div className="dk-cards">{rows.map((e,i)=><article key={i} className="err"><b>{e.message}</b><p>{e.company||'قبل الدخول'} · {e.role||'—'} · {e.page} · <span dir="ltr">{e.source?.split('/').pop()}{e.line?':'+e.line:''}</span></p><small>{e.hits} مرة · آخرها {ago(e.lastAt)} · {e.release?.slice(0,7)}</small><small dir="ltr">{e.ua}</small></article>)}</div>}</section>
+}
+
+const SEV:Record<string,string>={critical:'عاجل',warn:'تنبيه',info:'معلومة'};
+function AlertsPage({onCount}:{onCount:(n:number)=>void}){
+  const[rows,setRows]=useState<OpsAlert[]|null>(null),[busy,setBusy]=useState(false),[msg,setMsg]=useState(''),[error,setError]=useState('');
+  const call=useCallback(async(action:string,body:Record<string,unknown>={})=>{const c=deskClient();if(!c)return;const{data,error:e}=await c.rpc('hodoory_ops',{p_action:action,p_body:body});if(e)throw Error(e.message);setRows(data.alerts);onCount(Number(data.open)||0)},[onCount]);
+  useEffect(()=>{void call('list').catch(e=>setError(deskError(e)));const t=setInterval(()=>{if(document.visibilityState==='visible')void call('list').catch(()=>{})},30000);return()=>clearInterval(t)},[call]);
+  const act=async(action:string,body:Record<string,unknown>={},done='')=>{setBusy(true);setError('');setMsg('');try{await call(action,body);if(done)setMsg(done)}catch(e){setError(deskError(e))}finally{setBusy(false)}};
+  const open=(rows||[]).filter(r=>r.new).length;
+  return<section className="dk-page"><header><h1><Siren size={20}/>تنبيهات المشاكل</h1><p>أي مشكلة في حضوري بتوصلك إشعار على موبايلك على طول، وبتتسجّل هنا: أخطاء عند المستخدمين، ودفعات محتاجة مراجعة، وتجديد تلقائي فشل، ومهام خلفية واقفة، وإيميلات أو إشعارات متأخرة، والمساحة، ولو السيستم وقع. نفس المشكلة مابتبعتش إشعار تاني غير بعد فترة.</p>
+    <div className="dk-send"><button className="button" disabled={busy} onClick={()=>void act('test',{},'اتبعت تنبيه تجربة. المفروض يوصلك إشعار على الموبايل خلال دقيقة.')}><Bell size={15}/>ابعت تنبيه تجربة</button>{open>0&&<button className="button primary" disabled={busy} onClick={()=>void act('review')}><CheckCheck size={15}/>اتراجع الكل ({open})</button>}</div></header>
+    {error&&<p className="dk-error" role="alert">{error}</p>}{msg&&<p className="entry-message" role="status">{msg}</p>}
+    {rows===null?<div className="dk-empty"><LoaderCircle className="spin" size={22}/></div>:!rows.length?<div className="dk-empty"><CheckCheck size={30}/><p>مفيش أي مشاكل. كله شغّال 👌</p></div>:
+    <div className="dk-alerts">{rows.map(r=><article key={r.key} className={'dk-alert '+r.severity+(r.new?' new':'')}>
+      <div className="dk-alert-top"><em>{SEV[r.severity]}</em><b>{r.title}</b>{r.hits>1&&<small>{r.hits} مرة</small>}<time>{ago(r.lastAt)}</time></div>
+      <p>{r.body}</p><div className="dk-alert-foot"><small>أول مرة {new Date(r.firstAt).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}{r.sentAt?' · آخر إشعار '+ago(r.sentAt):''}</small>
+      {r.new?<button className="text-button" disabled={busy} onClick={()=>void act('review',{key:r.key})}><Check size={13}/>اتراجع</button>:<small className="dk-ok"><Check size={12}/>اتراجع</small>}</div></article>)}</div>}
+  </section>
 }

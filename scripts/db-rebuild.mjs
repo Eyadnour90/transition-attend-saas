@@ -19,7 +19,7 @@ export const STUBS = `
  if not exists(select 1 from pg_roles where rolname='postgres')then create role postgres;end if;end$$;
  create table if not exists auth.mfa_factors(id uuid primary key default gen_random_uuid(),user_id uuid,status text,factor_type text);
  create schema if not exists cron;create table if not exists cron.job(jobid bigserial primary key,jobname text unique,schedule text,command text,active boolean default true);
- create table if not exists cron.job_run_details(runid bigserial,jobid bigint,status text,start_time timestamptz,end_time timestamptz);
+ create table if not exists cron.job_run_details(runid bigserial,jobid bigint,status text,return_message text,start_time timestamptz,end_time timestamptz);
  create or replace function cron.schedule(n text,s text,c text)returns bigint language sql as $f$insert into cron.job(jobname,schedule,command)values(n,s,c)on conflict(jobname)do update set schedule=excluded.schedule,command=excluded.command returning jobid$f$;
  create or replace function cron.unschedule(n text)returns boolean language sql as $f$with d as(delete from cron.job where jobname=n returning 1)select exists(select 1 from d)$f$;
  create schema if not exists net;

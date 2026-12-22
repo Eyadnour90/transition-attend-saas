@@ -18,11 +18,13 @@ const isAr=()=>(document.documentElement.lang||'ar').startsWith('ar');
 
 export function InstallGuide({kind,onClose}:{kind:InstallKind;onClose:()=>void}){
   const ar=isAr(),say=(a:string,b:string)=>ar?a:b;
+  // The support desk installs as its own app.
+  const desk=typeof location!=='undefined'&&location.pathname.startsWith('/desk'),app=desk?say('لوحة الدعم','the support desk'):say('حضوري','Hodoory');
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose()};addEventListener('keydown',key);return()=>removeEventListener('keydown',key)},[onClose]);
   const steps:[React.ReactNode,string][]=kind==='ios'?[
     [<Share key="a" size={18}/>,say('افتح الرابط في Safari واضغط زرار المشاركة تحت','Open this link in Safari and tap the Share button')],
     [<SquarePlus key="b" size={18}/>,say('اختار «إضافة إلى الشاشة الرئيسية»','Choose “Add to Home Screen”')],
-    [<Download key="c" size={18}/>,say('اضغط «إضافة»، وهتلاقي حضوري على الشاشة زي أي تطبيق','Tap “Add”. Hodoory appears on your home screen like any app')],
+    [<Download key="c" size={18}/>,say(`اضغط «إضافة»، وهتلاقي ${app} على الشاشة زي أي تطبيق`,`Tap “Add”. ${desk?'The support desk':'Hodoory'} appears on your home screen like any app`)],
   ]:kind==='inapp'?[
     [<EllipsisVertical key="a" size={18}/>,say('اضغط النقط التلاتة (⋮) أو (…) فوق','Tap the three dots (⋮) or (…) at the top')],
     [<ExternalLink key="b" size={18}/>,say('اختار «فتح في المتصفح» (Chrome أو Safari)','Choose “Open in browser” (Chrome or Safari)')],
@@ -30,17 +32,17 @@ export function InstallGuide({kind,onClose}:{kind:InstallKind;onClose:()=>void})
   ]:kind==='android'?[
     [<EllipsisVertical key="a" size={18}/>,say('من قائمة Chrome (⋮) فوق','Open the Chrome menu (⋮) at the top')],
     [<Download key="b" size={18}/>,say('اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»','Choose “Install app” or “Add to Home screen”')],
-    [<SquareArrowOutUpRight key="c" size={18}/>,say('حضوري هيفتح لوحده زي أي تطبيق على موبايلك','Hodoory opens on its own like any app on your phone')],
+    [<SquareArrowOutUpRight key="c" size={18}/>,say(`${app} هيفتح لوحده زي أي تطبيق على موبايلك`,`${desk?'The support desk':'Hodoory'} opens on its own like any app on your phone`)],
   ]:[
     [<Download key="a" size={18}/>,say('في شريط العنوان فوق، اضغط أيقونة التثبيت (شاشة عليها سهم)','In the address bar, click the install icon (a screen with an arrow)')],
-    [<EllipsisVertical key="b" size={18}/>,say('أو من قائمة المتصفح (⋮) اختار «تثبيت حضوري»','Or from the browser menu (⋮) choose “Install Hodoory”')],
-    [<SquareArrowOutUpRight key="c" size={18}/>,say('حضوري هيفتح في نافذة لوحده ويظهر مع البرامج','Hodoory opens in its own window and appears with your apps')],
+    [<EllipsisVertical key="b" size={18}/>,say(`أو من قائمة المتصفح (⋮) اختار «تثبيت ${desk?'دعم حضوري':'حضوري'}»`,'Or from the browser menu (⋮) choose “Install”')],
+    [<SquareArrowOutUpRight key="c" size={18}/>,say(`${app} هيفتح في نافذة لوحده ويظهر مع البرامج`,`${desk?'The support desk':'Hodoory'} opens in its own window and appears with your apps`)],
   ];
   return <div className="install-guide-backdrop"role="presentation"onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
     <section className="install-guide"role="dialog"aria-modal="true"aria-labelledby="install-guide-title"dir={ar?'rtl':'ltr'}>
       <button type="button"className="install-guide-close"onClick={onClose}aria-label={say('إغلاق','Close')}><X size={18}/></button>
       <img src="/brand/hodoory-install-192-v2.png"alt=""width={64}height={64}className="install-guide-icon"/>
-      <h3 id="install-guide-title">{kind==='inapp'?say('افتح حضوري في المتصفح الأول','Open Hodoory in your browser first'):say('ثبّت حضوري على جهازك','Install Hodoory on your device')}</h3>
+      <h3 id="install-guide-title">{kind==='inapp'?say(`افتح ${app} في المتصفح الأول`,'Open it in your browser first'):say(`ثبّت ${app} على جهازك`,`Install ${desk?'the support desk':'Hodoory'} on your device`)}</h3>
       <p>{kind==='inapp'?say('المتصفح اللي جوه واتساب أو إنستجرام أو فيسبوك مابيسمحش بالتثبيت.','The browser inside WhatsApp, Instagram or Facebook cannot install apps.'):say('خطوات بسيطة، من غير متجر تطبيقات:','A few simple steps, no app store needed:')}</p>
       <ol>{steps.map(([icon,text],i)=><li key={i}><span className="install-guide-step-icon">{icon}</span><span>{text}</span></li>)}</ol>
       <button type="button"className="install-guide-ok"onClick={onClose}>{say('تمام','Got it')}</button>

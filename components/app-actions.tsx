@@ -5,6 +5,8 @@ import type{Lang}from'../lib/types';
 import{InstallBanner,InstallGuide,installKind,type InstallKind}from'./install-guide';
 type InstallEvent=Event&{prompt:()=>Promise<{outcome:string}>};
 const InstallContext=createContext<{event:InstallEvent|null;installed:boolean;clear:()=>void;start:()=>Promise<void>}>({event:null,installed:false,clear:()=>{},start:async()=>{}});
+/** Install state and the one-tap install (native prompt or the steps window). */
+export function useInstall(){return useContext(InstallContext)}
 export function AppDeviceProvider({children}:{children:ReactNode}){
   const[event,setEvent]=useState<InstallEvent|null>(null),[installed,setInstalled]=useState(false);
   useEffect(()=>{const standalone=window.matchMedia('(display-mode: standalone)');const update=()=>setInstalled(standalone.matches||Boolean((navigator as Navigator&{standalone?:boolean}).standalone));const capture=(e:Event)=>{e.preventDefault();setEvent(e as InstallEvent)};const done=()=>{setInstalled(true);setEvent(null)};update();window.addEventListener('beforeinstallprompt',capture);window.addEventListener('appinstalled',done);standalone.addEventListener('change',update);if('serviceWorker'in navigator)void navigator.serviceWorker.register('/sw.js').catch(()=>{});return()=>{window.removeEventListener('beforeinstallprompt',capture);window.removeEventListener('appinstalled',done);standalone.removeEventListener('change',update)}},[]);
