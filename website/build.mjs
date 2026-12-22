@@ -147,11 +147,11 @@ function home(c) {
   <div class="wrap hero-in">
     <div class="hero-copy">
       <h1><span>${esc(h.title[0])}</span><span>${esc(h.title[1])}</span></h1>
-      <p class="lead">${esc(h.text)}</p>
+${HERO ? '' : `      <p class="lead">${esc(h.text)}</p>
       <div class="cta-row">
         <a class="btn btn-gold btn-lg" href="${appLink()}" data-app data-track="visit_system_hero">${esc(c.visit)}</a>
         <a class="btn btn-glass btn-lg" href="${c.nav[3][0]}" data-track="contact_hero">${esc(c.contact)}</a>
-      </div>
+      </div>`}
     </div>
     <div class="hero-visual">
       ${heroVisual}
