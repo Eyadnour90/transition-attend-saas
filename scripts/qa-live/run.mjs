@@ -66,7 +66,13 @@ if(mgr){
   if(!await mgr.page.locator('.safety-card').count())throw Error('incident not listed')});
  await mgr.ctx.close();
 }
-const hr=await role('hr',{width:1366,height:900});if(hr)await hr.ctx.close();
+// HR: approve pending requests (leave requests go to HR when no branch review applies).
+const hr=await role('hr',{width:1366,height:900});
+if(hr){
+ await hr.step('flow: HR approves request',async()=>{await go(hr,'الطلبات');const b=hr.page.getByRole('button',{name:'موافقة',exact:true}).first();
+  if(!await b.count())throw Error('no pending request to approve');await b.click();await sleep(1500);const c=hr.page.locator('.dialog button[type=submit]');if(await c.count()){await c.first().click()}await sleep(2500);await hr.shot('hr-approved')});
+ await hr.ctx.close();
+}
 // Owner: end-of-service, safety close, device import panel visible, export privacy page.
 const own=await role('owner',{width:1366,height:900});
 if(own){
