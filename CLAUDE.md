@@ -100,11 +100,12 @@
 - **الفريق (لصاحب المنصة بس):** إضافة بالاسم والإيميل: لو الحساب موجود بيتضاف على طول، ولو مش موجود ← edge function **`desk-invite`** (verify_jwt) بتبعت دعوة Supabase (`redirectTo https://support.hodoory.com/desk/`، الإيميل بيطلع من SMTP بتاع Hostinger) ← `hodoory_desk_service('add_agent')`. إيقاف/تشغيل (الإيقاف بيشيل استلامه للمحادثات)، وكل واحد يغيّر اسمه. صفحة **«أخطاء المستخدمين»** (كل أخطاء المتصفح آخر 7 أيام).
 - **PWA:** `desk.webmanifest` (scope `/desk/`) + نفس `sw.js`. شريط تثبيت حضوري مستخبي في اللوحة، والتتبّع مش شغّال فيها.
 - **الداتابيز:** `20261221175117_support_desk` (234 دالة مطابقين).
-- **محتاج من أياد عشان support.hodoory.com يشتغل:** (1) subdomain `support` في Hostinger يشاور على نفس فولدر app.hodoory.com + SSL. (2) Supabase Auth ← URL Configuration ← Redirect URLs: `https://support.hodoory.com/**`. (3) secret `APP_ORIGINS` = `https://app.hodoory.com,https://hodoory.com,https://support.hodoory.com` (عشان CORS لـ media-url وpublic-config وdesk-invite من الـ subdomain). لحد كده اللوحة شغّالة من `app.hodoory.com/desk/`.
+- **اتظبط 2026-12-22 (من Claude in Chrome بموافقة أياد):** `support.hodoory.com` اتضاف في Hostinger كـ **Parked domain** على موقع app.hodoory.com (نفس الملفات) وSSL Lifetime شغّال، وفي Supabase Auth ← Redirect URLs اتضاف `https://support.hodoory.com/desk/` و`https://app.hodoory.com/desk/`، وsecret `APP_ORIGINS` = `https://app.hodoory.com,https://hodoory.com,https://support.hodoory.com` (CORS لـ media-url وpublic-config وdesk-invite). اتأكد إن `support.hodoory.com` بيفتح على شاشة دخول اللوحة.
 - **CSP:** `img-src` بقى فيه `https://*.r2.cloudflarestorage.com` (صور الحضور واللوجو من R2 كانت هتتمنع).
 - **اتجرّب:** `tests/support-desk.test.mjs`، ومحليًا في Chrome (1440 و1100 و390).
 
 ## سجل الشغل (الأحدث فوق)
+- **2026-12-22 — support.hodoory.com بقى شغّال:** Parked domain في Hostinger + SSL، وRedirect URLs في Supabase Auth، وsecret `APP_ORIGINS`.
 - **2026-12-21 — لوحة الدعم support.hodoory.com:** صندوق موحّد للزوار والعملاء، ملاحظات داخلية، ردود جاهزة، استلام وتحويل، بيانات العميل والشركة والزيارة، أخطاء المستخدمين، فريق الدعم ودعوات، صوت وإشعارات وPWA. migration `20261221175117_support_desk` (234 دالة مطابقين)، و`desk-invite` v1. وإصلاح CSP لصور R2. التفاصيل في قسمها.
 - **2026-12-21 — النمو (البنود 11 و12 و13 و15):** دعم الزوار، وشات الشركات، وترحيب المالك، والتتبّع الخاص. migration `20261221170256_growth_analytics_and_visitor_chat` (227 دالة مطابقين)، و`track` v1. بيكسل ميتا (14) لسه. التفاصيل في قسم «النمو».
 - **2026-12-21 — حماية البيانات:** صفحة «بياناتي والخصوصية» (طلبات الموظفين على بياناتهم + تنزيل بياناتي) و«تصدير كل بيانات الشركة» للمالك. migration `20261221143801_data_rights` (215 دالة مطابقين). التفاصيل في قسمها.
