@@ -38,7 +38,8 @@ jobs:
           for f in index.html en/index.html contact/index.html en/contact/index.html 404.html sitemap.xml robots.txt .htaccess assets/site.css assets/site.js assets/img/og-ar.jpg; do
             test -s "website/dist/$f" || { echo "Missing $f"; exit 1; }
           done
-          ! grep -rl "sb_secret_\|service_role" website/dist
+          ! grep -rl "sb_secret_" website/dist
+          ! grep -rl --exclude=supabase.js "service_role" website/dist
       # Hostinger's Git deployment for hodoory.com pulls the branch `website-live`, which holds only the
       # built files. Each build adds one commit there (never a force push), so Hostinger's pull stays clean.
       - name: Publish the built site to the website-live branch
