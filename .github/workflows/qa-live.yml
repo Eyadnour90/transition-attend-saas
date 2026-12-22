@@ -25,7 +25,6 @@ jobs:
     timeout-minutes: 40
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-      QA_FIXTURE: ${{ runner.temp }}/qa-live.json
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -34,6 +33,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --prefix scripts/qa-ui
+      - run: echo "QA_FIXTURE=$RUNNER_TEMP/qa-live.json" >> "$GITHUB_ENV"
       - name: Remove QA company
         if: inputs.action == 'cleanup'
         env:
