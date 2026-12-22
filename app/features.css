@@ -1,0 +1,73 @@
+/* Help center, «يومي» strip, end-of-service calculator, safety register, fingerprint device import (2026-12-22). */
+.help-center .help-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.help-center .help-top .search-input{flex:1 1 320px;max-width:560px}
+.help-center .help-actions{display:flex;flex-wrap:wrap;gap:8px}
+.help-list{display:grid;gap:10px}
+.help-item{padding:0;margin:0;overflow:hidden}
+.help-item summary{cursor:pointer;padding:16px 20px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.help-item summary::after{content:'+';color:#a8822b;font-size:20px;line-height:1}
+.help-item[open] summary::after{content:'−'}
+.help-item summary::-webkit-details-marker{display:none}
+.help-item p{margin:0;padding:0 20px 18px;line-height:1.9;color:#3d4446}
+.help-empty{display:grid;gap:4px;text-align:center}
+
+.myday-strip{display:grid;gap:8px;margin-bottom:12px}
+.myday-strip:empty{display:none}
+.myday-note{display:flex;align-items:center;gap:9px;padding:11px 14px;border-radius:11px;background:#fff8e8;border:1px solid #ecdcb0;color:#5b4a1d;font:inherit;text-align:start;width:100%}
+.myday-note.holiday{background:#eef7ee;border-color:#cfe6cf;color:#2f5a33}
+.myday-note.pending{cursor:pointer;background:#f3f5f6;border-color:#e2e6e8;color:#24282d}
+.myday-note span{flex:1}
+.shortcut-row{flex-wrap:wrap}
+
+.end-service{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+.end-service h3{display:flex;align-items:center;gap:8px;margin:0 0 14px}
+.end-form label{display:grid;gap:6px;font-size:13px;color:#4c5457}
+.end-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.end-head small{display:block;color:#6a7275}
+.end-head strong{font-size:32px;color:#a8822b}
+.end-span{color:#4c5457;margin:8px 0 14px}
+.end-result .ledger>div{align-items:flex-start}
+.end-result .ledger span small{display:block;color:#7b8285;font-size:12px;margin-top:3px;line-height:1.7}
+.end-result .ledger em{color:#a8822b;font-style:normal;font-size:12px}
+.end-notes{margin:14px 0;padding-inline-start:18px;color:#4c5457;line-height:1.9;font-size:13px}
+@media(max-width:900px){.end-service{grid-template-columns:1fr}}
+@media print{body *{visibility:hidden}.printable,.printable *{visibility:visible}.printable{position:absolute;inset:0 0 auto 0;box-shadow:none;border:0}.no-print{display:none!important}}
+
+.safety-intro{display:flex;gap:12px;align-items:flex-start;color:#4c5457;line-height:1.9}
+.safety-intro svg{color:#a8822b;flex:none;margin-top:4px}
+.safety-intro p{margin:0}
+.safety-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.safety-stats article{background:#ffffffb8;border:1px solid #fff;border-radius:13px;padding:14px 16px;display:grid;gap:4px}
+.safety-stats small{color:#6a7275}
+.safety-stats b{font-size:26px}
+.safety-stats article.danger{background:#fdecec;border-color:#f3c9c9}
+.safety-stats article.danger b{color:#b3261e}
+.safety-list{display:grid;gap:12px}
+.safety-card{border-inline-start:4px solid #cfd6d8;margin:0}
+.safety-card.medium{border-inline-start-color:#e0b64c}
+.safety-card.high{border-inline-start-color:#e07a3c}
+.safety-card.critical{border-inline-start-color:#b3261e}
+.safety-card.closed{opacity:.72}
+.safety-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.safety-top small{color:#6a7275;margin-inline-start:auto}
+.safety .chip{display:inline-flex;padding:3px 10px;border-radius:99px;font-size:12px;background:#eef0f1;color:#3d4446}
+.safety .chip.sev-medium{background:#fbf1d6;color:#7a5a07}
+.safety .chip.sev-high{background:#fde3d2;color:#8a3a0c}
+.safety .chip.sev-critical{background:#fbd9d7;color:#8c1d18}
+.safety-alert{display:flex;gap:8px;align-items:center;color:#b3261e;background:#fdecec;border-radius:9px;padding:8px 12px;font-weight:600}
+.safety-card dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:10px 0;font-size:13px}
+.safety-card dt{color:#6a7275}
+.safety-card dd{margin:0}
+.safety-actions,.safety-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.safety-form{display:grid;gap:12px}
+.safety-form label{display:grid;gap:6px;font-size:13px;color:#4c5457}
+.safety-form textarea{width:100%}
+
+.device-import h3{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.device-import h4{margin:18px 0 4px}
+.device-import select{min-width:150px;max-width:100%}
+.device-summary{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:14px 0;padding:12px 14px;border-radius:11px;background:#f7f3e8}
+.device-summary span{color:#5b4a1d;font-size:13px}
+.device-import details{margin:10px 0}
+.device-import details summary{cursor:pointer;color:#a8822b;font-weight:600}
+@media(max-width:700px){.safety-card dl{grid-template-columns:1fr}.safety-card dt{margin-top:6px}}
