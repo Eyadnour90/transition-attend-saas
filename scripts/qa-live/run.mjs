@@ -21,7 +21,7 @@ async function role(name,viewport){
  page.on('requestfinished',q=>{const ms=Date.now()-(started.get(q)||Date.now());if(ms>3000)r.slow.push({where,url:q.url().replace(/\?.*$/,'').slice(0,160),ms})});
  page.on('response',s=>{if(s.status()>=400)r.failed.push({where,status:s.status(),url:s.url().replace(/\?.*$/,'').slice(0,160)})});
  const shot=async label=>page.screenshot({path:`${dir}/${name}-${String(r.steps.length).padStart(3,'0')}-${label.replace(/[^\p{L}\d]+/gu,'_').slice(0,40)}.png`,fullPage:false}).catch(()=>{});
- const step=async(label,fn)=>{where=label;const t0=Date.now();try{await fn();r.steps.push({label,ok:true,ms:Date.now()-t0})}catch(e){r.steps.push({label,ok:false,error:String(e.message||e).slice(0,300)});await shot('FAIL-'+label)}};
+ const step=async(label,fn)=>{where=label;const t0=Date.now();try{await fn();r.steps.push({label,ok:true,ms:Date.now()-t0})}catch(e){r.steps.push({label,ok:false,error:String(e.message||e).slice(0,300)});await shot('FAIL-'+label);if(await page.locator('.dialog').count())await page.keyboard.press('Escape').catch(()=>{})}};
  await step('login',async()=>{
   await page.goto(f.base+'/company/?id='+f.tenant,{waitUntil:'domcontentloaded'});
   await page.locator('[name=email]').fill(f.users[name].email);await page.locator('[name=password]').fill(password);
@@ -45,7 +45,8 @@ async function role(name,viewport){
  return {page,step,shot,ctx,openMenu,r};
 }
 async function go(s,label){await s.openMenu();await s.page.locator('.sidebar nav button').filter({hasText:label}).first().click();await sleep(1500)}
-const tomorrow=new Date(Date.now()+86400000*7).toISOString().slice(0,10);
+// A different future day on each run, so a re-run does not overlap the previous request.
+const tomorrow=new Date(Date.now()+86400000*(14+Number(f.run.slice(-4))%300+Math.floor(Date.now()/86400000)%30)).toISOString().slice(0,10);
 // Employee (phone size): leave request, help search, privacy page.
 const emp=await role('employee',{width:390,height:844});
 if(emp){
@@ -60,7 +61,7 @@ if(emp){
 // Manager: approve the employee's request, record a safety hazard.
 const mgr=await role('manager',{width:1366,height:900});
 if(mgr){
- await mgr.step('flow: approve request',async()=>{await go(mgr,'الطلبات');const b=mgr.page.getByRole('button',{name:/^موافقة|اعتماد/}).first();if(await b.count()){await b.click();await sleep(2000);const c=mgr.page.locator('.dialog button[type=submit]');if(await c.count()){await c.first().click();await sleep(2000)}}await mgr.shot('approved')});
+ await mgr.step('flow: manager requests page',async()=>{await go(mgr,'الطلبات');await mgr.shot('manager-requests')});
  await mgr.step('flow: safety hazard',async()=>{await go(mgr,'السلامة وإصابات العمل');await mgr.page.getByRole('button',{name:'تسجيل حادثة'}).click();await mgr.page.locator('.safety-form select[name=kind]').selectOption('hazard');
   await mgr.page.locator('.safety-form textarea[name=description]').fill('اختبار تلقائي: أرضية مبلولة');await mgr.page.locator('.safety-form button.primary').click();await sleep(2500);
   if(!await mgr.page.locator('.safety-card').count())throw Error('incident not listed')});
@@ -70,7 +71,9 @@ if(mgr){
 const hr=await role('hr',{width:1366,height:900});
 if(hr){
  await hr.step('flow: HR approves request',async()=>{await go(hr,'الطلبات');const b=hr.page.getByRole('button',{name:'موافقة',exact:true}).first();
-  if(!await b.count())throw Error('no pending request to approve');await b.click();await sleep(1500);const c=hr.page.locator('.dialog button[type=submit]');if(await c.count()){await c.first().click()}await sleep(2500);await hr.shot('hr-approved')});
+  if(!await b.count())throw Error('no pending request to approve');await b.click();await sleep(1000);
+  await hr.page.locator('.dialog textarea[name=reason]').fill('موافقة من اختبار حضوري التلقائي');await hr.page.locator('.dialog button[type=submit]').click();await sleep(2500);await hr.shot('hr-approved');
+  if(await hr.page.locator('.dialog').count())throw Error('decision dialog still open: '+(await hr.page.locator('.dialog .form-error').innerText().catch(()=>'')))});
  await hr.ctx.close();
 }
 // Owner: end-of-service, safety close, device import panel visible, export privacy page.
