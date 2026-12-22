@@ -1,6 +1,6 @@
 'use client';
 import{requireSubscriber,requestRecovery}from'../lib/account-entry';
-import{signInWithTransition}from'../lib/transition-auth';
+import{signInWithTransition}from'../lib/transition';
 
 import{useState,useEffect,useRef}from'react';import{Check,ArrowUpRight,ShieldCheck,Clock3,Globe,LoaderCircle,Play,Building2,LogOut,Menu,X}from'lucide-react';import{tourResult,tourErrorText,TourError}from'../lib/tour-session';
 import AppActions from './app-actions';

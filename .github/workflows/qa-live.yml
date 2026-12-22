@@ -1,0 +1,60 @@
+name: QA live click-through
+# Manual only. "run" creates a disposable QA company on PRODUCTION (payload.qa=true, exempt, qa-live-* accounts)
+# and clicks through every page for owner, HR, manager and employee on app.hodoory.com.
+# "cleanup" removes one QA company by id. Run cleanup only after Eyad approves.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: run or cleanup
+        required: true
+        default: run
+        type: choice
+        options: [run, cleanup]
+      tenant:
+        description: QA company id (cleanup only)
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: qa-live
+  cancel-in-progress: false
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      QA_FIXTURE: ${{ runner.temp }}/qa-live.json
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - run: npm ci --prefix scripts/qa-ui
+      - name: Remove QA company
+        if: inputs.action == 'cleanup'
+        env:
+          QA_TENANT: ${{ inputs.tenant }}
+        run: node scripts/qa-live/cleanup.mjs
+      - name: Install browser
+        if: inputs.action == 'run'
+        run: scripts/qa-ui/node_modules/.bin/playwright install --with-deps chromium
+      - name: Create QA company
+        if: inputs.action == 'run'
+        run: |
+          QA_PASSWORD="Qa!$(openssl rand -hex 12)Z9"
+          echo "::add-mask::$QA_PASSWORD"
+          echo "QA_PASSWORD=$QA_PASSWORD" >> "$GITHUB_ENV"
+          node scripts/qa-live/seed.mjs
+      - name: Click through app.hodoory.com
+        if: inputs.action == 'run'
+        run: node scripts/qa-live/run.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && inputs.action == 'run'
+        with:
+          name: qa-live-results
+          path: qa-live-results
+          retention-days: 14

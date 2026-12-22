@@ -1,19 +1,49 @@
-# Hodoory | حضوري
+# حضوري | Hodoory
 
-Current implementation and external activation requirements: [HODOORY-STATUS.md](docs/HODOORY-STATUS.md).
+Egyptian HR, attendance and payroll SaaS. Live at **https://app.hodoory.com** (support desk: **https://support.hodoory.com**).
 
-# Transition Attend SaaS — local checkpoint 0.1.0
+> **Working on this repo? Read [`CLAUDE.md`](CLAUDE.md) first.** It is the single source of truth for decisions,
+> live configuration, and the work log (in Egyptian Arabic). This README is a short technical map.
 
-Independent Next.js 16 static-export application; Supabase backend, GitHub source and Hostinger static hosting targets. This is NOT a deployed production service.
+## Stack
+| Part | Where |
+|---|---|
+| Front end | Next.js 16 **static export** (`out/`), deployed to Hostinger by FTPS on every push to `main` (`.github/workflows/hostinger.yml`) |
+| Back end | Supabase project `pemnpcomfhlbflxkaiur` (Postgres 17, Auth, Edge Functions, pg_cron) |
+| Data | Private schema `attend_private` (RLS on, no direct client grants). Browsers call `public.*` RPCs that check access and call private `security definer` functions |
+| Files | Cloudflare R2 (`supabase/functions/_shared/files.ts`), Supabase Storage as fallback for older files |
+| Email | Resend (`supabase/functions/_shared/mail.ts`, queue `attend_private.mail_outbox`) |
+| Payments | Paymob (Test mode until Paymob approves Live) |
+| Backups | `.github/workflows/backup.yml`, daily encrypted `pg_dump` with an automatic restore test |
 
-**Never use the existing connected Supabase account/project.** The user requires a NEW dedicated account/project for this SaaS. No existing credentials, project IDs, Auth users or runtime configuration have been copied.
+## Layout
+- `app/` – routes (`/` app, `/company/?id=` employee sign-in, `/desk/` support desk, `/careers/`, `/billing/`, `/legal/` …) and CSS.
+- `components/` – UI. `workspace.tsx` is the company workspace; shared forms and building blocks are in `workspace-parts.tsx`.
+- `lib/` – logic without UI (payroll, attendance, reports, device import, end-of-service, help content, transport).
+- `lib/transition/` – everything that exists only for **System Transition** (the agency's own company that moved from the old system). Nothing else calls the `transition-*` functions directly (`tests/transition-isolation.test.mjs`).
+- `supabase/migrations/` – **the only database source.** Each file is exactly what was applied to production. See [`supabase/migrations/README.md`](supabase/migrations/README.md) for how to add one. The older `supabase/*.sql` files are history; never run them.
+- `supabase/functions/` – Edge Functions (`config.toml` sets `verify_jwt` per function).
+- `tests/` – Node tests (`*.test.mjs`, including a full database rebuild in PGlite compared with production function hashes) and real-browser tests (`tests/ui`, run in CI against a disposable local Supabase).
+- `scripts/` – build/packaging, database rebuild, local UI stack (`qa-ui/`) and the live click-through (`qa-live/`).
 
-Commands: `npm ci`, `npm run dev:next`, `npm test`, `npm run build`, `npm run package:hostinger`.
+## Commands
+```bash
+npm ci
+npm run typecheck
+npm test                              # unit + database rebuild tests
+node scripts/build-hostinger.mjs      # production static build into out/
+node scripts/db-rebuild.mjs           # rebuild the database from migrations (PGlite)
+node scripts/db-rebuild.mjs --snapshot  # refresh supabase/production-functions.json after a migration
+npm run dev:next                      # local dev server on :4173
+```
 
-`/review/` is a separate fictional session-scoped workspace with no Supabase calls. `/` is the actual app, with sign-in disabled until the new project's public URL/key are configured. Review role controls never appear in the actual app.
+## Workflows
+- **Deploy Hodoory to Hostinger** – on push to `main`: SQL concurrency, browser suite, tests, typecheck, build, FTPS deploy.
+- **Hodoory isolated browser tests** (`ui-e2e.yml`) – real browser against a disposable local Supabase.
+- **Daily database backup** (`backup.yml`).
+- **QA live click-through** (`qa-live.yml`, manual) – `run` creates a disposable QA company on production and opens every page for every role on app.hodoory.com; `cleanup` removes it (only with the owner's approval).
 
-All operational tables are in the non-exposed `attend_private` schema with RLS and revoked direct client grants. Restricted public invoker RPCs call authorization-checked private definer functions. Tenant-row locks enforce caps, transactional receipts prevent duplicate monetary effects, and platform-owner access comes from a trusted server table, never user-editable metadata. Service-role keys never enter the browser bundle.
-
-Photo objects expire after 72 hours and are deleted through Storage API, while attendance records remain. The service worker caches no employee data.
-
-See docs/STATUS.md, docs/CONNECT-NEW-PROJECT.md and docs/LOAD-TEST.md for verified scope, pending items and connection steps.
+## Rules
+- Never put secrets in the repo or ask for them in chat; they live in Supabase Edge Function Secrets / Vault or GitHub Secrets.
+- Any production deletion needs the owner's approval first.
+- Payment Live mode, Transition sync and the old system are not changed without an explicit instruction.

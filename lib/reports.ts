@@ -1,4 +1,4 @@
-import{displayRequest}from './transition-display.ts';
+import{displayRequest}from './transition/display.ts';
 import type{Snapshot,Lang}from './types.ts';
 import{payroll,round,minutes}from './domain.ts';
 import{companyReader}from './staff-access.ts';

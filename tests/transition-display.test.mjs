@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {displayRequest} from '../lib/transition-display.ts';
+import {displayRequest} from '../lib/transition/display.ts';
 import {attendanceLocation} from '../lib/attendance-location.ts';
 test('Suppress only retired import shadows, preserve real rejections',()=>{
  const shadow={legacyId:'q',status:'rejected',decision:'تم سحب أو مراجعة الطلب في النظام السابق'};

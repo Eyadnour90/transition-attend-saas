@@ -1,6 +1,6 @@
 'use client';
 import{requestRecovery,requireCompanyRecovery}from'../lib/account-entry';
-import{signInWithTransition}from'../lib/transition-auth';
+import{signInWithTransition}from'../lib/transition';
 
 import{useEffect,useState}from'react';
 import{Globe,LoaderCircle,Building2}from'lucide-react';
