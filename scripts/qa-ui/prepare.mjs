@@ -8,9 +8,9 @@ cfg=cfg.replace(/^project_id\s*=.*$/m,'project_id = "hodoory-ui-ci"');setting('a
 setting('auth.mfa.totp','enroll_enabled','true');setting('auth.mfa.totp','verify_enabled','true');
 // Cloudflare metadata does not exist locally. Adapt only the copied portal's
 // rate-limit identity. Real Auth, memberships, SQL permissions and RPCs remain.
-for(const name of['_shared','company-portal','attendance-media','employee-documents','public-config','billing-checkout','billing-enroll','billing-webhook'])await cp(join(repo,'supabase/functions',name),join(work,'supabase/functions',name),{recursive:true});
+for(const name of['_shared','company-portal','attendance-media','employee-documents','public-config','billing-checkout','billing-enroll','billing-webhook','careers-cv'])await cp(join(repo,'supabase/functions',name),join(work,'supabase/functions',name),{recursive:true});
 const portal=join(work,'supabase/functions/company-portal/index.ts');let src=await readFile(portal,'utf8');const anchor='const ip=managedClientIp(request,url());';if(!src.includes(anchor))throw Error('PORTAL_LOCAL_ADAPTER_ANCHOR_CHANGED');src=src.replace(anchor,"const ip='127.0.0.1'; // Disposable gateway identity; never production.");await writeFile(portal,src);
-for(const name of['company-portal','attendance-media','employee-documents','public-config','billing-checkout','billing-enroll','billing-webhook'])cfg+='\n[functions.'+name+']\nverify_jwt = false\n';await writeFile(path,cfg);
+for(const name of['company-portal','attendance-media','employee-documents','public-config','billing-checkout','billing-enroll','billing-webhook','careers-cv'])cfg+='\n[functions.'+name+']\nverify_jwt = false\n';await writeFile(path,cfg);
 console.log('Prepared isolated local stack. Production functions remain unchanged.');
 
 // Document downloads now stream through the authenticated function; no local Storage URL adapter is needed.
