@@ -24,6 +24,17 @@ async function as(u,sql,args=[]){
  catch(e){await db.query('rollback');throw e}
 }
 try{
+ // Re-run on an existing QA company: give its qa-live accounts the new runner password.
+ if(process.env.QA_TENANT){
+  const t=process.env.QA_TENANT,c=(await db.query(`select payload->>'name' name,payload->>'qa' qa from attend_private.tenants where id=$1`,[t])).rows[0];
+  if(!c||c.qa!=='true'||!/^QA Live /.test(c.name))throw Error('NOT_A_QA_COMPANY');
+  const rows=(await db.query(`select m.role,u.id,u.email,coalesce(e.payload->>'name','') name from attend_private.members m join auth.users u on u.id=m.user_id left join attend_private.employees e on e.id=m.employee_id where m.tenant_id=$1`,[t])).rows;
+  if(rows.some(r=>!/^qa-live-[a-z]+-\d+@hodoory\.test$/.test(r.email)))throw Error('UNEXPECTED_ACCOUNT');
+  for(const r of rows)await db.query(`update auth.users set encrypted_password=extensions.crypt($2,extensions.gen_salt('bf')),updated_at=now() where id=$1`,[r.id,password]);
+  const by=Object.fromEntries(rows.map(r=>[r.role,{email:r.email,name:r.name}]));
+  await writeFile(out,JSON.stringify({tenant:t,run,base:process.env.QA_BASE||'https://app.hodoory.com',users:by}),{mode:0o600});
+  console.log('QA company reused: '+t);process.exit(0);
+ }
  const owner=await account('owner','QA Live Owner');
  const t=await as(owner,`select public.hodoory_start($1) r`,[{name:owner.name,company:'QA Live '+run,address:'QA test street',city:'Cairo',postalCode:'11511',phone:'01000000000',country:'EG',plan:'premium',paymentMethod:'card',consent:true,termsAccepted:true,termsVersion:'2026-12-10.1',termsLanguage:'ar'}]);
  await db.query(`update attend_private.tenants set payload=payload||jsonb_build_object('billingStatus','exempt','expiresAt','2099-12-31T23:59:59Z','setupDone',true,'qa',true) where id=$1`,[t]);

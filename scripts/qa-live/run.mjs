@@ -31,9 +31,7 @@ async function role(name,viewport){
  if(!r.steps[0].ok){await ctx.close();return}
  const mobile=viewport.width<760;
  const openMenu=async()=>{if(mobile){await page.locator('.mobile-menu').click();await sleep(300)}};
- await openMenu();
- const labels=(await page.locator('.sidebar nav button').allInnerTexts()).map(x=>x.replace(/\d+$/,'').trim()).filter(Boolean);
- if(mobile)await page.keyboard.press('Escape').catch(()=>{});
+ const labels=(await page.locator('.sidebar nav button').allTextContents()).map(x=>x.replace(/\d+$/,'').trim()).filter(Boolean);
  for(const label of labels){
   await step('page: '+label,async()=>{
    await openMenu();await page.locator('.sidebar nav button').filter({hasText:label}).first().click();await sleep(1800);
