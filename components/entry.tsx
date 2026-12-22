@@ -40,7 +40,10 @@ let code=result.data?.error||'';if(result.error&&!code){try{code=(await (result.
 if(result.data?.enrollmentToken)saveEnrollment(result.data.enrollmentToken);
 if(code||!result.data?.url)throw Error(code||'PAYMOB_UNAVAILABLE');
 // The form (without the password) stays in this tab, so a failed payment can be retried with the same data.
-setPaymentFailed(false);track('signup_start',plan,undefined,true);location.assign(verifiedCheckout(result.data));return}
+setPaymentFailed(false);
+// A short prefix of sha256(enrollment token) ties this visit (and its ad) to the signup and the payment in the analytics dashboard.
+let eh='';try{eh=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(result.data.enrollmentToken||'')))),b=>b.toString(16).padStart(2,'0')).join('').slice(0,16)}catch{}
+track('signup_start',plan,eh&&result.data.enrollmentToken?{eh}:undefined,true);location.assign(verifiedCheckout(result.data));return}
 
 const{data:id,error:creationError}=await c.rpc('hodoory_start',{p_profile:profile});if(creationError)throw creationError;sessionStorage.removeItem('hodoory-profile-draft');
 const{data:checkout,error:checkoutError}=await c.functions.invoke('billing-checkout',{body:{tenantId:id,plan,mode:'setup',paymentMethod:profile.paymentMethod}});

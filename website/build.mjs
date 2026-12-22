@@ -308,7 +308,18 @@ writeFileSync(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 ${pages.filter(p => p[2]).map(([, , path]) => { const ar = path.replace(/^\/en/, '') || '/', en = path.startsWith('/en') ? path : '/en' + path; return `<url><loc>${SITE}${path}</loc><lastmod>${today}</lastmod><xhtml:link rel="alternate" hreflang="ar-EG" href="${SITE}${ar}"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}${en}"/></url>`; }).join('\n')}
 </urlset>
 `);
-writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: ${SITE}/sitemap.xml\n`);
+
+// Analytics dashboard (hodoory.com/admin): static page that reads the hodoory_an_* functions as the signed-in owner.
+{
+  const A = join(ROOT, 'admin'), OUT = join(DIST, 'admin'); mkdirSync(OUT, {recursive: true});
+  const h = f => createHash('sha256').update(readFileSync(join(A, f))).digest('hex').slice(0, 10);
+  for (const f of ['admin.js', 'admin.css', 'supabase.js']) cpSync(join(A, f), join(OUT, f));
+  cpSync(join(A, 'htaccess'), join(OUT, '.htaccess'));
+  const html = readFileSync(join(A, 'index.html'), 'utf8').replace('__V_CSS__', h('admin.css')).replace('__V_JS__', h('admin.js')).replace('__V_SB__', h('supabase.js'))
+    .replace('__CONFIG__', JSON.stringify({supa: SUPA, key: KEY}).replace(/</g, '\\u003c'));
+  writeFileSync(join(OUT, 'index.html'), html);
+}
 cpSync(join(ROOT, '..', 'public', 'favicon.ico'), join(DIST, 'favicon.ico'));
 cpSync(join(ROOT, 'htaccess'), join(DIST, '.htaccess'));
 console.log('Built ' + pages.length + ' pages into website/dist' + (HERO ? ' (with hero photo)' : ' (product hero until the photo arrives)'));

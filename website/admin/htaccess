@@ -1,0 +1,8 @@
+# The analytics dashboard: never indexed, never cached, and it may draw bars with inline widths.
+<IfModule mod_headers.c>
+Header always set X-Robots-Tag "noindex, nofollow"
+Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self' https://pemnpcomfhlbflxkaiur.supabase.co wss://pemnpcomfhlbflxkaiur.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+<FilesMatch "\.html$">
+Header set Cache-Control "no-store"
+</FilesMatch>
+</IfModule>

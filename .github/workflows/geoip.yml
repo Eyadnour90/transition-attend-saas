@@ -1,0 +1,67 @@
+name: Load IP location data (DB-IP Lite)
+
+# Monthly: downloads the free DB-IP Lite databases (CC BY 4.0, "IP Geolocation by DB-IP") and loads them into
+# attend_private.geo_ip, which the analytics dashboard uses to show a visitor's country/city from their IP.
+# Country for every IP; city only for Egypt and the Gulf (keeps the table small on the free Supabase plan).
+# Uses the same SUPABASE_DB_URL secret as the daily backup. The IP lookups happen inside our database, no IP leaves it.
+
+on:
+  schedule:
+    - cron: "40 1 4 * *"   # 4th of every month (DB-IP publishes at the start of the month)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: geoip
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check secret
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: test -n "$DB" || { echo "SUPABASE_DB_URL is missing"; exit 1; }
+      - name: Install psql
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Download DB-IP Lite (this month, else last month)
+        run: |
+          set -e
+          for m in $(date -u +%Y-%m) $(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m); do
+            if curl -fsSL -o city.csv.gz "https://download.db-ip.com/free/dbip-city-lite-$m.csv.gz" && \
+               curl -fsSL -o country.csv.gz "https://download.db-ip.com/free/dbip-country-lite-$m.csv.gz"; then echo "month $m"; break; fi
+          done
+          test -s city.csv.gz && test -s country.csv.gz
+          # city rows only for SA AE EG KW QA BH OM JO (column 4 = country code)
+          gunzip -c city.csv.gz | awk -F',' '$4 ~ /^"?(SA|AE|EG|KW|QA|BH|OM|JO)"?$/' > city.csv
+          gunzip -c country.csv.gz | awk -F',' '$3 !~ /^"?(SA|AE|EG|KW|QA|BH|OM|JO)"?$/' > country.csv
+          wc -l city.csv country.csv
+      - name: Load into the database
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -e
+          psql "$DB" -v ON_ERROR_STOP=1 -q <<'SQL'
+          begin;
+          create temp table c_raw(ip_from text, ip_to text, continent text, country text, region text, city text, lat text, lon text) on commit drop;
+          create temp table k_raw(ip_from text, ip_to text, country text) on commit drop;
+          \copy c_raw from 'city.csv' with (format csv)
+          \copy k_raw from 'country.csv' with (format csv)
+          delete from attend_private.geo_ip;
+          insert into attend_private.geo_ip(ip_from, ip_to, country, region, city)
+            select ip_from::inet, ip_to::inet, country, nullif(region,''), nullif(city,'') from c_raw
+            union all
+            select ip_from::inet, ip_to::inet, country, null, null from k_raw where country <> 'ZZ';
+          commit;
+          analyze attend_private.geo_ip;
+          -- Visits that started before the data was loaded get their place now.
+          update attend_private.an_sessions s set country=coalesce(s.country,g->>'country'),region=g->>'region',city=g->>'city'
+            from (select id,attend_private.geo_lookup(ip::inet) g from attend_private.an_sessions where ip ~ '^[0-9a-fA-F:.]+$' and (country is null or city is null)) x
+            where s.id=x.id and x.g<>'{}'::jsonb;
+          select count(*) as rows, pg_size_pretty(pg_total_relation_size('attend_private.geo_ip')) as size from attend_private.geo_ip;
+          select attend_private.geo_lookup('41.32.0.1'::inet) as sample_eg, attend_private.geo_lookup('8.8.8.8'::inet) as sample_us;
+          SQL
