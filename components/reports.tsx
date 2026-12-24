@@ -1,6 +1,4 @@
 'use client';
-import dynamic from 'next/dynamic';
-const AskHodoory=dynamic(()=>import('./ask-hodoory'),{loading:()=> <p role="status">جاري فتح اسأل حضوري…</p>});
 import{useEffect,useRef,useState}from'react';
 import{Clock3,CalendarDays,Wallet,FileSpreadsheet,FileDown,Search,LockKeyhole,Users,ChartNoAxesCombined}from'lucide-react';
 import type{Snapshot,Lang}from'../lib/types';
@@ -60,7 +58,6 @@ function NormalReports({state,lang,month,review,logo}:{state:Snapshot;lang:Lang;
 
 type ReportCenterProps={state:Snapshot;lang:Lang;month:string;review:boolean;logo:string};
 export default function Reports(props:ReportCenterProps){
- const[tab,setTab]=useState<'normal'|'ask'>('normal'),[opened,setOpened]=useState(false);const select=(value:'normal'|'ask')=>{setTab(value);if(value==='ask')setOpened(true)};
  if(!companyReader(props.state))return null;
- return <div className="report-center-shell"><div className="report-mode-tabs"role="tablist"aria-label={props.lang==='ar'?'طرق عرض التقارير':'Report modes'}>{(['normal','ask']as const).map(mode=><button type="button"key={mode}id={'reports-tab-'+mode}role="tab"aria-selected={tab===mode}aria-controls={'reports-panel-'+mode}tabIndex={tab===mode?0:-1}className={tab===mode?'selected':''}onClick={()=>select(mode)}onKeyDown={event=>{let next:'normal'|'ask'|undefined;if(event.key==='ArrowLeft'||event.key==='ArrowRight')next=tab==='normal'?'ask':'normal';if(event.key==='Home')next='normal';if(event.key==='End')next='ask';if(next){event.preventDefault();select(next);document.getElementById('reports-tab-'+next)?.focus()}}}>{mode==='normal'?(props.lang==='ar'?'التقارير العادية':'Standard reports'):(props.lang==='ar'?'اسأل حضوري':'Ask Hodoory')}</button>)}</div><div role="tabpanel"id="reports-panel-normal"aria-labelledby="reports-tab-normal"hidden={tab!=='normal'}><NormalReports {...props}/></div><div role="tabpanel"id="reports-panel-ask"aria-labelledby="reports-tab-ask"hidden={tab!=='ask'}>{opened&&<AskHodoory {...props}/>}</div></div>;
+ return <NormalReports {...props}/>;
 }

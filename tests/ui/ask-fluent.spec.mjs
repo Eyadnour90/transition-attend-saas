@@ -1,6 +1,6 @@
 import {test,expect,fixture as f,enter,nav} from './helpers.mjs';
 test('conversational Arabic uses actual attendance, follow-up and safe clarification',async({page})=>{
- await enter(page,f.companies[9]);await nav(page,'التقارير');await page.locator('#reports-tab-ask').click();
+ await enter(page,f.companies[9]);await nav(page,'اسأل حضوري');
  const input=page.locator('#hodoory-question');
  async function send(q){await input.fill(q);await page.locator('.ask-composer button[type=submit]').click()}
  await send('أنا براجع الأرقام قبل الاجتماع ومحتاج أعرف مين جه بعد معاده النهارده؟');

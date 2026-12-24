@@ -17,7 +17,7 @@ test('studio private questions, dictionary isolation and role checks',async()=>{
  }finally{await request(owner,'remove',{term});await request(owner,'delete',{thread})}
 });
 test('Arabic analysis and chart, follow-up, history and question splitting',async({page})=>{
- await enter(page,f.companies[13]);await nav(page,'التقارير');await page.locator('#reports-tab-ask').click();
+ await enter(page,f.companies[13]);await nav(page,'اسأل حضوري');
  const ask=async q=>{await page.locator('#hodoory-question').fill(q);await page.locator('.ask-composer button[type=submit]').click()};
  await ask('ملخص الصباح');
  await expect(page.locator('.ask-response').last()).toContainText('ملخص الصباح',{timeout:30000});
@@ -28,7 +28,7 @@ test('Arabic analysis and chart, follow-up, history and question splitting',asyn
  await page.getByText(/المحادثات المحفوظة/).first().click();await page.getByText('حفظ أسئلة المحادثة',{exact:true}).click();await expect(page.getByText('تم حفظ الأسئلة فقط.')).toBeVisible();
 });
 test('mixed dialect, closed-scope analytics and multiple month payroll',async({page})=>{
- await enter(page,f.companies[11]);await nav(page,'التقارير');await page.locator('#reports-tab-ask').click();
+ await enter(page,f.companies[11]);await nav(page,'اسأل حضوري');
  async function send(q,text){
  const n=await page.locator('.ask-response').count();
  await page.locator('#hodoory-question').fill(q);await page.locator('.ask-composer button[type=submit]').click();
