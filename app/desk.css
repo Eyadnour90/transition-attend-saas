@@ -155,3 +155,6 @@ body:has(.dk) .install-bar,body:has(.dk-gate) .install-bar,body:has(.dk-splash) 
 .dk .dk-alert p{margin:0;font-size:13px;color:#4d473a;white-space:pre-wrap;overflow-wrap:anywhere}
 .dk-alert-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:#8b8371}.dk-ok{display:inline-flex;gap:3px;align-items:center;color:#2f6b3f}
 .dk-page header .dk-send{justify-content:flex-start}
+
+.dk-check{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+.dk-send select{min-height:38px;border-radius:10px;padding-inline:10px;border:1px solid var(--line,#ddd);background:#fff;font:inherit}

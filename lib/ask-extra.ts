@@ -253,3 +253,213 @@ export function summaryAnswer(kind:'attSummary'|'teamSummary',bundle:ReportBundl
  const headers=['الموظف','الفرع','أيام الحضور','أيام الغياب','مرات التأخير','دقايق التأخير','انصراف بدري','إجازة/مأمورية',...(kind==='teamSummary'?['الخصومات والأقساط','صافي المرتب']:[])];
  return answer(c,kind==='teamSummary'?'الحضور والمرتبات لكل موظف':'الحضور والتأخير والغياب لكل موظف',headers,rows,text,['الغياب = أيام الغياب المسجلة. التأخير اللي اتلغى خصمه مش محسوب.',...(kind==='teamSummary'?['المرتبات من كشف الشهر، ومش معناها إنها اتصرفت.']:[])],[{label:'أيام الغياب',value:tot(3)},{label:'مرات التأخير',value:tot(4)},{label:'دقايق التأخير',value:tot(5)}]);
 }
+
+// ───────────── «ليه» بالأرقام ─────────────
+// بيقارن الفترة المطلوبة باللي قبلها ويفصّل الفرق: مين، وأنهي بند، وأنهي فرع، وأنهي يوم، ولو حاجة في اللايحة اتغيّرت.
+type Range={from:string;to:string};
+// العدّ بالمصري: مرة واحدة، مرتين، ٣ مرات، ١١ مرة
+const cnt=(v:number,unit:'مرة'|'يوم'|'موظف'|'شهر')=>{const r=Math.round(v);const f={مرة:['مرة واحدة','مرتين','مرات','مرة'],يوم:['يوم واحد','يومين','أيام','يوم'],موظف:['موظف واحد','موظفين اتنين','موظفين','موظف'],شهر:['شهر','شهرين','شهور','شهر']}[unit];return r===1?f[0]:r===2?f[1]:r>=3&&r<=10?num(r)+' '+f[2]:num(r)+' '+f[3]};
+const AR_WD=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+const monthStart=(d:string)=>d.slice(0,8)+'01';
+const monthEnd=(d:string)=>{const x=dayOf(monthStart(d));x.setUTCMonth(x.getUTCMonth()+1);x.setUTCDate(0);return x.toISOString().slice(0,10)};
+const between=(a:string,b:string)=>Math.round((dayOf(b).getTime()-dayOf(a).getTime())/864e5);
+const short=(d:string)=>Number(d.slice(8))+'/'+Number(d.slice(5,7));
+const signed=(v:number,f:(x:number)=>string)=>(v>0?'+':v<0?'−':'')+f(Math.abs(v));
+const PAY_FAM=['payroll','deduction','ot','bonus'];
+const companyWorkday=(s:Snapshot,d:string)=>!s.holidays?.some(h=>h.day===d)&&(s.company.policy.weekdays||[]).includes(dayOf(d).getUTCDay());
+export function whyRanges(family:string,target:Range,ref:Range|undefined,s:Snapshot,generatedAt:string):{target:Range;ref:Range;note:string}{
+ const today=askLocalDay(generatedAt,s.company.policy.timezone);
+ if(PAY_FAM.includes(family)){const t={from:monthStart(target.from),to:monthEnd(target.from)};if(ref)return {target:t,ref:{from:monthStart(ref.from),to:monthEnd(ref.from)},note:''};const p=addDays(t.from,-1);return {target:t,ref:{from:monthStart(p),to:monthEnd(p)},note:''}}
+ const t={from:target.from,to:target.to<today?target.to:today};let r:Range,note='';
+ if(t.to<t.from)t.to=t.from;
+ const whole=t.from===monthStart(t.from)&&(target.to>=monthEnd(t.from)||target.to>=today);
+ const partial=t.to<monthEnd(t.from);
+ if(ref){r={...ref};if(whole&&partial&&ref.from===monthStart(ref.from)&&ref.to>=monthEnd(ref.from)){const span=between(t.from,t.to);const end=addDays(ref.from,span);r.to=end<monthEnd(ref.from)?end:monthEnd(ref.from);note='المقارنة بنفس عدد الأيام: من '+short(t.from)+' لـ'+short(t.to)+' قصاد من '+short(r.from)+' لـ'+short(r.to)+'.'}}
+ else if(whole){const p=monthStart(addDays(t.from,-1)),span=between(t.from,t.to),end=addDays(p,span);r={from:p,to:end<monthEnd(p)?end:monthEnd(p)};if(partial)note='الشهر لسه ماخلصش، فالمقارنة بنفس عدد الأيام: من '+short(t.from)+' لـ'+short(t.to)+' قصاد من '+short(r.from)+' لـ'+short(r.to)+'.'}
+ else if(t.from===t.to){let d=addDays(t.from,-1);for(let i=0;i<7&&!companyWorkday(s,d);i++)d=addDays(d,-1);r={from:d,to:d};note='المقارنة بآخر يوم شغل قبله ('+short(d)+').'}
+ else{const span=between(t.from,t.to)+1;r={from:addDays(t.from,-span),to:addDays(t.from,-1)}}
+ return {target:t,ref:r,note};
+}
+type PayVals={base:number;deduction:number;loans:number;bonus:number;ot:number;net:number};
+type AttVals={present:number;absent:number;late:number;lateMin:number;early:number;leave:number;branch:string;wdLate:number[];lateDays:{day:string;min:number}[];absentDays:string[];deducted:{day:string;amount:number;late:number;absent:boolean;reason:string}[]};
+export type WhySide={label:string;from:string;to:string;pay:Record<string,PayVals>;att:Record<string,AttVals>;starts:Record<string,number>;graces:Record<string,number>;dayLate:Record<string,number>};
+export function whySide(family:string,bundle:ReportBundle,plan:AskPlan,s:Snapshot,label:string):WhySide{
+ const out:WhySide={label,from:plan.from,to:plan.to,pay:{},att:{},starts:{},graces:{},dayLate:{}};
+ if(PAY_FAM.includes(family)){const a=answerAskQuestion(bundle,{...plan,kind:'payroll',metric:'net',payComponent:'net',status:'all'});if(a.ok)for(const r of a.report.rows){const k=String(r[0]);const v=out.pay[k]||(out.pay[k]={base:0,deduction:0,loans:0,bonus:0,ot:0,net:0});v.base+=Number(r[3])||0;v.deduction+=Number(r[4])||0;v.loans+=Number(r[5])||0;v.bonus+=Number(r[6])||0;v.ot+=Number(r[7])||0;v.net+=Number(r[8])||0}
+  if(family!=='deduction')return out}
+ const c=context(bundle,plan,s);
+ for(const e of c.employees){if(e.attendanceExempt)continue;const x=stats(c,e,plan.from,plan.to);const v:AttVals={...x,early:0,branch:branchName(c,e),wdLate:[0,0,0,0,0,0,0],lateDays:[],absentDays:[],deducted:[]};
+  for(const r of c.records){if(r.employeeId!==e.id||r.day<plan.from||r.day>plan.to)continue;
+   if(r.inTime&&r.outTime&&((r.earlyMinutes||0)>0||r.early))v.early++;
+   if(r.inTime&&(r.lateMinutes||0)>0&&!r.waived){v.wdLate[dayOf(r.day).getUTCDay()]++;v.lateDays.push({day:r.day,min:r.lateMinutes});out.dayLate[r.day]=(out.dayLate[r.day]||0)+1}
+   if(!r.inTime&&!onLeave(c,e,r.day)&&r.missionStatus!=='full')v.absentDays.push(r.day);
+   if((r.deduction||0)>0)v.deducted.push({day:r.day,amount:r.deduction,late:r.inTime?r.lateMinutes||0:0,absent:!r.inTime,reason:r.reason||''});
+   if(r.policy?.start)out.starts[r.policy.start]=(out.starts[r.policy.start]||0)+1;
+   if(Number.isFinite(r.policy?.grace))out.graces[String(r.policy.grace)]=(out.graces[String(r.policy.grace)]||0)+1;
+  }
+  out.att[e.name]=v}
+ return out;
+}
+const MONTH_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+export function rangeLabel(from:string,to:string){const mo=MONTH_AR[Number(from.slice(5,7))-1];if(from===to)return short(from);if(from===monthStart(from)&&to===monthEnd(from))return mo;if(from.slice(0,7)===to.slice(0,7)&&from===monthStart(from))return mo+' (لحد '+short(to)+')';return 'من '+short(from)+' لـ'+short(to)}
+const modeOf=(m:Record<string,number>)=>Object.entries(m).sort((a,b)=>b[1]-a[1])[0]?.[0];
+const VERB_UP:Record<string,[string,string]>={payroll:['زاد','قلّ'],deduction:['زادت','قلّت'],ot:['زاد','قلّ'],bonus:['زاد','قلّ'],late:['زاد','قلّ'],absence:['زاد','قلّ'],attendance:['زاد','قلّ']};
+export function whyAnswer(family:string,A:WhySide,B:WhySide,dir:'up'|'down'|undefined,plan:AskPlan,s:Snapshot,generatedAt:string,note=''):AskAnswer{
+ const c={s,records:[],requests:[],employees:s.employees,today:askLocalDay(generatedAt,s.company.policy.timezone),plan:{...plan,from:B.from,to:B.to},generatedAt} as Ctx;
+ const cur=s.company.policy.currency,m=(v:number)=>money(Math.round(v*100)/100,cur),[UPW,DOWNW]=VERB_UP[family];
+ const contra=(d:number)=>dir&&d!==0&&(dir==='up')!==(d>0)?'بالعكس، ':'';
+ const top=(arr:[string,number][],f:(x:number)=>string,k=3)=>arr.filter(x=>x[1]!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,k).map(([n0,v])=>n0+' '+signed(v,f)).join('، ');
+ const notes=[note,'«قبل» = '+A.label+' ('+A.from+' — '+A.to+')، و«دلوقتي» = '+B.label+' ('+B.from+' — '+B.to+').'].filter(Boolean);
+ if(PAY_FAM.includes(family)){
+  const key=({payroll:'net',deduction:'deduction',ot:'ot',bonus:'bonus'} as Record<string,keyof PayVals>)[family];
+  const names=[...new Set([...Object.keys(A.pay),...Object.keys(B.pay)])];
+  const z:PayVals={base:0,deduction:0,loans:0,bonus:0,ot:0,net:0};
+  const tot=(side:WhySide,k:keyof PayVals)=>Object.values(side.pay).reduce((x,v)=>x+v[k],0);
+  const ta=tot(A,key),tb=tot(B,key),d=Math.round((tb-ta)*100)/100;
+  const word={net:'صافي المرتبات',deduction:'الخصومات',ot:'الأوفر تايم',bonus:'البونص'}[key as 'net'];
+  if(family==='payroll'){
+   const hires=names.filter(x=>!A.pay[x]&&B.pay[x]),gone=names.filter(x=>A.pay[x]&&!B.pay[x]),both=names.filter(x=>A.pay[x]&&B.pay[x]);
+   const comp=(k:keyof PayVals,sign:number)=>both.map(x=>[x,sign*(B.pay[x][k]-A.pay[x][k])] as [string,number]);
+   const parts:[string,number,string][]=[];
+   const add=(label:string,arr:[string,number][])=>{const v=Math.round(arr.reduce((x,y)=>x+y[1],0)*100)/100;if(v)parts.push([label,v,top(arr,m)])};
+   if(hires.length)parts.push(['اتضاف للكشف '+cnt(hires.length,'موظف')+' (جداد غالبًا)',Math.round(hires.reduce((x,h)=>x+B.pay[h].net,0)*100)/100,list(hires,4)]);
+   if(gone.length)parts.push(['مابقوش في الكشف '+cnt(gone.length,'موظف'),-Math.round(gone.reduce((x,h)=>x+A.pay[h].net,0)*100)/100,list(gone,4)]);
+   add('المرتبات الأساسية اتغيّرت (زيادات أو تعديل)',comp('base',1));
+   add('الخصومات اتغيّرت',comp('deduction',-1));
+   add('أقساط السلف اتغيّرت',comp('loans',-1));
+   add('البونص اتغيّر',comp('bonus',1));
+   add('الأوفر تايم اتغيّر',comp('ot',1));
+   parts.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+   let text=d===0?'صافي المرتبات ماتغيّرش: '+m(tb)+' في الفترتين.':contra(d)+'صافي المرتبات '+(d>0?UPW:DOWNW)+' '+m(Math.abs(d))+' (من '+m(ta)+' لـ'+m(tb)+').';
+   if(parts.length)text+=' السبب: '+parts.map(([l,v,who])=>l+' ('+signed(v,m)+' على الصافي'+(who?': '+who:'')+')').join('، ')+'.';
+   else if(d===0)text+=' ولا بند اتغيّر عند أي موظف.';
+   const rows=names.map(x=>{const a=A.pay[x]||z,b=B.pay[x]||z,dd=Math.round((b.net-a.net)*100)/100;const why=!A.pay[x]?'جديد في الكشف':!B.pay[x]?'مش في الكشف':(([['الأساسي',b.base-a.base],['الخصومات',-(b.deduction-a.deduction)],['أقساط السلف',-(b.loans-a.loans)],['البونص',b.bonus-a.bonus],['الأوفر تايم',b.ot-a.ot]] as [string,number][]).filter(y=>y[1]).sort((p,q)=>Math.abs(q[1])-Math.abs(p[1])).map(([l,v])=>l+' '+signed(v,m))[0]||'—');return [x,a.net,b.net,dd,why]}).filter(r=>r[3]!==0).sort((p,q)=>Math.abs(Number(q[3]))-Math.abs(Number(p[3])));
+   return answer(c,'ليه صافي المرتبات اتغيّر',['الموظف','الصافي قبل','الصافي دلوقتي','الفرق','أكبر سبب'],rows,text,[...notes,'كل بند محسوب من كشف الشهرين، والخصومات والسلف بتقلّل الصافي. المبالغ مستحقة ومش معناها إنها اتصرفت.'],[{label:'الصافي قبل',value:Math.round(ta*100)/100},{label:'الصافي دلوقتي',value:Math.round(tb*100)/100},{label:'الفرق',value:d}]);
+  }
+  const per=names.map(x=>[x,(B.pay[x]?.[key]||0)-(A.pay[x]?.[key]||0)] as [string,number]);
+  let text=d===0?'مفيش تغيير في '+word+': '+m(tb)+'.':contra(d)+word+' '+(d>0?UPW:DOWNW)+' '+m(Math.abs(d))+' (من '+m(ta)+' لـ'+m(tb)+').';
+  const who=top(per,m,4);if(who)text+=' أغلب التغيير عند: '+who+'.';
+  const rows:(string|number)[][]=per.filter(x=>x[1]!==0||(B.pay[x[0]]?.[key]||0)>0).map(([x,v])=>[x,A.pay[x]?.[key]||0,B.pay[x]?.[key]||0,Math.round(v*100)/100]).sort((p,q)=>Math.abs(Number(q[3]))-Math.abs(Number(p[3])));
+  // الخصومات: إيه اللي في السجل ورا الخصم (تأخير، غياب) يوم بيوم
+  if(family==='deduction'){
+   const only=plan.employee!=='all'?s.employees.find(e=>e.id===plan.employee)?.name:undefined;
+   const att=only?B.att[only]:undefined;
+   if(only&&att){
+    const ded=B.pay[only]?.deduction||0;
+    text=(ded?'اتخصم من '+only+' '+m(ded)+' في '+B.label+'.':'مفيش خصومات على '+only+' في '+B.label+'.'); if(A.pay[only])text=text.replace(/\.$/,' (قبلها '+m(A.pay[only].deduction)+' في '+A.label+').');
+    const why:string[]=[];if(att.late)why.push('تأخير '+cnt(att.late,'مرة')+' ('+num(att.lateMin)+' دقيقة)');if(att.absent)why.push('غياب مسجل '+cnt(att.absent,'يوم'));if(att.early)why.push('انصراف بدري '+cnt(att.early,'مرة'));
+    text+=why.length?' اللي في السجل في '+B.label+': '+why.join('، ')+'.':' مفيش تأخير ولا غياب في السجل في '+B.label+'.';
+    const recSum=Math.round(att.deducted.reduce((x,r)=>x+r.amount,0)*100)/100;
+    if(att.deducted.length)text+=' الأيام اللي اتخصم فيها: '+att.deducted.slice(0,6).map(r=>short(r.day)+' ('+(r.absent?'غياب':'تأخير '+num(r.late)+' دقيقة')+': '+m(r.amount)+')').join('، ')+(att.deducted.length>6?' و'+num(att.deducted.length-6)+' كمان':'')+'.';
+    if(ded&&Math.abs(ded-recSum)>=1)text+=' وفي '+m(Math.round((ded-recSum)*100)/100)+' خصم مش مربوط بيوم حضور (جزاء أو خصم يدوي).';
+    const drows:(string|number)[][]=att.deducted.map(r=>[short(r.day)+' '+AR_WD[dayOf(r.day).getUTCDay()],r.absent?'غياب':'تأخير',r.late,r.amount,r.reason||'—']);
+    if(!drows.length)for(const l of att.lateDays)drows.push([short(l.day)+' '+AR_WD[dayOf(l.day).getUTCDay()],'تأخير',l.min,0,'من غير خصم مسجل على اليوم']);
+    for(const a0 of (drows.length?[]:att.absentDays))drows.push([short(a0)+' '+AR_WD[dayOf(a0).getUTCDay()],'غياب',0,0,'من غير خصم مسجل على اليوم']);
+    return answer(c,'ليه اتخصم من '+only,['اليوم','السبب','دقايق التأخير','الخصم','ملاحظة'],drows,text,[...notes.slice(0,1),'الخصم بيتحسب حسب لايحة الشركة في الإعدادات (التأخير وفترة السماح والغياب).'],[{label:'الخصومات',value:ded},{label:'مرات التأخير',value:att.late},{label:'أيام الغياب',value:att.absent}]);
+   }
+   const lateTot=Object.values(B.att).reduce((x,v)=>x+v.late,0),absTot=Object.values(B.att).reduce((x,v)=>x+v.absent,0);
+   if(lateTot||absTot)text+=' وفي السجل في '+B.label+': تأخير '+cnt(lateTot,'مرة')+' وغياب مسجل '+cnt(absTot,'يوم')+'.';
+  }
+  return answer(c,'ليه '+word+' اتغيّر',['الموظف',word+' قبل',word+' دلوقتي','الفرق'],rows,text,notes,[{label:word+' قبل',value:Math.round(ta*100)/100},{label:word+' دلوقتي',value:Math.round(tb*100)/100},{label:'الفرق',value:d}]);
+ }
+ // الحضور: التأخير والغياب
+ const keys:('late'|'absent')[]=family==='late'?['late']:family==='absence'?['absent']:['late','absent'];
+ const names=[...new Set([...Object.keys(A.att),...Object.keys(B.att)])];
+ const tot=(side:WhySide,k:keyof AttVals)=>Object.values(side.att).reduce((x,v)=>x+(Number(v[k])||0),0);
+ const parts:string[]=[];const rows:(string|number)[][]=[];
+ for(const k of keys){
+  const w=k==='late'?'التأخير':'الغياب',u:'مرة'|'يوم'=k==='late'?'مرة':'يوم',ta=tot(A,k),tb=tot(B,k),d=tb-ta;
+  let line=d===0?w+' زي ما هو: '+cnt(tb,u)+'.':contra(d)+w+' '+(d>0?UPW:DOWNW)+' من '+cnt(ta,u)+' لـ'+cnt(tb,u)+' ('+signed(d,num)+').';
+  if(k==='late'){const ma=tot(A,'lateMin'),mb=tot(B,'lateMin');if(ma||mb)line+=' ودقايقه من '+num(ma)+' لـ'+num(mb)+' دقيقة.'}
+  const per=names.map(x=>[x,(B.att[x]?.[k]||0)-(A.att[x]?.[k]||0)] as [string,number]);
+  const same=per.filter(p=>d!==0&&Math.sign(p[1])===Math.sign(d));
+  if(d!==0&&same.length)line+=' أغلب الفرق من: '+top(same,num,4)+'.';
+  const br=new Map<string,number>();for(const x of names){const b=B.att[x]?.branch||A.att[x]?.branch||'';br.set(b,(br.get(b)||0)+((B.att[x]?.[k]||0)-(A.att[x]?.[k]||0)))}
+  if(br.size>1&&d!==0){const bl=[...br].filter(x=>x[0]&&x[1]).sort((p,q)=>Math.abs(q[1])-Math.abs(p[1])).map(([b,v])=>b+' '+signed(v,num));if(bl.length)line+=' حسب الفرع: '+bl.join('، ')+'.'}
+  if(k==='late'&&tb>=3){const wd=[0,0,0,0,0,0,0];for(const v of Object.values(B.att))v.wdLate.forEach((n0,i)=>wd[i]+=n0);const mx=Math.max(...wd);if(mx>=2&&mx/tb>=0.35)line+=' أكتر يوم بيحصل فيه: '+AR_WD[wd.indexOf(mx)]+' ('+cnt(mx,'مرة')+').';
+   const spike=Object.entries(B.dayLate).sort((p,q)=>q[1]-p[1])[0];if(spike&&spike[1]>=3&&spike[1]/tb>=0.4)line+=' يوم '+short(spike[0])+' لوحده فيه تأخير '+cnt(spike[1],'مرة')+'، يمكن كان في ظرف عام (مواصلات، جو).'}
+  parts.push(line);
+  for(const [x,v] of per){const a=A.att[x]?.[k]||0,b=B.att[x]?.[k]||0;if(!a&&!b)continue;rows.push([x,B.att[x]?.branch||A.att[x]?.branch||'',w,a,b,v])}
+ }
+ const sa=modeOf(A.starts),sb=modeOf(B.starts),ga=modeOf(A.graces),gb=modeOf(B.graces);
+ if(sa&&sb&&sa!==sb)parts.push('ميعاد الحضور اتغيّر من '+sa+' لـ'+sb+'، وده ممكن يكون السبب.');
+ if(ga!==undefined&&gb!==undefined&&ga!==gb)parts.push('فترة السماح اتغيّرت من '+num(Number(ga))+' لـ'+num(Number(gb))+' دقيقة.');
+ const fresh=names.filter(x=>B.att[x]&&(B.att[x].present+B.att[x].absent)>0&&(!A.att[x]||(A.att[x].present+A.att[x].absent)===0));
+ if(fresh.length&&keys.some(k=>fresh.some(x=>(B.att[x]?.[k]||0)>0)))parts.push('في '+cnt(fresh.length,'موظف')+' ماكانش ليهم حضور في الفترة اللي قبلها (جداد غالبًا): '+list(fresh,4)+'.');
+ rows.sort((p,q)=>Math.abs(Number(q[5]))-Math.abs(Number(p[5])));
+ const word=family==='late'?'التأخير':family==='absence'?'الغياب':'التأخير والغياب';
+ return answer(c,'ليه '+word+' اتغيّر',['الموظف','الفرع','البند','قبل','دلوقتي','الفرق'],rows,parts.join(' '),[...notes,'الغياب = أيام الغياب المسجلة. التأخير اللي اتلغى خصمه مش محسوب.','عشان تحليل أعمق على 3 شهور اكتب «تحليل الحضور».'],keys.map(k=>({label:(k==='late'?'التأخير':'الغياب')+' دلوقتي',value:tot(B,k)})));
+}
+
+// ───────────── التوقعات ─────────────
+export function forecastRange(topic:string,today:string,plan:AskPlan):Range{
+ if(topic==='payroll')return {from:plan.from,to:plan.to};
+ if(topic==='late'||topic==='absence')return {from:monthStart(today),to:today};
+ if(topic==='leave')return {from:addDays(today,-90),to:today};
+ return {from:addDays(today,-56),to:addDays(today,-1)};
+}
+const workdaysIn=(s:Snapshot,from:string,to:string)=>from>to?0:days(from,to).filter(d=>companyWorkday(s,d)).length;
+export function forecastAnswer(f:{topic:string;weekday?:number},bundle:ReportBundle,plan:AskPlan,s:Snapshot):AskAnswer{
+ const c=context(bundle,plan,s),cur=c.s.company.policy.currency,m=(v:number)=>money(Math.round(v),cur),today=c.today;
+ const ms=monthStart(today),me=monthEnd(today),yday=addDays(today,-1);
+ const done=workdaysIn(c.s,ms,yday),left=workdaysIn(c.s,today,me),k=done?(done+left)/done:1;
+ const est='توقع تقريبي بيفترض إن المعدل يفضل زي ما هو. مش حكم على حد.';
+ if(f.topic==='payroll'){
+  const a=answerAskQuestion(bundle,{...plan,kind:'payroll',metric:'net',payComponent:'net',status:'all'});if(!a.ok)return a;
+  const sum=(i:number)=>a.report.rows.reduce((x,r)=>x+(Number(r[i])||0),0);
+  const base=sum(3),ded=sum(4),loans=sum(5),bonus=sum(6),ot=sum(7),net=sum(8);
+  const pd=ded*k,po=ot*k,pn=base-pd-loans+bonus+po;const people=new Set(a.report.rows.map(r=>String(r[0]))).size;
+  const text=!left?'الشهر خلص: الصافي '+m(net)+' لـ'+cnt(people,'موظف')+'.':
+   'لو فضل معدل الخصومات والأوفر تايم زي ما هو، هتدفع حوالي '+m(pn)+' صافي آخر الشهر لـ'+cnt(people,'موظف')+' (الكشف لحد النهارده '+m(net)+'). عدّى '+cnt(done,'يوم')+' شغل وفاضل '+cnt(left,'يوم')+'.'+(Math.abs(pn-net)>=1?' الفرق جاي من '+(Math.abs(pd-ded)>=Math.abs(po-ot)?'الخصومات المتوقعة':'الأوفر تايم المتوقع')+'.':' الخصومات والأوفر تايم لحد دلوقتي مش هيغيّروا الرقم كتير.');
+  const rows=[['الأساسي',base,base],['الخصومات',ded,Math.round(pd)],['أقساط السلف',loans,loans],['البونص',bonus,bonus],['الأوفر تايم',ot,Math.round(po)],['الصافي',net,Math.round(pn)]];
+  return answer(c,'المرتبات آخر الشهر (توقع)',['البند','لحد النهارده','المتوقع آخر الشهر'],rows,text,[est,'الأساسي والسلف والبونص ثابتين، والخصومات والأوفر تايم بنفس معدل أيام الشغل اللي عدّت. التعيينات الجديدة مش محسوبة.'],[{label:'الصافي المتوقع',value:Math.round(pn)},{label:'أيام الشغل الفاضلة',value:left}]);
+ }
+ if(f.topic==='late'||f.topic==='absence'){
+  const key=f.topic==='late'?'late':'absent',w=f.topic==='late'?'التأخير':'الغياب',w2=f.topic==='late'?'تأخير':'غياب',u:'مرة'|'يوم'=f.topic==='late'?'مرة':'يوم';
+  const rows=c.employees.filter(e=>!e.attendanceExempt).map(e=>{const x=stats(c,e,ms,yday);return [e.name,branchName(c,e),x[key],Math.round(x[key]*k)]}).filter(r=>Number(r[2])>0).sort((p,q)=>Number(q[2])-Number(p[2]));
+  const tot=rows.reduce((x,r)=>x+Number(r[2]),0),proj=Math.round(tot*k);
+  let text=!done?'الشهر لسه في أوله، ومفيش أيام شغل عدّت نحسب منها.':'لحد امبارح: '+w2+' '+cnt(tot,u)+' في '+cnt(done,'يوم')+' شغل. لو فضل المعدل ده، '+w+' هيوصل لحوالي '+cnt(proj,u)+' آخر الشهر (فاضل '+cnt(left,'يوم')+' شغل).';
+  if(rows.length)text+=' أكتر ناس: '+rows.slice(0,3).map(r=>r[0]+' (متوقع '+num(Number(r[3]))+')').join('، ')+'.';
+  return answer(c,w+' آخر الشهر (توقع)',['الموظف','الفرع','لحد امبارح','المتوقع آخر الشهر'],rows,text,[est,'الغياب = أيام الغياب المسجلة (بتتسجل بعد ما اليوم يخلص).'],[{label:'لحد امبارح',value:tot},{label:'المتوقع آخر الشهر',value:proj}]);
+ }
+ if(f.topic==='leave'){
+  const from=addDays(today,-90);
+  const rows=c.employees.map(e=>{
+   const bal=c.s.leaveBalances?.[e.id]?.annual?.available??e.leaveBalance;
+   let used=0;for(const q of c.requests){if(q.employeeId!==e.id||q.kind!=='leave'||q.status!=='approved'||q.leaveType&&q.leaveType!=='annual'||q.end<from||q.start>today)continue;const span=between(q.start,q.end)+1,inside=between(q.start<from?from:q.start,q.end>today?today:q.end)+1;used+=span>0?q.days*inside/span:0}
+   used=Math.round(used*10)/10;const rate=Math.round(used/3*10)/10,left0=Number(bal);const months=!Number.isFinite(left0)?NaN:left0<=0?0:rate>0?Math.round(left0/rate*10)/10:Infinity;
+   return {e,bal:left0,used,rate,months}}).filter(x=>Number.isFinite(x.bal));
+  const isSoon=(x:{months:number;bal:number})=>x.months<=2||x.bal<=2;
+  const mk=(x:{months:number})=>Number.isFinite(x.months)?x.months:1e9;
+  rows.sort((p,q)=>(isSoon(p)?0:1)-(isSoon(q)?0:1)||mk(p)-mk(q)||p.bal-q.bal);
+  const soon=rows.filter(isSoon);
+  const when=(x:typeof rows[number])=>x.bal<=0?'خلص':x.months===Infinity?'مش هيخلص بالمعدل ده':x.months<1?'خلال أقل من شهر':'بعد حوالي '+cnt(x.months,'شهر');
+  const text=!rows.length?'مفيش أرصدة إجازات مسجلة للموظفين.':soon.length?'اللي رصيدهم خلص أو قرّب يخلص: '+soon.slice(0,6).map(x=>x.e.name+' ('+cnt(x.bal,'يوم')+'، '+when(x)+')').join('، ')+'.':'مفيش حد رصيده قرّب يخلص. أقل رصيد عند '+rows[0].e.name+' ('+cnt(rows[0].bal,'يوم')+').';
+  return answer(c,'رصيد الإجازات هيخلص امتى (توقع)',['الموظف','الرصيد المتاح (يوم)','استهلاكه آخر 3 شهور','المعدل في الشهر','هيخلص'],rows.map(x=>[x.e.name,x.bal,x.used,x.rate,when(x)]),text,[est,'الرصيد = الإجازة السنوية المتاحة دلوقتي، والمعدل من الإجازات السنوية المعتمدة آخر 90 يوم.'],[{label:'رصيدهم قرّب يخلص',value:soon.length}]);
+ }
+ // تكرار حسب يوم الأسبوع (آخر 8 أسابيع): عادة، أو توقع بكرة
+ const from=addDays(today,-56);
+ const per=c.employees.filter(e=>!e.attendanceExempt).map(e=>{const n0=[0,0,0,0,0,0,0],late=[0,0,0,0,0,0,0],abs=[0,0,0,0,0,0,0];for(const r of c.records){if(r.employeeId!==e.id||r.day<from||r.day>yday)continue;const wd=dayOf(r.day).getUTCDay();if(r.inTime){n0[wd]++;if((r.lateMinutes||0)>0&&!r.waived)late[wd]++}else if(!onLeave(c,e,r.day)&&r.missionStatus!=='full'){n0[wd]++;abs[wd]++}}return {e,n:n0,late,abs}});
+ const habit=(x:typeof per[number],wd:number,kind:'late'|'abs')=>x[kind][wd]>=2&&x[kind][wd]/Math.max(1,x.n[wd])>=0.5;
+ if(f.topic==='tomorrow'){
+  const tm=addDays(today,1),wd=dayOf(tm).getUTCDay(),h=holiday(c,tm);
+  if(h||!companyWorkday(c.s,tm))return answer(c,'بكرة (توقع)',['الموظف','الفرع','ملاحظة'],[],'بكرة '+AR_WD[wd]+' '+(h?'إجازة رسمية ('+h.name+')':'مش يوم شغل')+'، فمفيش توقع تأخير.',[est]);
+  const rows:(string|number)[][]=[];const lt:string[]=[],ab:string[]=[],lv:string[]=[];
+  for(const x of per){const leave=onLeave(c,x.e,tm);if(leave){lv.push(x.e.name);rows.push([x.e.name,branchName(c,x.e),'إجازة/مأمورية معتمدة','—']);continue}
+   if(habit(x,wd,'late')){lt.push(x.e.name+' ('+num(x.late[wd])+' من '+num(x.n[wd])+')');rows.push([x.e.name,branchName(c,x.e),'متوقع يتأخر',num(x.late[wd])+' من '+num(x.n[wd])+' '+AR_WD[wd]])}
+   if(habit(x,wd,'abs')){ab.push(x.e.name+' ('+num(x.abs[wd])+' من '+num(x.n[wd])+')');rows.push([x.e.name,branchName(c,x.e),'متوقع يغيب',num(x.abs[wd])+' من '+num(x.n[wd])+' '+AR_WD[wd]])}}
+  let text='بكرة '+AR_WD[wd]+' '+short(tm)+'. ';
+  text+=lt.length?'متوقع يتأخروا (بيتأخروا غالبًا يوم '+AR_WD[wd]+' في آخر 8 أسابيع): '+lt.join('، ')+'. ':'مفيش حد بيتأخر بانتظام يوم '+AR_WD[wd]+'. ';
+  if(ab.length)text+='ومتوقع يغيبوا: '+ab.join('، ')+'. ';if(lv.length)text+='في إجازة أو مأمورية بكرة: '+list(lv)+'.';
+  return answer(c,'مين متوقع يتأخر أو يغيب بكرة',['الموظف','الفرع','التوقع','التكرار'],rows,text.trim(),[est,'التوقع من تكرار نفس يوم الأسبوع في آخر 8 أسابيع (مرتين على الأقل ونص المرات أو أكتر).']);
+ }
+ const wdTot=[0,1,2,3,4,5,6].map(i=>({i,late:per.reduce((x,p)=>x+p.late[i],0),abs:per.reduce((x,p)=>x+p.abs[i],0),n:per.reduce((x,p)=>x+p.n[i],0)}));
+ const want=f.weekday;const rows:(string|number)[][]=[];const hab:string[]=[];
+ for(const x of per)for(const i of want===undefined?[0,1,2,3,4,5,6]:[want]){for(const kind of ['late','abs'] as const)if(habit(x,i,kind)){rows.push([x.e.name,branchName(c,x.e),AR_WD[i],kind==='late'?'تأخير':'غياب',x[kind][i],x.n[i],Math.round(x[kind][i]/Math.max(1,x.n[i])*100)+'%']);hab.push(x.e.name+' ('+(kind==='late'?'تأخير':'غياب')+' غالبًا يوم '+AR_WD[i]+': '+num(x[kind][i])+' من '+num(x.n[i])+')')}}
+ const work=wdTot.filter(d=>d.n>0),peak=[...work].sort((a,b)=>b.late-a.late)[0];
+ let text='';
+ if(want!==undefined)text=hab.length?hab.join('، ')+'.':'مفيش حد بيتأخر أو بيغيب بانتظام يوم '+AR_WD[want]+' في آخر 8 أسابيع.';
+ else{text=peak&&peak.late?'التأخير بيكتر يوم '+AR_WD[peak.i]+' ('+cnt(peak.late,'مرة')+' في آخر 8 أسابيع). ':'مفيش تأخير متكرر في آخر 8 أسابيع. ';if(hab.length)text+='اللي عندهم عادة: '+hab.slice(0,6).join('، ')+'.'}
+ for(const d of work)if(want===undefined)rows.push(['كل الموظفين','',AR_WD[d.i],'تأخير + غياب',d.late+d.abs,d.n,Math.round((d.late+d.abs)/Math.max(1,d.n)*100)+'%']);
+ return answer(c,'التأخير والغياب حسب يوم الأسبوع',['الموظف','الفرع','اليوم','النوع','عدد المرات','من كام يوم','النسبة'],rows,text.trim(),[est,'آخر 8 أسابيع. «عادة» = مرتين على الأقل ونص المرات أو أكتر في نفس اليوم.']);
+}

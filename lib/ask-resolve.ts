@@ -14,7 +14,7 @@ import {normalizeArabic} from './ask-hodoory-language.ts';
 import {meaning} from './ask-meaning.ts';
 
 const RESCUE=[/لم أفهم الجزء/,/لم أتعرف على تقرير محدد/,/لم أجد موظفًا بهذا الاسم/,/تقصد غياب مسجل/,/طلبت غير المتأخرين/,/ترتيب أعلى الموظفين متاح حاليًا/,/فلتر «أكثر\/أقل من» متاح/,/هذا التقرير يعتمد على شهور كاملة/,/حدد الموظف من قائمة التحليل/,/اكتب سؤالًا عن بيانات التقارير/,/السؤال فيه نفي أو استثناء/,/رقم لم يتضح معناه/];
-const OVERRIDE=new Set(['compare','noPunch','early','times','rate','perfect','discipline','upcoming','pending','profiles','howto','law','advice']);
+const OVERRIDE=new Set(['why','forecast','compare','noPunch','early','times','rate','perfect','discipline','upcoming','pending','profiles','howto','law','advice']);
 export type Resolved={choices?:{label:string;question:string}[];source:'base'|'understood'|'suggest';understood?:Understood;base:'topic'|'route'|'plan'|'fail';parse?:AskParse};
 
 function baseOf(raw:string,s:Snapshot,now:string,prev?:AskPlan){
@@ -28,9 +28,23 @@ function baseOf(raw:string,s:Snapshot,now:string,prev?:AskPlan){
 }
 export function planOf(question:string,s:Snapshot,now:string){const p=fluent(colloquial(question,s),s,now);return p.ok?p.plan:undefined}
 
+// «ليه؟» بعد سؤال: نفس الموضوع والفترة، مقارنة باللي قبلها
+const FOLLOW_WHY=/^(?:طب |طيب |و)?(?:ليه|ليش|ليه كده|ليه كدا|ليه ده|ليه دا|ليه بقى|ليه بقي|ايه السبب|السبب ايه|سببه ايه|سببها ايه|اشمعنى|اشمعني|ليه يعني)$/;
+function whyFollow(raw:string,s:Snapshot,prev:AskPlan):Understood|undefined{
+ if(!FOLLOW_WHY.test(normalizeArabic(raw).replace(/[؟?!.]/g,'').trim()))return;
+ const pay=prev.kind==='payroll',fam=pay?(prev.payComponent==='deduction'||prev.metric==='deduction'?'deduction':prev.payComponent==='overtime'?'ot':prev.payComponent==='bonus'?'bonus':'payroll'):prev.kind==='late'?'late':prev.kind==='attendance'?(prev.status==='absent'||prev.requiresAbsence?'absence':'attendance'):undefined;
+ if(!fam)return;
+ const who=prev.employee!=='all'?' '+(s.employees.find(e=>e.id===prev.employee)?.name||''):'',where=prev.branch!=='all'?' فرع '+normalizeArabic(s.branches.find(b=>b.id===prev.branch)?.name||'').replace(/^(?:الفرع|فرع) /,''):'';
+ const target=((pay?'صافي الرواتب ':'مين حضر ')+(prev.from===prev.to?prev.from:prev.from+' الي '+prev.to)+who+where).replace(/\s+/g,' ').trim();
+ const word={payroll:'صافي المرتبات',deduction:'الخصومات',ot:'الأوفر تايم',bonus:'البونص',late:'التأخير',absence:'الغياب',attendance:'التأخير والغياب'}[fam as 'late'];
+ return {question:target,label:'سبب '+word+' في نفس الفترة مقارنة باللي قبلها',extra:{kind:'why',family:fam as 'late',target}};
+}
 export function resolveAsk(raw:string,s:Snapshot,now:string,prev?:AskPlan,deep=true):Resolved{
+ if(prev){const f=whyFollow(raw,s,prev);if(f&&planOf(f.question,s,now))return {source:'understood',base:'plan',understood:f}}
  const b=baseOf(raw,s,now,prev);
- if(b.kind==='topic'||b.kind==='route')return {source:'base',base:b.kind};
+ // «ليه» بالأرقام والتوقعات: حساباتهم أدق من المسارات العامة (المحاكاة والتحليل)
+ const whyFore=(x?:Understood)=>x?.extra?.kind==='why'||x?.extra?.kind==='forecast';
+ if(b.kind==='topic'||b.kind==='route'){let u0:Understood|undefined;try{u0=understand(raw,s,now)}catch{u0=undefined}if(whyFore(u0)&&!(prev&&raw.trim().split(/\s+/).length<=2))return {source:'understood',base:b.kind,understood:u0};return {source:'base',base:b.kind}}
  // المقارنة بين فترتين/اسمين بالصيغة القديمة ليها مسارها في الواجهة (pair)
  try{const pr=pair(colloquial(raw,s,prev),s,now);if(Array.isArray(pr))return {source:'base',base:'plan'}}catch{/* مش مقارنة قديمة */}
  let u:Understood|undefined;try{u=understand(raw,s,now)}catch{u=undefined}
@@ -41,6 +55,7 @@ export function resolveAsk(raw:string,s:Snapshot,now:string,prev?:AskPlan,deep=t
   // نصلّح بس لما المحرّك قال إنه مافهمش الصياغة. أي رفض مقصود (نفي، أكتر من موضوع، فترة تاريخية لرقم حالي، صلاحيات، أوامر) بيفضل زي ما هو.
   const q=raw.replace(/[ًٌٍَُِّْ]/g,'');
   const wording=RESCUE.some(rx=>rx.test(m))
+   ||whyFore(u)&&/مستقبل|لم يأت|لم يحن|بعد اليوم|الفترة المطلوبة|غير مكتمل|تقدير/.test(m)
    ||/إجراءات التعديل/.test(m)&&!!u&&(u.extra?.kind==='howto'||/(?:كام|قد ايه|قد إيه|عدد|مين|ايه|إيه)/.test(q)&&!u.extra)
    ||/اختر موظفًا واحدًا للتقرير الشامل/.test(m)&&!!u&&(u.question.startsWith('ملخص')||u.extra?.kind==='teamSummary')
    ||/للتقدير المالي/.test(m)&&u?.question==='التوقعات المالية'

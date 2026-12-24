@@ -26,6 +26,8 @@ export function intentKey(q:string,s:Snapshot,now:string):string|undefined{
    if(e.kind==='discipline')return 'x:discipline:'+e.dir;
    if(e.kind==='advice')return 'x:advice:'+e.topic;
    if(e.kind==='profiles')return 'x:profiles:'+e.topic;
+   if(e.kind==='why')return 'x:why:'+(e.family==='attendance'?'late':['ot','bonus'].includes(e.family)?'payroll':e.family);
+   if(e.kind==='forecast')return 'x:forecast:'+(e.topic==='absence'?'late':e.topic);
    if(['howto','compare'].includes(e.kind))return;
    return 'x:'+e.kind;
   }

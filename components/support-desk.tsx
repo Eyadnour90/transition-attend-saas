@@ -3,7 +3,7 @@
 // assignment, canned replies, team management, browser-error feed, sound/badge/push alerts and a PWA.
 import{useCallback,useEffect,useMemo,useRef,useState}from'react';
 import{AlertTriangle,ArrowRight,Bell,BellOff,Building2,Check,CheckCheck,ChevronDown,Clock,Download,Globe,Image as ImageIcon,Inbox,LoaderCircle,LogOut,Mail,MessageSquare,
-  MessagesSquare,Phone,RotateCcw,Search,Send,Siren,StickyNote,Trash2,User,UserPlus,Users,Volume2,VolumeX,X,Zap}from'lucide-react';
+  MessagesSquare,Phone,Sparkles,RotateCcw,Search,Send,Siren,StickyNote,Trash2,User,UserPlus,Users,Volume2,VolumeX,X,Zap}from'lucide-react';
 import{deskClient,deskCall,deskError,CHANNELS,ROLES,EVENTS,VIEWS,waNumber,fillSnippet,ago,waitLevel,
   type Item,type Stats,type Agent,type Thread,type Snippet,type TeamMember,type ClientError,type Kind}from'../lib/desk';
 import{RunnerMark}from'./brand';
@@ -12,7 +12,7 @@ import{useInstall}from'./app-actions';
 import PasswordField from'./password-field';
 
 type Me={role:'owner'|'agent';id:string;name:string;email:string};
-type Page='inbox'|'snippets'|'team'|'errors'|'alerts';
+type Page='inbox'|'snippets'|'team'|'errors'|'alerts'|'ask';
 type OpsAlert={key:string;severity:'info'|'warn'|'critical';title:string;body:string;hits:number;firstAt:string;lastAt:string;sentAt:string|null;new:boolean};
 type Filter='mine'|'unassigned'|'waiting'|'open'|'closed'|'all';
 
@@ -123,8 +123,9 @@ function Desk({me,setMe}:{me:Me;setMe:(m:Me)=>void}){
       {me.role==='owner'&&<button className={page==='team'?'on':''} onClick={()=>setPage('team')}><Users size={19}/><span>الفريق</span></button>}
       {me.role==='owner'&&<button className={page==='alerts'?'on':''} onClick={()=>setPage('alerts')}><Siren size={19}/><span>التنبيهات</span>{opsOpen>0&&<i>{opsOpen}</i>}</button>}
       {me.role==='owner'&&<button className={page==='errors'?'on':''} onClick={()=>setPage('errors')}><AlertTriangle size={19}/><span>أخطاء المستخدمين</span></button>}
+      {me.role==='owner'&&<button className={page==='ask'?'on':''} onClick={()=>setPage('ask')}><Sparkles size={19}/><span>أسئلة اسأل حضوري</span></button>}
     </nav>
-    {page==='alerts'?<AlertsPage onCount={setOpsOpen}/>:page==='snippets'?<SnippetsPage snippets={snippets} setSnippets={setSnippets}/>:page==='team'?<TeamPage me={me} setMe={setMe}/>:page==='errors'?<ErrorsPage/>:<>
+    {page==='ask'?<AskLearnPage/>:page==='alerts'?<AlertsPage onCount={setOpsOpen}/>:page==='snippets'?<SnippetsPage snippets={snippets} setSnippets={setSnippets}/>:page==='team'?<TeamPage me={me} setMe={setMe}/>:page==='errors'?<ErrorsPage/>:<>
     <aside className="dk-list">
       <div className="dk-search"><Search size={16}/><input ref={search} value={q} onChange={e=>setQ(e.target.value)} placeholder="دوّر بالاسم أو الشركة أو الرسالة… ( / )" aria-label="بحث"/>{q&&<button onClick={()=>setQ('')} aria-label="مسح"><X size={14}/></button>}</div>
       <div className="dk-filters">{([['open','مفتوحة',counts.open],['waiting','مستنية رد',counts.waiting],['mine','محادثاتي',counts.mine],['unassigned','مش مستلمة',counts.unassigned],['closed','مقفولة',null],['all','الكل',null]]as[Filter,string,number|null][]).map(([f,l,n])=>
@@ -287,5 +288,28 @@ function AlertsPage({onCount}:{onCount:(n:number)=>void}){
       <div className="dk-alert-top"><em>{SEV[r.severity]}</em><b>{r.title}</b>{r.hits>1&&<small>{r.hits} مرة</small>}<time>{ago(r.lastAt)}</time></div>
       <p>{r.body}</p><div className="dk-alert-foot"><small>أول مرة {new Date(r.firstAt).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}{r.sentAt?' · آخر إشعار '+ago(r.sentAt):''}</small>
       {r.new?<button className="text-button" disabled={busy} onClick={()=>void act('review',{key:r.key})}><Check size={13}/>اتراجع</button>:<small className="dk-ok"><Check size={12}/>اتراجع</small>}</div></article>)}</div>}
+  </section>
+}
+
+// «اسأل حضوري» بيتعلّم من الناس: الأسئلة اللي مااتفهمتش، واختيارات «تقصد إيه»، والتصحيحات، و«غير مفيد» (من غير أسامي ولا أرقام)
+type AskLearnItem={question:string;n:number;companies:number;last:string;open:boolean;events:Record<string,number>;understood?:string;picked?:string};
+const ASK_EV:Record<string,string>={miss:'مااتفهمش',suggest:'عرض «تقصد إيه»',pick:'اختار من الاقتراحات',fix:'صحّح السؤال',down:'غير مفيد',up:'مفيد'};
+function AskLearnPage(){
+  const[rows,setRows]=useState<AskLearnItem[]|null>(null),[open,setOpen]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[days,setDays]=useState(30),[only,setOnly]=useState(true);
+  const call=useCallback(async(action:string,body:Record<string,unknown>={})=>{const c=deskClient();if(!c)return;const{data,error:e}=await c.rpc('hodoory_ask_learning',{p_action:action,p_body:{days,...body}});if(e)throw Error(e.message);setRows(data.items);setOpen(Number(data.open)||0)},[days]);
+  useEffect(()=>{setRows(null);void call('list').catch(e=>setError(deskError(e)))},[call]);
+  const act=async(body:Record<string,unknown>={})=>{setBusy(true);setError('');try{await call('review',body)}catch(e){setError(deskError(e))}finally{setBusy(false)}};
+  const shown=(rows||[]).filter(r=>!only||r.open);
+  return<section className="dk-page"><header><h1><Sparkles size={20}/>أسئلة اسأل حضوري</h1><p>الأسئلة اللي «اسأل حضوري» مافهمهاش، أو عرض فيها «تقصد إيه»، أو الناس صحّحوها أو قالوا «غير مفيد»، من كل الشركات ومن غير أسامي ولا أرقام. بنضيفها لبنك الأسئلة عشان الفهم يزيد، وبعدها «اتراجع». بتتمسح بعد 180 يوم.</p>
+    <div className="dk-send"><select value={days} onChange={e=>setDays(Number(e.target.value))} aria-label="الفترة"><option value={7}>آخر 7 أيام</option><option value={30}>آخر 30 يوم</option><option value={90}>آخر 90 يوم</option><option value={180}>آخر 180 يوم</option></select>
+      <label className="dk-check"><input type="checkbox" checked={only} onChange={e=>setOnly(e.target.checked)}/>اللي لسه ماتراجعش بس</label>
+      {open>0&&<button className="button primary" disabled={busy} onClick={()=>void act()}><CheckCheck size={15}/>اتراجع الكل ({open})</button>}</div></header>
+    {error&&<p className="dk-error" role="alert">{error}</p>}
+    {rows===null?<div className="dk-empty"><LoaderCircle className="spin" size={22}/></div>:!shown.length?<div className="dk-empty"><CheckCheck size={30}/><p>{only?'مفيش أسئلة جديدة محتاجة مراجعة.':'مفيش أسئلة في الفترة دي.'}</p></div>:
+    <div className="dk-alerts">{shown.map(r=><article key={r.question} className={'dk-alert info'+(r.open?' new':'')}>
+      <div className="dk-alert-top"><b dir="rtl">{r.question}</b><small>{r.n} مرة{r.companies>1?' · '+r.companies+' شركات':''}</small><time>{ago(r.last)}</time></div>
+      <p>{Object.entries(r.events||{}).map(([k,v])=>(ASK_EV[k]||k)+' '+v).join(' · ')}</p>
+      {r.picked&&<p>اختاروا / كتبوا: <strong>{r.picked}</strong></p>}{r.understood&&<p><small>فهم السيستم: {r.understood}</small></p>}
+      <div className="dk-alert-foot"><span/>{r.open?<button className="text-button" disabled={busy} onClick={()=>void act({question:r.question})}><Check size={13}/>اتراجع</button>:<small className="dk-ok"><Check size={12}/>اتراجع</small>}</div></article>)}</div>}
   </section>
 }

@@ -8,7 +8,7 @@ import {route} from '../lib/ask-insights.ts';
 import {topic} from '../lib/ask-topics.ts';
 import {understand,lexiconSize} from '../lib/ask-egyptian.ts';
 import {resolveAsk,planOf} from '../lib/ask-resolve.ts';
-import {applyPost,extraAnswer,extraRange,pendingAnswer,profilesAnswer,howtoAnswer,lawAnswer,compareSide,compareAnswer,summaryAnswer} from '../lib/ask-extra.ts';
+import {applyPost,extraAnswer,extraRange,pendingAnswer,profilesAnswer,howtoAnswer,lawAnswer,compareSide,compareAnswer,summaryAnswer,whyRanges,whySide,whyAnswer,rangeLabel,forecastRange,forecastAnswer} from '../lib/ask-extra.ts';
 import {options,check} from '../lib/ask-insights.ts';
 import {answerAskQuestion,askReadRange} from '../lib/ask-hodoory-answer.ts';
 import {reportMonths} from '../lib/reports.ts';
@@ -35,6 +35,8 @@ test('every bank question produces a real answer end to end (no crash, no empty 
   if(u.lab){const o={...options(s),...u.lab};assert.doesNotThrow(()=>check(o),q);continue}
   if(u.extra?.kind==='compare'){const sides=u.extra.sides.map(sd=>{const p=planOf(sd.question,s,NOW);assert.ok(p,q+' → '+sd.question);return compareSide(u.extra.family,reviewBundle(s,p.from,p.to),p,s,sd.label)});const a=compareAnswer(u.extra.family,sides,planOf(u.question,s,NOW),s,NOW);assert.equal(a.ok,true,q);assert.ok(a.report.rows.length>=5,q);continue}
   if(u.extra?.kind==='attSummary'||u.extra?.kind==='teamSummary'){const p=planOf(u.question,s,NOW);assert.ok(p,q);const a=summaryAnswer(u.extra.kind,reviewBundle(s,p.from,p.to),p,s);assert.equal(a.ok,true,q);continue}
+  if(u.extra?.kind==='why'){const t=planOf(u.extra.target,s,NOW),rr=u.extra.ref?planOf(u.extra.ref,s,NOW):undefined;assert.ok(t,q);const w=whyRanges(u.extra.family,t,rr,s,NOW);const pa={...t,...w.target},pb={...(rr||t),...w.ref};const a=whyAnswer(u.extra.family,whySide(u.extra.family,reviewBundle(s,pb.from,pb.to),pb,s,rangeLabel(pb.from,pb.to)),whySide(u.extra.family,reviewBundle(s,pa.from,pa.to),pa,s,rangeLabel(pa.from,pa.to)),u.extra.dir,pa,s,NOW,w.note);assert.equal(a.ok,true,q);assert.ok(a.text.length>10,q);continue}
+  if(u.extra?.kind==='forecast'){const base=planOf(u.question,s,NOW);assert.ok(base,q);const p={...base,...forecastRange(u.extra.topic,askLocalDay(NOW,s.company.policy.timezone),base)};const a=forecastAnswer(u.extra,reviewBundle(s,p.from,p.to),p,s);assert.equal(a.ok,true,q);assert.ok(a.text.length>10,q);continue}
   if(u.extra?.kind==='howto'){assert.ok(howtoAnswer(u.extra.query,'owner').length>20,q);continue}
   if(u.extra?.kind==='law'){assert.match(lawAnswer(u.extra.topic),/محامي/,q);continue}
   if(u.extra&&u.extra.kind!=='advice'){

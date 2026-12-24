@@ -1,5 +1,6 @@
 'use client';
 import {useState,useEffect,useRef} from 'react';
+import {Mic} from 'lucide-react';
 import type {Snapshot} from '../lib/types';
 import {modes,options,operational,financial,rangeFor,check,type Options,type Mode} from '../lib/ask-insights';
 import {presets} from '../lib/ask-dialog';
@@ -107,22 +108,31 @@ export function Tools({s,run,busy}:{s:Snapshot;run:(o:Options)=>void;busy:boolea
  </div><p>الصفر يلغي عتبة التصفية. المحاكاة للعرض فقط. المسودات تحتاج مراجعتك قبل الاستخدام.</p>
  <button type="button" className="button primary" onClick={()=>run(o)}>إعداد {modes[o.mode]}</button></fieldset></details>
 }
-export function Voice({onText,busy}:{onText:(text:string)=>void;busy:boolean}){
- const [note,set]=useState('');const stopListen=useRef(false);const stop=useRef<()=>void>(()=>{});
+// السؤال بالصوت: لو المتصفح بيدعم التعرّف على الكلام جوه الجهاز بنستخدمه، وإلا خدمة المتصفح نفسها (Google في Chrome، وApple في Safari)
+// بعد موافقة مرة واحدة. بنكتب الكلام وإنت بتتكلم، ولما تخلص السؤال بيتبعت لوحده.
+export function Voice({onText,onFinal,busy}:{onText:(text:string)=>void;onFinal?:(text:string)=>void;busy:boolean}){
+ const [note,set]=useState(''),[on,setOn]=useState(false),[consent,setConsent]=useState(false);const stop=useRef<()=>void>(()=>{});
  useEffect(()=>()=>stop.current(),[]);
- async function listen(){
- if(stopListen.current){stop.current();stopListen.current=false;return}const w=window as any,R=w.SpeechRecognition||w.webkitSpeechRecognition;
- try{
- if(!R||!('processLocally' in R.prototype)||!R.available||await R.available({langs:['ar-EG'],processLocally:true})!=='available')throw Error();
- const r=new R();r.processLocally=true;r.lang='ar-EG';r.continuous=false;
- r.onresult=(e:any)=>{onText(String(e.results[0][0].transcript).slice(0,600));set('راجع النص واضغط إرسال.')};
- r.onerror=()=>set('تعذر الاستماع. راجع إذن الميكروفون.');stop.current=()=>{r.onresult=null;r.abort()};
- stopListen.current=true;r.onend=()=>{stopListen.current=false;set(v=>v==='اتكلم الآن…'?'انتهى الاستماع.':v)};r.start();set('اتكلم الآن…')
- }catch{set('التعرف المحلي على الصوت العربي غير متاح على الجهاز. استخدم الكتابة.')}
+ const okKey='hodoory-voice-ok';
+ async function start(allowCloud:boolean){
+  const w=window as any,R=w.SpeechRecognition||w.webkitSpeechRecognition;
+  if(!R){set('المتصفح ده مابيدعمش الكلام. جرّب Chrome أو Safari، أو اكتب سؤالك.');return}
+  let local=false;try{local='processLocally' in R.prototype&&!!R.available&&await R.available({langs:['ar-EG'],processLocally:true})==='available'}catch{local=false}
+  if(!local&&!allowCloud){let ok=false;try{ok=localStorage.getItem(okKey)==='1'}catch{ok=false}if(!ok){setConsent(true);return}}
+  const r=new R();if(local)r.processLocally=true;r.lang='ar-EG';r.continuous=false;r.interimResults=true;r.maxAlternatives=1;
+  let final='',sent=false;
+  r.onresult=(e:any)=>{let text='';for(let i=0;i<e.results.length;i++){text+=e.results[i][0].transcript;if(e.results[i].isFinal)final=text}onText(String(final||text).slice(0,600))};
+  r.onerror=(e:any)=>{setOn(false);set(e?.error==='not-allowed'||e?.error==='service-not-allowed'?'محتاج إذن الميكروفون من إعدادات المتصفح.':e?.error==='no-speech'?'ماسمعتش حاجة. دوس على المايك واتكلم.':e?.error==='network'?'خدمة الصوت محتاجة إنترنت. جرّب تاني أو اكتب سؤالك.':'تعذر الاستماع. جرّب تاني أو اكتب سؤالك.')};
+  r.onend=()=>{setOn(false);const t=final.trim();if(t&&!sent){sent=true;set('');if(onFinal)onFinal(t.slice(0,600));else set('راجع النص واضغط إرسال.')}else set(v=>v==='اتكلم دلوقتي…'?'ماسمعتش سؤال. دوس على المايك واتكلم.':v)};
+  stop.current=()=>{try{r.onresult=null;r.onend=null;r.abort()}catch{/* خلاص وقف */}setOn(false)};
+  try{r.start();setOn(true);set('اتكلم دلوقتي…')}catch{set('تعذر تشغيل الميكروفون. جرّب تاني.')}
  }
- return <><button type="button" className="button small" disabled={busy} onClick={()=>void listen()}>إملاء صوتي محلي</button><small role="status">{note}</small></>
+ function toggle(){if(on){stop.current();set('');return}void start(false)}
+ return <><button type="button" className={'button small ask-mic'+(on?' on':'')} disabled={busy} onClick={toggle} aria-pressed={on} aria-label={on?'وقف الاستماع':'اسأل بالصوت'}><Mic size={16}/>{on?'بسمعك… دوس للإيقاف':'اسأل بالصوت'}</button>
+ {consent&&<span className="ask-voice-consent" role="dialog" aria-label="السؤال بالصوت">الجهاز ده مابيحوّلش الكلام لنص لوحده، فالمتصفح هيبعت صوتك لخدمته (Google أو Apple) يحوّله لكلام. حضوري مابيحفظش الصوت. <button type="button" className="button small primary" onClick={()=>{try{localStorage.setItem(okKey,'1')}catch{/* مش مهم */}setConsent(false);void start(true)}}>تمام، اتكلم</button><button type="button" className="button small" onClick={()=>setConsent(false)}>لأ، هكتب</button></span>}
+ <small role="status">{note}</small></>
 }
-export function AnswerTools({value,api,topic,report}:{value:string;api:Studio;topic:string;report?:ReportData}){
+export function AnswerTools({value,api,topic,report,onVote}:{value:string;api:Studio;topic:string;report?:ReportData;onVote?:(kind:'up'|'down')=>void}){
  const [note,set]=useState(''),[chart,chartSet]=useState(false),[threshold,filter]=useState(''),[column,col]=useState(0),[desc,sort]=useState(true),[voted,vote]=useState(false);
  const table=report?.sections?.find(x=>x.title==='اتجاهات الفترة')||report;
  const metrics=table?.headers.map((k,i)=>({k,i})).filter(({i})=>i>0&&table.rows.some(r=>typeof r[i]==='number'))||[];
@@ -138,7 +148,7 @@ export function AnswerTools({value,api,topic,report}:{value:string;api:Studio;to
  else if(kind==='copy'){await navigator.clipboard.writeText(value);set('تم نسخ الملخص.')}
  else if(kind==='voice'){const voice=window.speechSynthesis?.getVoices().find(x=>x.localService&&x.lang.startsWith('ar'));if(!voice){set('لا يوجد صوت عربي محلي متاح.');return}const line=new SpeechSynthesisUtterance(value);line.voice=voice;line.lang=voice.lang;speechSynthesis.cancel();speechSynthesis.speak(line);set('جاري القراءة')}
  else if(kind==='stop'){window.speechSynthesis?.cancel();set('')}
- else if(await api.call(kind,{topic})){vote(true);set('شكرًا لتقييمك')}
+ else if(await api.call(kind,{topic})){vote(true);onVote?.(kind as 'up'|'down');set(kind==='down'?'شكرًا. السؤال اتسجّل من غير أسامي ولا أرقام عشان نحسّن الفهم. لو تحب، دوس «مش ده قصدي» واكتب قصدك بطريقتك.':'شكرًا لتقييمك')}
  }catch{set('الخيار غير متاح حاليًا.')}
  }
  return <div><div className="ask-choices">
