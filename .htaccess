@@ -13,6 +13,12 @@ RewriteRule ^ https://hodoory.com%{REQUEST_URI} [L,R=301]
 # Old app links that pointed at the root domain go to the app.
 RewriteCond %{HTTP_HOST} ^(www\.)?hodoory\.com$ [NC]
 RewriteRule ^(company|desk|careers|billing|account|review|legal)(/.*)?$ https://app.hodoory.com/$1$2 [L,R=302]
+# hodoory.com/<company-link> is a company's employee link: send it to the sign-in page on the app.
+RewriteCond %{HTTP_HOST} ^(www\.)?hodoory\.com$ [NC]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} !^/(en|contact|admin|assets)(/|$)
+RewriteRule ^([a-z0-9]+(-[a-z0-9]+)*)/?$ https://app.hodoory.com/$1 [L,R=302]
 </IfModule>
 
 <IfModule mod_headers.c>
