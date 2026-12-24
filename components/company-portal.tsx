@@ -11,7 +11,7 @@ import NewPassword from'./new-password';
 import{strongPassword}from'../lib/password-rules';
 import{readRequest}from'../lib/read-request';
 import{getClient}from'../lib/client';
-import{companyPath,saveCompanyReturn,validCompanyId,type CompanyBrand}from'../lib/company-portal';
+import{companyPath,saveCompanyReturn,validCompanyId,slugFromPath,type CompanyBrand}from'../lib/company-portal';
 import type{Lang}from'../lib/types';
 
 import {Gate,verify} from './devices';
@@ -22,10 +22,13 @@ export default function CompanyPortal(){
   async function refreshPortal(){const client=getClient();if(!client)throw Error('NOT_CONNECTED');if(id){const result=await readRequest(signal=>client.functions.invoke('company-portal',{body:{action:'branding',tenantId:id},signal}));if(result.error||!result.data?.id)throw Error('COMPANY_NOT_FOUND');setBrand(result.data);setError('')}else{const result=await readRequest(signal=>client.rpc('hodoory_employee_routes').abortSignal(signal));if(result.error)throw result.error;setChoices(result.data||[])}}
   async function claim(tenantId:string,name?:string){const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{data,error}=await c.auth.getUser();if(error||!data.user?.email_confirmed_at)throw Error('VERIFY_EMAIL_FIRST');const result=await c.rpc('hodoory_employee_claim',{p_tenant:tenantId,p_name:name||null});if(result.error)throw result.error;const initial=await verify(tenantId,data.user.id);localStorage.setItem('hodoory-company-last',tenantId);if(initial.state==='open')setOpen(true);else setBinding({user:data.user.id,initial});setError('');}
   useEffect(()=>{
-    let active=true;const client=getClient(),params=new URLSearchParams(location.search),tenant=params.get('id')||'',recover=params.get('mode')==='recovery';
-    if('serviceWorker'in navigator)void navigator.serviceWorker.register('/sw.js').catch(()=>{});const saved=localStorage.getItem('attend-lang');if(saved==='en')setLang('en');setId(tenant);if(recover)setMode('recovery');
+    let active=true;const client=getClient(),params=new URLSearchParams(location.search),slug=slugFromPath(location.pathname),recover=params.get('mode')==='recovery';let tenant=params.get('id')||'';
+    if('serviceWorker'in navigator)void navigator.serviceWorker.register('/sw.js').catch(()=>{});const saved=localStorage.getItem('attend-lang');if(saved==='en')setLang('en');if(recover)setMode('recovery');
     async function load(){try{
       if(!client)throw Error('NOT_CONNECTED');
+      // Opened as /<company-link>: find the company, and show its current link if an old one was used.
+      if(!tenant&&slug){const found=await client.rpc('hodoory_company_slug',{p_slug:slug});if(found.error||!found.data?.id)throw Error('COMPANY_NOT_FOUND');tenant=String(found.data.id);if(found.data.slug&&found.data.slug!==slug)history.replaceState(null,'','/'+found.data.slug+location.search)}
+      if(active)setId(tenant);
       if(!tenant){const routes=await client.rpc('hodoory_employee_routes');if(routes.error)throw routes.error;if(active)setChoices(routes.data||[]);return}
       if(!validCompanyId(tenant))throw Error('COMPANY_NOT_FOUND');
       const result=await readRequest(signal=>client.functions.invoke('company-portal',{body:{action:'branding',tenantId:tenant},signal}));if(result.error||!result.data?.id)throw Error('COMPANY_NOT_FOUND');if(!active)return;setBrand(result.data);

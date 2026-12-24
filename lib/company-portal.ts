@@ -12,3 +12,12 @@ export function companySignOutPath(id:string|undefined,role?:string){
  return role==='platform_owner'||role==='support'?'/':id&&validCompanyId(id)?companyPath(id):'/';
 }
 
+
+// Employee link by company name. On the live app it is the short hodoory.com/<slug> (the website forwards it).
+export const validSlug=(s:string)=>/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s)&&s.length>=2&&s.length<=40;
+export function companyLink(id:string,slug:string|undefined,origin='https://app.hodoory.com'){
+ if(!slug||!validSlug(slug))return companyUrl(id,origin);
+ try{const base=new URL(origin);if(base.origin==='https://app.hodoory.com')return 'https://hodoory.com/'+slug;return new URL('/'+slug,base.origin).href}catch{return companyUrl(id,origin)}
+}
+// The slug in the address of the employee sign-in page, when it was opened as /<slug>.
+export function slugFromPath(path:string){const m=/^\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(path.toLowerCase());return m&&m[1]!=='company'&&validSlug(m[1])?m[1]:''}

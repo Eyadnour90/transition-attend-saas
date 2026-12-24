@@ -21,6 +21,10 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}/index.html -f
 RewriteRule ^(.+?)/?$ $1/index.html [L]
+# Employee link by company name: /<company-link> opens the company sign-in page (it reads the name from the address).
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^([a-z0-9]+(-[a-z0-9]+)*)/?$ /company/index.html [L]
 </IfModule>
 <Files "sw.js">
 <IfModule mod_headers.c>
