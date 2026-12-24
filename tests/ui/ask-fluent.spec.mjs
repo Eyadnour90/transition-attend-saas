@@ -7,7 +7,9 @@ test('conversational Arabic uses actual attendance, follow-up and safe clarifica
  await expect(page.locator('.ask-response').last()).toContainText('الموظفين المطابقين');
  await page.locator('.ask-choices').getByText('اتأخروا قد إيه؟',{exact:true}).click();
  await expect(page.locator('.ask-response').last()).toContainText('دقائق التأخير');
- await send('مين مجاش؟');await expect(page.locator('.ask-clarification').last()).toContainText('لا يثبت الغياب');
+ // «مين مجاش» بقت بتتجاوب: مين لسه ماسجلش حضور، ومين في إجازة، والغياب المسجل
+ await send('مين مجاش؟');await expect(page.locator('.ask-understood').last()).toContainText('لسه ماسجلش');await expect(page.locator('.ask-response').last()).toContainText('حضروا');
+ await send('هدفع مرتبات كام الشهر ده');await expect(page.locator('.ask-response').last()).toContainText('يعني هتدفع');
  await send('قارن التأخير بين امبارح والنهارده');await expect(page.locator('.ask-response').last()).toContainText('النطاق الثاني');
  await send('عندنا كام فرع؟');await expect(page.locator('.ask-response').last()).toContainText('الفروع الظاهرة');
 });
