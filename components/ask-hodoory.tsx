@@ -23,7 +23,7 @@ import AskReportDetails from'./ask-report-details';
 import{askExamples,searchAskExamples}from'../lib/ask-hodoory-vocabulary';
 import{resolveAsk,planOf}from'../lib/ask-resolve';
 import type{Understood}from'../lib/ask-egyptian';
-import{applyPost,extraAnswer,extraRange,pendingAnswer,profilesAnswer,howtoAnswer,lawAnswer,ADVICE}from'../lib/ask-extra';
+import{applyPost,extraAnswer,extraRange,pendingAnswer,profilesAnswer,howtoAnswer,lawAnswer,ADVICE,compareSide,compareAnswer,summaryAnswer}from'../lib/ask-extra';
 import{askLocalDay}from'../lib/ask-hodoory-language';
 import type{EmployeeProfile,EmployeeFile}from'../lib/employee-files';
 type Phrase={question:string;correction:string};
@@ -63,7 +63,10 @@ export default function AskHodoory({state,lang,review,logo}:{state:Snapshot;lang
    const actualNow=new Date().toISOString(),questionNow=askQuestionNow(state,review,actualNow);const saved=!correcting&&!trial?phrases.find(p=>p.question===normalizeArabic(raw)):undefined;const shared=api.data.terms[normalizeArabic(raw)];
    let canon=saved?.correction||(!trial&&!correcting&&shared?presets[shared-1]:undefined)||raw;
    // فهم الكلام المصري: بيتدخل بس لما المحرّك الأساسي مايفهمش أو يحتاج حساب إضافي
-   const understood:Understood|undefined=!saved&&!trial&&!correcting&&!custom&&!shared?resolveAsk(canon,state,questionNow,lastPlan.current).understood:undefined;
+   const resolved=!saved&&!trial&&!correcting&&!custom&&!shared?resolveAsk(canon,state,questionNow,lastPlan.current):undefined;
+   const understood:Understood|undefined=resolved?.understood;
+   // الفهم بالمعنى مش متأكد: نعرض أقرب الأسئلة في زراير بدل «مافهمتش»
+   if(resolved?.source==='suggest'&&resolved.choices?.length){void api.call('miss',{topic:category(raw)});if(id===sequence.current){setTurns(t=>[...t.slice(-15),{id,question:raw,match:'الفهم بالمعنى',answer:{ok:false,message:'مش متأكد إني فهمت سؤالك بالظبط. تقصد إيه من دول؟',choices:resolved.choices!}}]);setQuestion('')}return}
    if(understood?.extra&&await special(understood,id,raw,questionNow))return;
    if(understood?.question)canon=understood.question;
    const spoken=colloquial(canon,state,trial||saved||correcting||understood?undefined:lastPlan.current);
@@ -72,7 +75,8 @@ export default function AskHodoory({state,lang,review,logo}:{state:Snapshot;lang
    const track=category(spoken);
    if(track==='financial'||track==='loans'||key==='forecast')void api.call('sensitive',{topic:track==='loans'?'loans':'financial'});
    const follow=/^(?:طب |طيب )?(?:شيل منهم اللي عنده اذن|شيل اللي عندهم اذن|دول كلفوني كام|كلفوني كام|رتبهم حسب الخصومات|طب لو خصمنا منهم حسب اللايحه|لو خصمنا منهم حسب اللايحه)$/.test(spoken);
-   let advanced=custom||(!review&&!correcting&&!trial&&!saved&&!key?route(spoken,state):undefined);
+   if(understood?.lab&&review){setTurns(t=>[...t.slice(-15),{id,question:raw,understood:understood.label,info:'المحاكاة بتشتغل على بيانات شركتك الفعلية ومابتغيّرش أي حاجة، ومش متاحة في العرض التجريبي.',answer:{ok:false,message:'',choices:[]}}]);setQuestion('');return}
+   let advanced=custom||(understood?.lab?{...options(state),...understood.lab}as Options:undefined)||(!review&&!correcting&&!trial&&!saved&&!key?route(spoken,state):undefined);
    if(follow&&!custom&&!review&&!correcting&&!trial){
     const g=group.current;
     advanced=!g?.ids.length?'اطلب تقرير تأخير لأسماء محددة في الشهر الحالي أو تقرير موظفين مخصص أولًا.':{...g.spec,mode:'team',ids:g.ids,reprice:spoken.includes('لايحه'),skipPermits:g.spec.skipPermits||spoken.includes('اذن'),sort:spoken.includes('خصوم')?'amount':g.spec.sort};
@@ -130,6 +134,11 @@ export default function AskHodoory({state,lang,review,logo}:{state:Snapshot;lang
   if(e.kind==='advice')return false;
   const base=planOf(u.question||'اعرض الإجازات المعتمدة الشهر ده',state,now);if(!base)return false;
   if(e.kind==='pending'){push({custom:true,answer:pendingAnswer(state,base,now)});return true}
+  if(e.kind==='compare'){
+   const sides=[];for(const side of e.sides){const p=planOf(side.question,state,now);if(!p)return false;const b=await fullBundle(p.from,p.to,now);sides.push(compareSide(e.family,b,p,state,side.label))}
+   push({custom:true,answer:compareAnswer(e.family,sides,base,state,now)});return true
+  }
+  if(e.kind==='attSummary'||e.kind==='teamSummary'){const p=planOf(u.question,state,now);if(!p)return false;const b=await fullBundle(p.from,p.to,now);push({custom:true,answer:summaryAnswer(e.kind,b,p,state)});return true}
   if(e.kind==='profiles'){const p=await loadProfiles();push({custom:true,answer:profilesAnswer(e.topic,state,p.profiles,base,now,p.created)});return true}
   const plan={...base,...extraRange(e,askLocalDay(now,state.company.policy.timezone),base)};
   const bundle=await fullBundle(plan.from,plan.to,now);

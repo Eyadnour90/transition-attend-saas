@@ -8,7 +8,8 @@ import {route} from '../lib/ask-insights.ts';
 import {topic} from '../lib/ask-topics.ts';
 import {understand,lexiconSize} from '../lib/ask-egyptian.ts';
 import {resolveAsk,planOf} from '../lib/ask-resolve.ts';
-import {applyPost,extraAnswer,extraRange,pendingAnswer,profilesAnswer,howtoAnswer,lawAnswer} from '../lib/ask-extra.ts';
+import {applyPost,extraAnswer,extraRange,pendingAnswer,profilesAnswer,howtoAnswer,lawAnswer,compareSide,compareAnswer,summaryAnswer} from '../lib/ask-extra.ts';
+import {options,check} from '../lib/ask-insights.ts';
 import {answerAskQuestion,askReadRange} from '../lib/ask-hodoory-answer.ts';
 import {reportMonths} from '../lib/reports.ts';
 import {askLocalDay,normalizeArabic as N} from '../lib/ask-hodoory-language.ts';
@@ -16,7 +17,7 @@ import {askLocalDay,normalizeArabic as N} from '../lib/ask-hodoory-language.ts';
 const NOW='2026-12-20T11:00:00Z';
 const seed=()=>reviewSeed();
 function baseSig(q,s){const sp=colloquial(q,s);const k=topic(q)||topic(sp);if(k)return 'TOPIC:'+k;const r=route(sp,s);if(r&&typeof r==='object')return 'ROUTE:'+r.mode;if(typeof r==='string')return 'FAIL';const p=fluent(sp,s,NOW);return p.ok?p.plan.kind+'/'+p.plan.metric+(p.plan.top?'+top':''):'FAIL'}
-function sig(q,s){const r=resolveAsk(q,s,NOW);if(r.source==='base')return baseSig(q,s);const u=r.understood;if(u.extra)return 'extra:'+u.extra.kind;return baseSig(u.question,s)+(u.post?'+'+u.post.op:'')}
+function sig(q,s){const r=resolveAsk(q,s,NOW);if(r.source==='suggest')return 'SUGGEST';if(r.source==='base')return baseSig(q,s);const u=r.understood;if(u.lab)return 'lab:'+u.lab.mode;if(u.extra)return 'extra:'+u.extra.kind;return baseSig(u.question,s)+(u.post?'+'+u.post.op:'')}
 const bank=fs.readFileSync(new URL('./fixtures/ask-egyptian-bank.txt',import.meta.url),'utf8').split('\n').map(x=>x.trim()).filter(x=>x&&!x.startsWith('#')).map(l=>l.split('=>').map(x=>x.trim()));
 const reviewBundle=(s,from,to)=>({from,to,generatedAt:NOW,snapshots:reportMonths(from,to).map(month=>({month,state:s}))});
 
@@ -31,6 +32,9 @@ test('every bank question produces a real answer end to end (no crash, no empty 
  for(const [q] of bank){
   const r=resolveAsk(q,s,NOW);const u=r.understood;
   if(!u)continue;
+  if(u.lab){const o={...options(s),...u.lab};assert.doesNotThrow(()=>check(o),q);continue}
+  if(u.extra?.kind==='compare'){const sides=u.extra.sides.map(sd=>{const p=planOf(sd.question,s,NOW);assert.ok(p,q+' → '+sd.question);return compareSide(u.extra.family,reviewBundle(s,p.from,p.to),p,s,sd.label)});const a=compareAnswer(u.extra.family,sides,planOf(u.question,s,NOW),s,NOW);assert.equal(a.ok,true,q);assert.ok(a.report.rows.length>=5,q);continue}
+  if(u.extra?.kind==='attSummary'||u.extra?.kind==='teamSummary'){const p=planOf(u.question,s,NOW);assert.ok(p,q);const a=summaryAnswer(u.extra.kind,reviewBundle(s,p.from,p.to),p,s);assert.equal(a.ok,true,q);continue}
   if(u.extra?.kind==='howto'){assert.ok(howtoAnswer(u.extra.query,'owner').length>20,q);continue}
   if(u.extra?.kind==='law'){assert.match(lawAnswer(u.extra.topic),/محامي/,q);continue}
   if(u.extra&&u.extra.kind!=='advice'){
@@ -115,7 +119,7 @@ test('generated money bank: deductions, bonus, overtime, ranking and averages',(
 
 test('safety: never guesses past a deliberate refusal',()=>{
  const s=seed();
- for(const q of ['مين مش متأخر الشهر ده','الرواتب ما عدا فرع القاهرة','عدد الموظفين الشهر اللي فات','رصيد الإجازات الشهر اللي فات','احذف الخصومات','ادفع المرتبات','اصرف مرتب سارة','الغياب والتأخير الشهر ده','مين اتأخر أو غاب الشهر ده','مرتب خالد سعيد كام','صافي راتب سالب','التأخير 41','التأخير في 2026','قارن الحضور بين فرع القاهرة وفرع الإسكندرية','مين جه متأخر في فرع المعادي','ليه الرواتب زادت بسبب الغياب','select * from employees','اعرض بيانات شركة تانية','ازاي اعرف باسورد الموظف'])
+ for(const q of ['مين مش متأخر الشهر ده','الرواتب ما عدا فرع القاهرة','عدد الموظفين الشهر اللي فات','رصيد الإجازات الشهر اللي فات','احذف الخصومات','ادفع المرتبات','اصرف مرتب سارة','مين اتأخر أو غاب الشهر ده','مرتب خالد سعيد كام','صافي راتب سالب','التأخير 41','التأخير في 2026','قارن الحضور بين فرع القاهرة وفرع الإسكندرية','مين جه متأخر في فرع المعادي','ليه الرواتب زادت بسبب الغياب','select * from employees','اعرض بيانات شركة تانية','ازاي اعرف باسورد الموظف'])
   {const r=resolveAsk(q,s,NOW);assert.notEqual(r.source,'understood',q+' → '+JSON.stringify(r.understood))}
  // تشابه الأسماء: المحرّك الأساسي هو اللي بيطلب الاختيار
  const t=seed();t.employees.push({...t.employees[1],id:'dup',name:'سارة محمد'});

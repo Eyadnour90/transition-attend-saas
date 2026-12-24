@@ -2,7 +2,7 @@
 // (ترتيب، متوسط، فلتر). كل ده بيتحسب من نفس بيانات التقرير اللي المحرّك بيقراها، ومن غير ما يغيّر أي حاجة.
 import type {Snapshot,RecordRow,RequestRow,Employee} from './types.ts';
 import type {ReportBundle,ReportData} from './reports.ts';
-import type {AskAnswer} from './ask-hodoory-answer.ts';
+import {answerAskQuestion,type AskAnswer} from './ask-hodoory-answer.ts';
 import type {AskPlan} from './ask-hodoory-language.ts';
 import type {EmployeeProfile} from './employee-files.ts';
 import {normalizeArabic as n,askLocalDay} from './ask-hodoory-language.ts';
@@ -30,10 +30,18 @@ export function applyPost(a:AskAnswer,post:Post):AskAnswer{
   const text=!rows.length?'مفيش بيانات في الفترة دي.':post.top===1?post.label+': '+rows[0][0]+' ('+fmt(value(rows[0]))+').':post.label+': '+rows.slice(0,5).map(x=>x[0]+' ('+fmt(value(x))+')').join('، ')+(rows.length>5?'، والباقي في الجدول.':'.');
   return {...a,text,report:{...r,title:r.title+' — '+post.label,rows,summary:[{label:post.label,value:rows[0]?String(rows[0][0]):'—'},...r.summary]}};
  }
+ if(post.op==='names'){
+  const want=post.names.map(x=>n(x)),rows=r.rows.filter(x=>want.includes(n(String(x[0]))));
+  const per=post.names.map(name=>{const rs=rows.filter(x=>n(String(x[0]))===n(name));return {name,v:rs.reduce((a,x)=>a+value(x),0),found:rs.length>0}});
+  const total=per.reduce((a,x)=>a+x.v,0);
+  const text=(isMoney?'الإجمالي لـ'+post.label+': '+fmt(total)+' — ':post.column+': ')+per.map(x=>x.name+' '+(x.found?fmt(x.v):'مفيش')).join('، ')+'.';
+  return {...a,text,report:{...r,title:r.title+' — '+post.label,rows,summary:[{label:'الإجمالي',value:total},...r.summary]}};
+ }
  if(post.op==='avg'){
   const vals=r.rows.map(value),avg=vals.length?vals.reduce((x,y)=>x+y,0)/vals.length:0;
   return {...a,text:post.label+' هو '+fmt(Math.round(avg*100)/100)+' لكل موظف، محسوب على '+num(vals.length)+' موظف.'+(isMoney?' المبلغ محسوب من الكشف، ولا يعني إنه اتصرف بالفعل.':''),report:{...r,summary:[{label:post.label,value:Math.round(avg*100)/100},...r.summary]}};
  }
+ if(post.op!=='filter')return a;
  const ok=(v:number)=>post.cmp==='gt'?v>post.value:post.cmp==='gte'?v>=post.value:post.cmp==='lt'?v<post.value:post.cmp==='lte'?v<=post.value:v===post.value;
  const rows=r.rows.filter(x=>ok(value(x)));
  const text=rows.length?'عددهم '+num(new Set(rows.map(x=>x[0])).size)+': '+list([...new Set(rows.map(x=>String(x[0])))])+'.':'مفيش حد ينطبق عليه الشرط ده في الفترة دي.';
@@ -203,3 +211,45 @@ export function lawAnswer(topic:string){
 export const ADVICE:Record<'late'|'absence',string[]>={
  late:['اقتراحات (القرار ليك): ابدأ بكلام ودي مع اللي اتكرر تأخيرهم واسمع السبب (مواصلات، ظروف).','لو التأخير متكرر من غير سبب، تقدر تكتب له تنبيه أو إنذار من «اسأل حضوري»: اكتب «اكتب إنذار لـ…» واسم الموظف.','راجع فترة السماح وطريقة خصم التأخير في الإعدادات، واتأكد إن الموظفين عارفينها.'],
  absence:['اقتراحات (القرار ليك): اتكلم مع اللي غيابهم كتير وشوف لو في ظرف يستاهل إجازة أو إذن.','الغياب من غير إذن بيتعامل معاه حسب لائحة الجزاءات؛ سجّل الإنذارات من ملف الموظف.','لو حد غيابه متكرر، راجع رصيد إجازاته يمكن محتاج يطلب إجازة بدل الغياب.']};
+
+
+// ───────────── المقارنة ─────────────
+export type Side={label:string;values:Record<string,number>;count:number};
+const ATT_KEYS:[string,string][]=[['present','أيام الحضور'],['absent','أيام الغياب المسجلة'],['late','مرات التأخير'],['lateMin','دقايق التأخير'],['early','مرات الانصراف بدري'],['leave','أيام إجازة/مأمورية'],['rate','نسبة الحضور %']];
+const PAY_KEYS:[string,string][]=[['net','صافي المرتبات'],['base','الأساسي'],['deduction','الخصومات'],['loans','أقساط السلف'],['bonus','البونص'],['ot','الأوفر تايم']];
+export function compareSide(family:'attendance'|'payroll',bundle:ReportBundle,plan:AskPlan,s:Snapshot,label:string):Side{
+ if(family==='payroll'){const a=answerAskQuestion(bundle,plan);if(!a.ok)return {label,values:{},count:0};const sum=(c:number)=>Math.round(a.report.rows.reduce((x,r)=>x+(Number(r[c])||0),0)*100)/100;return {label,count:new Set(a.report.rows.map(r=>String(r[0]))).size,values:{base:sum(3),deduction:sum(4),loans:sum(5),bonus:sum(6),ot:sum(7),net:sum(8)}}}
+ const c=context(bundle,plan,s);const v={present:0,absent:0,late:0,lateMin:0,early:0,leave:0,rate:0};
+ for(const e of c.employees){if(e.attendanceExempt)continue;const x=stats(c,e,plan.from,plan.to);v.present+=x.present;v.absent+=x.absent;v.late+=x.late;v.lateMin+=x.lateMin;v.leave+=x.leave;
+  for(const r of c.records)if(r.employeeId===e.id&&r.day>=plan.from&&r.day<=plan.to&&r.inTime&&r.outTime&&((r.earlyMinutes||0)>0||r.early))v.early++}
+ v.rate=v.present+v.absent?Math.round(v.present/(v.present+v.absent)*1000)/10:NaN;
+ return {label,values:v,count:c.employees.filter(e=>!e.attendanceExempt).length};
+}
+export function compareAnswer(family:'attendance'|'payroll',sides:Side[],plan:AskPlan,s:Snapshot,generatedAt:string):AskAnswer{
+ const c={s,records:[],requests:[],employees:s.employees,today:askLocalDay(generatedAt,s.company.policy.timezone),plan,generatedAt} as Ctx;
+ const keys=family==='payroll'?PAY_KEYS:ATT_KEYS,cur=s.company.policy.currency,[A,B]=sides;
+ const cell=(v:number|undefined)=>v===undefined||Number.isNaN(v)?'—':v;
+ const rows=keys.map(([k,label])=>{const a=A.values[k],b=B.values[k];return [label,cell(a??0),cell(b??0),Number.isNaN(a)||Number.isNaN(b)?'—':Math.round(((b??0)-(a??0))*100)/100]});
+ rows.unshift(['عدد الموظفين',A.count,B.count,B.count-A.count]);
+ const f=(v:number,k:string)=>family==='payroll'?money(v,cur):k==='rate'?num(v)+'%':num(v);
+ const say=(k:string,word:string,lower=false)=>{const a=A.values[k]??0,b=B.values[k]??0;if(Number.isNaN(a)||Number.isNaN(b)){const none=[A,B].filter(x=>Number.isNaN(x.values[k])).map(x=>x.label);return word+': مفيش أيام حضور أو غياب متسجلة لـ'+none.join(' و')}if(a===b)return word+' متساوي ('+f(a,k)+')';const more=a>b?A:B,less=a>b?B:A;return word+': '+more.label+' '+f(Math.max(a,b),k)+' و'+less.label+' '+f(Math.min(a,b),k)+(lower?'':'')};
+ const text=family==='payroll'?say('net','صافي المرتبات')+'. '+say('deduction','الخصومات')+'.':say('late','التأخير (مرات)')+'. '+say('absent','الغياب')+'. '+say('rate','نسبة الحضور')+'.';
+ return answer(c,'مقارنة: '+A.label+' و'+B.label,['المؤشر',A.label,B.label,'الفرق (التاني − الأول)'],rows,text,['المقارنة بالأرقام المسجلة في كل نطاق، من غير تعديل لاختلاف عدد الموظفين أو عدد الأيام.',...(family==='attendance'?['الغياب = أيام الغياب المسجلة (بتتسجل بعد ما اليوم يخلص). النسبة = حضور ÷ (حضور + غياب).']:['المبالغ محسوبة من الكشف، ومش معناها إنها اتصرفت.'])]);
+}
+
+// ───────────── الحضور والتأخير والغياب لكل موظف (وممكن المرتبات معاهم) ─────────────
+export function summaryAnswer(kind:'attSummary'|'teamSummary',bundle:ReportBundle,plan:AskPlan,s:Snapshot):AskAnswer{
+ const c=context(bundle,plan,s),cur=c.s.company.policy.currency;
+ const pay=new Map<string,(string|number)[]>();
+ if(kind==='teamSummary'){const a=answerAskQuestion(bundle,{...plan,kind:'payroll',metric:'net',status:'all'});if(a.ok)for(const r of a.report.rows)pay.set(String(r[0]),r)}
+ const rows=c.employees.filter(e=>!e.attendanceExempt||kind==='teamSummary').map(e=>{const x=stats(c,e,plan.from,plan.to);const early=c.records.filter(r=>r.employeeId===e.id&&r.day>=plan.from&&r.day<=plan.to&&r.inTime&&r.outTime&&((r.earlyMinutes||0)>0||r.early)).length;const base=[e.name,branchName(c,e),x.present,x.absent,x.late,x.lateMin,early,x.leave];
+  if(kind==='teamSummary'){const p=pay.get(e.name);base.push(p?Number(p[4])+Number(p[5]):0,p?Number(p[8]):0)}return base});
+ rows.sort((a,b)=>Number(b[3])-Number(a[3])||Number(b[5])-Number(a[5]));
+ const tot=(i:number)=>rows.reduce((x,r)=>x+(Number(r[i])||0),0);
+ const worstAbs=rows.filter(r=>Number(r[3])>0).slice(0,3).map(r=>r[0]+' ('+num(Number(r[3]))+')'),worstLate=[...rows].sort((a,b)=>Number(b[5])-Number(a[5])).filter(r=>Number(r[5])>0).slice(0,3).map(r=>r[0]+' ('+num(Number(r[5]))+' دقيقة)');
+ let text='الإجمالي: '+num(tot(2))+' يوم حضور، '+num(tot(3))+' يوم غياب، '+num(tot(4))+' مرة تأخير ('+num(tot(5))+' دقيقة)، و'+num(tot(6))+' مرة انصراف بدري.';
+ if(worstAbs.length)text+=' أكتر غياب: '+worstAbs.join('، ')+'.';if(worstLate.length)text+=' أكتر تأخير: '+worstLate.join('، ')+'.';
+ if(kind==='teamSummary')text+=' صافي المرتبات '+money(tot(9),cur)+'، والخصومات والأقساط '+money(tot(8),cur)+'.';
+ const headers=['الموظف','الفرع','أيام الحضور','أيام الغياب','مرات التأخير','دقايق التأخير','انصراف بدري','إجازة/مأمورية',...(kind==='teamSummary'?['الخصومات والأقساط','صافي المرتب']:[])];
+ return answer(c,kind==='teamSummary'?'الحضور والمرتبات لكل موظف':'الحضور والتأخير والغياب لكل موظف',headers,rows,text,['الغياب = أيام الغياب المسجلة. التأخير اللي اتلغى خصمه مش محسوب.',...(kind==='teamSummary'?['المرتبات من كشف الشهر، ومش معناها إنها اتصرفت.']:[])],[{label:'أيام الغياب',value:tot(3)},{label:'مرات التأخير',value:tot(4)},{label:'دقايق التأخير',value:tot(5)}]);
+}
