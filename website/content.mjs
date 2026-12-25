@@ -64,7 +64,7 @@ export const content = {
           points: ['مين بيتأخر أكتر، وفي أنهي فرع', 'تكلفة الأوفر تايم والخصومات', '«اسأل حضوري»: اسأل بالعربي وخد الإجابة من أرقامك'] },
         { when: 'طول السنة', title: 'شؤون الموظفين', img: 'employees',
           text: 'ملف كامل لكل موظف، من أول يوم لحد نهاية الخدمة.',
-          points: ['ملفات ومستندات، وعُهد، وتقييمات', 'توظيف بصفحة وظايف لشركتك', 'السلامة وإصابات العمل', 'حاسبة نهاية الخدمة على قانون العمل الجديد', 'لائحة الشركة، والموظف بيأكد إنه قراها'] },
+          points: ['ملفات ومستندات، وعُهد، وتقييمات', 'توظيف بصفحة وظايف لشركتك', 'السلامة وإصابات العمل', 'حاسبة نهاية الخدمة حسب سياسة شركتك', 'لائحة الشركة، والموظف بيأكد إنه قراها'] },
       ],
     },
     all: {
@@ -188,7 +188,7 @@ export const content = {
           points: ['Who is late most, and in which branch', 'The cost of overtime and deductions', '“Ask Hodoory”: ask in Arabic and get answers from your own numbers'] },
         { when: 'All year', title: 'People', img: 'employees',
           text: 'A complete file for every employee, from the first day to the end of service.',
-          points: ['Files, documents, custody and reviews', 'Hiring with a careers page for your company', 'Safety and work injuries', 'End-of-service calculator under the new Labour Law', 'Company handbook with read confirmations'] },
+          points: ['Files, documents, custody and reviews', 'Hiring with a careers page for your company', 'Safety and work injuries', 'End-of-service calculator on your company policy', 'Company handbook with read confirmations'] },
       ],
     },
     all: {

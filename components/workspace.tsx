@@ -224,7 +224,7 @@ return <div className={'app theme-'+c.theme}dir={lang==='ar'?'rtl':'ltr'}><Brows
 {currentTab==='reviews'&&!review&&!preview&&<ReviewChain key={c.id} s={state} ar={lang==='ar'} refresh={()=>refresh(c.id,month)}/>}
 {currentTab==='regulations'&&<Panel title={t('regulations')}><div className="handbook">{lang==='ar'?c.regulationsAr:c.regulationsEn||c.regulationsAr}</div><button className="button primary"onClick={()=>doRun({type:'regulations.read'})}><CheckCheck size={17}/>{t('readHandbook')}</button></Panel>}
 {currentTab==='help'&&<HelpCenter lang={lang}role={owner?'owner':hr?'hr':manager?'manager':'employee'}openTab={x=>changeTab(x as Tab)}openChat={(owner||hr)&&!platform&&!preview?()=>setChatOpen(true):undefined}hrDesk={c.plan==='premium'}/>}
-{currentTab==='endService'&&(owner||hr)&&<EndService lang={lang}state={state}/>}
+{currentTab==='endService'&&(owner||hr)&&<EndService lang={lang}state={state}review={review}/>}
 {currentTab==='safety'&&(owner||hr||manager)&&<Safety lang={lang}state={state}review={review||preview}/>}
 {currentTab==='privacy'&&<DataPrivacy lang={lang}tenantId={c.id}company={c.name}owner={owner}hr={hr}hasEmployee={!!state.me.employeeId}review={review}/>}
 {currentTab==='audit'&&owner&&<Panel title={t('audit')}><div className="table-scroll"><table><thead><tr><th>{t('date')}</th><th>{t('name')}</th><th>{t('details')}</th></tr></thead><tbody>{state.audit.map(a=><tr key={a.id}><td>{new Date(a.at).toLocaleString(lang==='ar'?'ar-EG':'en-GB')}</td><td>{a.actor}</td><td>{a.event}</td></tr>)}</tbody></table></div></Panel>}

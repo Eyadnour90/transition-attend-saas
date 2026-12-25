@@ -227,6 +227,7 @@
 "public.hodoory_employee_file(p_tenant uuid, p_employee uuid)":"a1b263ec7ff15d3d331f11db0c49f7c30600847443810160d5ac0a3b5f4ab89a",
 "public.hodoory_employee_import(p_tenant uuid, p_rows jsonb)":"5c3533f7ce173259c08d9f0198a22e27b5d613952376fe3711179d8900da2a4b",
 "public.hodoory_employee_routes()":"87e4761345cfded9de08d81cfef8611ca5c1afaa7dced3c5012cf822beeebaf9",
+"public.hodoory_end_service(t uuid, p_action text, p_body jsonb)":"15210b3be4fcb762d2a6ed529a34a83d7bc6efe5944f0b318693ad8961d28468",
 "public.hodoory_enrollment_service(p_action text, p_body jsonb)":"85b0262fd8acb32eaa122780b72df9b3e9cca16b325f9862eabbcd38858f4ab0",
 "public.hodoory_files_service(p_action text, p_body jsonb)":"148821e3ea87692a343d3672c3b5a303946dce6b37f2df1728dc6d9f4e7c3b60",
 "public.hodoory_finance_access(t uuid, m text)":"ee16b8da87e35f699fbccadf195241212738b32dd7e5390673a00bc02e017768",

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {rebuild} from '../scripts/db-rebuild.mjs';
 import {readGrid,toDays,autoMatch,plan,textGrid,parseTime,slashOrder,timesIn} from '../lib/device-import.ts';
-import {endOfService} from '../lib/end-service.ts';
+import {endOfService,normalizeEndPolicy} from '../lib/end-service.ts';
 import {helpFor,HELP_ITEMS} from '../lib/help.ts';
 
 test('device times and dates', () => {
@@ -54,20 +54,38 @@ test('daily sheet with in/out and a multi-time cell, CSV and attlog.dat', () => 
   assert.deepEqual(textGrid('"a, b",c\n'), [['a, b', 'c']]);
 });
 
-test('end of service estimate', () => {
+test('end of service follows the company policy', () => {
+  // القيم الافتراضية
   const r = endOfService({start: '2020-01-01', end: '2025-12-31', wage: 9000, reason: 'unjustified', noticeDays: 0, leaveDays: 10, unpaidDays: 5, extras: 0, deductions: 1000});
   assert.equal(r.years, 6); assert.equal(r.months, 0); assert.equal(r.days, 0);
   const by = Object.fromEntries(r.lines.map(l => [l.key, l.amount]));
   assert.equal(by.unpaid, 1500); assert.equal(by.leave, 3000); assert.equal(by.notice, 27000);
-  assert.ok(Math.abs(by.compensation - 9000 * 2 * r.serviceYears) < 1);
+  assert.ok(Math.abs(by.gratuity - 9000 * 2 * r.serviceYears) < 1);
   assert.equal(by.deductions, -1000);
-  assert.equal(r.total, Math.round((1500 + 3000 + 27000 + by.compensation - 1000) * 100) / 100);
+  assert.equal(r.total, Math.round((1500 + 3000 + 27000 + by.gratuity - 1000) * 100) / 100);
+  assert.ok(!r.warnings.some(w => /م\. \d|قانون|محامي/.test(w.ar)), 'no law articles or lawyer notes');
   const res = endOfService({start: '2024-03-01', end: '2026-12-22', wage: 6000, reason: 'resignation', noticeDays: 0, leaveDays: 0, unpaidDays: 0, extras: 0, deductions: 0});
-  assert.equal(res.total, 0);
-  assert.ok(res.warnings.some(w => w.ar.includes('مكتب العمل')));
+  assert.equal(res.total, 0); assert.ok(res.warnings.some(w => w.ar.includes('7 يوم عمل')));
   const fixed = endOfService({start: '2023-01-01', end: '2026-12-22', wage: 6000, reason: 'fixed_term_employer', noticeDays: 0, leaveDays: 0, unpaidDays: 0, extras: 0, deductions: 0});
-  assert.ok(!fixed.lines.some(l => l.key === 'fixed') && fixed.warnings.some(w => w.ar.includes('5 سنين')));
+  assert.ok(!fixed.lines.some(l => l.key === 'gratuity') && fixed.warnings.some(w => w.ar.includes('بعد 5 سنين')));
   assert.throws(() => endOfService({start: '2026-02-01', end: '2026-01-01', wage: 1, reason: 'resignation', noticeDays: 0, leaveDays: 0, unpaidDays: 0, extras: 0, deductions: 0}), /DATES/);
+
+  // سياسة شركة: الأجر ÷ 26، إجازات بحد 15 يوم، مكافأة استقالة نص شهر لحد 5 سنين وشهر بعدها بنسبة 50٪ وبعد سنتين، وخصم إخطار الاستقالة الناقص
+  const policy = normalizeEndPolicy({divisor: 26, leaveCap: 15, noticeDays: 60, resignNoticeDays: 30, resignDeduct: true, payDays: 0, note: 'بتتصرف مع مرتب آخر الشهر',
+    rules: {resignation: {rateFirst: 0.5, threshold: 5, rateAfter: 1, minYears: 2, percent: 50, notice: false}}});
+  const q = endOfService({start: '2018-01-01', end: '2025-12-31', wage: 7800, reason: 'resignation', noticeDays: 10, leaveDays: 20, unpaidDays: 0, extras: 0, deductions: 0}, policy);
+  const qb = Object.fromEntries(q.lines.map(l => [l.key, l.amount]));
+  assert.equal(q.daily, 300); assert.equal(qb.leave, 15 * 300);
+  assert.ok(Math.abs(qb.gratuity - 7800 * (5 * 0.5 + 3 * 1) * 0.5) < 1); // 8 سنين
+  assert.equal(qb.resign_notice, -20 * 300); assert.equal(qb.notice, undefined);
+  assert.ok(q.warnings.some(w => w.ar === 'بتتصرف مع مرتب آخر الشهر') && !q.warnings.some(w => w.ar.includes('يوم عمل')));
+  const early = endOfService({start: '2025-01-01', end: '2025-12-31', wage: 7800, reason: 'resignation', noticeDays: 30, leaveDays: 0, unpaidDays: 0, extras: 0, deductions: 0}, policy);
+  assert.ok(!early.lines.some(l => l.key === 'gratuity') && early.warnings.some(w => w.ar.includes('بعد 2 سنين')));
+  const noLeave = endOfService({start: '2025-01-01', end: '2025-12-31', wage: 3000, reason: 'employer_notice', noticeDays: 60, leaveDays: 9, unpaidDays: 0, extras: 0, deductions: 0}, normalizeEndPolicy({leavePayout: false, noticeDays: 60}));
+  assert.ok(!noLeave.lines.some(l => l.key === 'leave' || l.key === 'notice'));
+  // القيم الغلط بتتظبط
+  const fixedUp = normalizeEndPolicy({divisor: 0, leaveCap: -4, rules: {unjustified: {percent: 400}}});
+  assert.equal(fixedUp.divisor, 1); assert.equal(fixedUp.leaveCap, 0); assert.equal(fixedUp.rules.unjustified.percent, 100); assert.equal(fixedUp.rules.unjustified.rateFirst, 2);
 });
 
 test('help content per role', () => {
