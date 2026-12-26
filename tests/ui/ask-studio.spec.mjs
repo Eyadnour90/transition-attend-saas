@@ -21,10 +21,10 @@ test('Arabic analysis and chart, follow-up, history and question splitting',asyn
  const ask=async q=>{await page.locator('#hodoory-question').fill(q);await page.locator('.ask-composer button[type=submit]').click()};
  await ask('ملخص الصباح');
  await expect(page.locator('.ask-response').last()).toContainText('ملخص الصباح',{timeout:30000});
- await page.getByText('رسم ومقارنة',{exact:true}).first().click();await expect(page.getByLabel('مقياس الرسم')).toBeVisible();
+ await page.locator('.ask-more>summary').first().click();await page.getByText('رسم ومقارنة',{exact:true}).first().click();await expect(page.getByLabel('مقياس الرسم')).toBeVisible();
  await ask('مين حضر النهارده؟ مين غاب امبارح؟');
  await expect(page.locator('.ask-response')).toHaveCount(3,{timeout:30000});
- await page.getByText('اختصر الإجابة',{exact:true}).last().click();await expect(page.getByText('اشرح بالتفصيل',{exact:true})).toBeVisible();
+ await expect(page.locator('.ask-turn').last().locator('.ask-more table').first()).toBeHidden();await page.locator('.ask-turn').last().locator('.ask-more>summary').click();await expect(page.locator('.ask-turn').last().locator('.ask-more table').first()).toBeVisible();
  await page.getByText(/المحادثات المحفوظة/).first().click();await page.getByText('حفظ أسئلة المحادثة',{exact:true}).click();await expect(page.getByText('تم حفظ الأسئلة فقط.')).toBeVisible();
 });
 test('mixed dialect, closed-scope analytics and multiple month payroll',async({page})=>{
