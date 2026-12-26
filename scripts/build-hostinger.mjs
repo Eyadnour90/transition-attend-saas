@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 // These values are deliberately public and are compiled into the browser bundle.
@@ -13,4 +13,9 @@ if (config.NEXT_PUBLIC_SUPABASE_URL !== 'https://pemnpcomfhlbflxkaiur.supabase.c
 const result = spawnSync('npm', ['run', 'build'], {
   env: { ...process.env, ...config, NEXT_TELEMETRY_DISABLED: '1' }, stdio: 'inherit',
 });
+if (result.status === 0) {
+  // Hashed build files never change, so browsers may keep them for a year.
+  writeFileSync(new URL('../out/_next/static/.htaccess', import.meta.url),
+    '<IfModule mod_headers.c>\nHeader set Cache-Control "public, max-age=31536000, immutable"\n</IfModule>\n');
+}
 process.exit(result.status ?? 1);
