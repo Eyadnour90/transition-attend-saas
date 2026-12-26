@@ -13,3 +13,5 @@
 @keyframes askMic{50%{box-shadow:0 0 0 6px rgba(168,130,43,.18)}}
 @media(prefers-reduced-motion:reduce){.ask-mic.on{animation:none}}
 .ask-voice-consent{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex-basis:100%;font-size:14px;line-height:1.7;background:#fbf6e8;border:1px solid #ecdcae;border-radius:12px;padding:8px 12px}
+
+.ask-turn{scroll-margin-top:96px}
