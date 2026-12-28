@@ -5,7 +5,7 @@ test('conversational Arabic uses actual attendance, follow-up and safe clarifica
  async function send(q){await input.fill(q);await page.locator('.ask-composer button[type=submit]').click()}
  await send('أنا براجع الأرقام قبل الاجتماع ومحتاج أعرف مين جه بعد معاده النهارده؟');
  await expect(page.locator('.ask-response').last()).toContainText('الموظفين المطابقين');
- await page.locator('.ask-choices').getByText('اتأخروا قد إيه؟',{exact:true}).click();
+ await send('اتأخروا قد إيه؟');
  await expect(page.locator('.ask-response').last()).toContainText('دقائق التأخير');
  // «مين مجاش» بقت بتتجاوب: مين لسه ماسجلش حضور، ومين في إجازة، والغياب المسجل
  await send('مين مجاش؟');await expect(page.locator('.ask-understood').last()).toContainText('لسه ماسجلش');await expect(page.locator('.ask-response').last()).toContainText('حضروا');
