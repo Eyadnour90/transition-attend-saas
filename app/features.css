@@ -90,3 +90,10 @@
  .end-rules td::before{content:attr(data-l)}
  .end-rules input[type=number]{width:100%}
 }
+
+/* Password change link (owner/HR, employee file) */
+.reset-link{margin:0 0 16px}
+.reset-link-box{border:1px solid rgba(168,130,43,.35);background:#fbf8ef;border-radius:14px;padding:14px;display:grid;gap:10px;max-width:640px}
+.reset-link-box p{margin:0;font-size:14px;color:#4a4a42}
+.reset-link-box input{width:100%;direction:ltr;font-size:13px;padding:10px;border:1px solid #ddd6c4;border-radius:10px;background:#fff}
+.reset-link-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

@@ -2,7 +2,7 @@
 import{requestRecovery,requireCompanyRecovery}from'../lib/account-entry';
 import{signInWithTransition}from'../lib/transition';
 
-import{useEffect,useState}from'react';
+import{useEffect,useRef,useState}from'react';
 import{Globe,LoaderCircle,Building2}from'lucide-react';
 import Workspace from'./workspace';
 import Brand,{BrowserBrand}from'./brand';
@@ -21,8 +21,9 @@ export default function CompanyPortal(){
   const say=(ar:string,en:string)=>lang==='ar'?ar:en;
   async function refreshPortal(){const client=getClient();if(!client)throw Error('NOT_CONNECTED');if(id){const result=await readRequest(signal=>client.functions.invoke('company-portal',{body:{action:'branding',tenantId:id},signal}));if(result.error||!result.data?.id)throw Error('COMPANY_NOT_FOUND');setBrand(result.data);setError('')}else{const result=await readRequest(signal=>client.rpc('hodoory_employee_routes').abortSignal(signal));if(result.error)throw result.error;setChoices(result.data||[])}}
   async function claim(tenantId:string,name?:string){const c=getClient();if(!c)throw Error('NOT_CONNECTED');const{data,error}=await c.auth.getUser();if(error||!data.user?.email_confirmed_at)throw Error('VERIFY_EMAIL_FIRST');const result=await c.rpc('hodoory_employee_claim',{p_tenant:tenantId,p_name:name||null});if(result.error)throw result.error;const initial=await verify(tenantId,data.user.id);localStorage.setItem('hodoory-company-last',tenantId);if(initial.state==='open')setOpen(true);else setBinding({user:data.user.id,initial});setError('');}
+  const resetToken=useRef('');
   useEffect(()=>{
-    let active=true;const client=getClient(),params=new URLSearchParams(location.search),slug=slugFromPath(location.pathname),recover=params.get('mode')==='recovery';let tenant=params.get('id')||'';
+    let active=true;const client=getClient(),params=new URLSearchParams(location.search),slug=slugFromPath(location.pathname),recover=params.get('mode')==='recovery'||!!params.get('reset');let tenant=params.get('id')||'';const linkToken=params.get('reset')||'';if(linkToken){resetToken.current=linkToken;params.delete('reset');history.replaceState(null,'',location.pathname+(params.toString()?'?'+params.toString():''))}
     if('serviceWorker'in navigator)void navigator.serviceWorker.register('/sw.js').catch(()=>{});const saved=localStorage.getItem('attend-lang');if(saved==='en')setLang('en');if(recover)setMode('recovery');
     async function load(){try{
       if(!client)throw Error('NOT_CONNECTED');
@@ -43,14 +44,15 @@ export default function CompanyPortal(){
   async function submit(event:React.FormEvent<HTMLFormElement>){event.preventDefault();if(busy||!brand)return;const d=Object.fromEntries(new FormData(event.currentTarget)),email=String(d.email||'').trim().toLowerCase(),name=String(d.name||'').trim(),c=getClient();setBusy(true);setError('');setMessage('');try{
     if(!c)throw Error('NOT_CONNECTED');
     if(mode==='recovery'){
-      if(d.password!==d.confirm)throw Error('PASSWORD_MISMATCH');if(!strongPassword(String(d.password)))throw Error('WEAK_PASSWORD');const user=await c.auth.getUser();if(user.error||!user.data.user)throw Error('RECOVERY_REQUIRED');
+      if(d.password!==d.confirm)throw Error('PASSWORD_MISMATCH');if(!strongPassword(String(d.password)))throw Error('WEAK_PASSWORD');if(resetToken.current){const v=await c.auth.verifyOtp({token_hash:resetToken.current,type:'recovery'});if(v.error)throw Error('LINK_EXPIRED');resetToken.current=''}const user=await c.auth.getUser();if(user.error||!user.data.user)throw Error('RECOVERY_REQUIRED');
       await requireCompanyRecovery(c,id);const result=await c.auth.updateUser({password:String(d.password)});if(result.error)throw result.error;history.replaceState(null,'',companyPath(id));setMode('login');await claim(id);return;
     }
-    const gate=await c.functions.invoke('company-portal',{body:{action:'eligibility',tenantId:id,email}});if(gate.error)throw Error('PORTAL_UNAVAILABLE');
     if(mode==='reset'){
-      if(gate.data?.allowed){saveCompanyReturn(id);await requestRecovery(email,location.origin,id);}
-      setMessage(say('لو الإيميل مضاف للشركة وله حساب، هتوصلك رسالة استعادة من حضوري.','If this email belongs to an account in this company, Hodoory will send a recovery email.'));return;
+      const staff=await c.functions.invoke('company-portal',{body:{action:'recovery',tenantId:id,email}});if(staff.error)throw Error('PORTAL_UNAVAILABLE');
+      if(staff.data?.staff){saveCompanyReturn(id);await requestRecovery(email,location.origin,id);}
+      setMessage(say('لو إنت مالك الشركة أو من الموارد البشرية، هيوصلك إيميل استعادة من حضوري. لو إنت موظف، اطلب رابط تغيير كلمة المرور من الموارد البشرية.','If you are the company owner or in HR, Hodoory will e-mail you a recovery link. Employees: ask HR for a password change link.'));return;
     }
+    const gate=await c.functions.invoke('company-portal',{body:{action:'eligibility',tenantId:id,email}});if(gate.error)throw Error('PORTAL_UNAVAILABLE');
     if(!gate.data?.allowed)throw Error('EMPLOYEE_NOT_ALLOWED');
     if(mode==='activate'){
       if(d.password!==d.confirm)throw Error('PASSWORD_MISMATCH');if(!strongPassword(String(d.password)))throw Error('WEAK_PASSWORD');if(name.length<1||name.length>100)throw Error('INVALID_NAME');saveCompanyReturn(id,name);
@@ -59,7 +61,7 @@ export default function CompanyPortal(){
       setMessage(say('راجع بريدك وأكّد ملكية الإيميل لإكمال التفعيل. لو عندك حساب بالفعل، استخدم تسجيل الدخول أو نسيت كلمة المرور.','Check your inbox and confirm your email to finish activation. If you already have an account, sign in or reset your password.'));return;
     }
     const result=await signInWithTransition(c,email,String(d.password));if(result.error)throw result.error;await claim(id);
-  }catch(reason){const code=reason instanceof Error?reason.message:String((reason as{message?:string})?.message||'');setError(code==='EMPLOYEE_NOT_ALLOWED'?say('الإيميل ده مش مضاف للشركة أو حساب الموظف معطّل. راجع الأدمن.','This email is not listed or the employee is inactive. Contact your administrator.'):code==='PASSWORD_MISMATCH'?say('كلمتا المرور غير متطابقتين.','Passwords do not match.'):code==='WEAK_PASSWORD'?say('كلمة المرور لازم تكون 10 أحرف على الأقل وفيها حرف كبير وحرف صغير بالإنجليزي ورقم ورمز.','The password needs at least 10 characters with an uppercase letter, a lowercase letter, a number and a symbol.'):code==='VERIFY_EMAIL_FIRST'?say('أكّد إيميلك من الرسالة أولًا، وبعدها سجّل دخولك.','Confirm your email first, then sign in.'):say('تعذر إكمال الخطوة. راجع البيانات أو رابط الاستعادة وحاول مرة أخرى.','Unable to complete this step. Check your details or recovery link and retry.'))}finally{setBusy(false)}}
+  }catch(reason){const code=reason instanceof Error?reason.message:String((reason as{message?:string})?.message||'');setError(code==='LINK_EXPIRED'?say('الرابط ده انتهى (صالح ساعة ولمرة واحدة). اطلب رابط جديد من الموارد البشرية.','This link has expired (it works once, for one hour). Ask HR for a new link.'):code==='EMPLOYEE_NOT_ALLOWED'?say('الإيميل ده مش مضاف للشركة أو حساب الموظف معطّل. راجع الأدمن.','This email is not listed or the employee is inactive. Contact your administrator.'):code==='PASSWORD_MISMATCH'?say('كلمتا المرور غير متطابقتين.','Passwords do not match.'):code==='WEAK_PASSWORD'?say('كلمة المرور لازم تكون 10 أحرف على الأقل وفيها حرف كبير وحرف صغير بالإنجليزي ورقم ورمز.','The password needs at least 10 characters with an uppercase letter, a lowercase letter, a number and a symbol.'):code==='VERIFY_EMAIL_FIRST'?say('أكّد إيميلك من الرسالة أولًا، وبعدها سجّل دخولك.','Confirm your email first, then sign in.'):say('تعذر إكمال الخطوة. راجع البيانات أو رابط الاستعادة وحاول مرة أخرى.','Unable to complete this step. Check your details or recovery link and retry.'))}finally{setBusy(false)}}
   if(open)return <Workspace review={false}tenantId={id}/>;
   if(binding)return <Gate {...binding} t={id} ar={lang==='ar'} open={()=>setOpen(true)}/>;
   const title=mode==='activate'?say('تفعيل حساب جديد','Activate your account'):mode==='reset'?say('نسيت كلمة المرور؟','Forgot your password?'):mode==='recovery'?say('اختار كلمة مرور جديدة','Choose a new password'):say('أهلًا بعودتك','Welcome back');

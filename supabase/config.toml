@@ -27,3 +27,5 @@ verify_jwt = false
 verify_jwt = true
 [functions.careers-cv]
 verify_jwt = false
+[functions.reset-link]
+verify_jwt = true
