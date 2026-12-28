@@ -16,7 +16,7 @@ import './permissions.css';
 import './reports.css';
 import './chat.css';
 import {AppDeviceProvider} from '../components/app-actions';
-export const metadata:Metadata={title:'Hodoory | حضوري',description:'Attendance, payroll and people — built around your company.',manifest:'/hodoory-install-v2.webmanifest',icons:{icon:[{url:'/favicon.ico?v=hodoory-brand-1',sizes:'any'},{url:'/favicon.png?v=hodoory-brand-1',type:'image/png',sizes:'48x48'}],apple:'/brand/hodoory-install-apple-v2.png'},appleWebApp:{capable:true,statusBarStyle:'default',title:'حضوري'}};
+export const metadata:Metadata={metadataBase:new URL('https://app.hodoory.com'),title:'Hodoory | حضوري',description:'حضوري: الحضور والإجازات والمرتبات لشركتك · Attendance, payroll and people — built around your company.',openGraph:{type:'website',siteName:'حضوري Hodoory',title:'حضوري | Hodoory',description:'الحضور والإجازات والمرتبات لشركتك في مكان واحد.',locale:'ar_EG',images:[{url:'/og-hodoory.jpg?v=1',width:1200,height:630,alt:'حضوري Hodoory'}]},twitter:{card:'summary_large_image',title:'حضوري | Hodoory',description:'الحضور والإجازات والمرتبات لشركتك في مكان واحد.',images:['/og-hodoory.jpg?v=1']},manifest:'/hodoory-install-v2.webmanifest',icons:{icon:[{url:'/favicon.ico?v=hodoory-brand-1',sizes:'any'},{url:'/favicon.png?v=hodoory-brand-1',type:'image/png',sizes:'48x48'}],apple:'/brand/hodoory-install-apple-v2.png'},appleWebApp:{capable:true,statusBarStyle:'default',title:'حضوري'}};
 // Rescue: if the app code fails to load or the app has not started within 12s,
 // reload once with a fresh copy; if that happens again within 90s, show a clear screen.
 const RESCUE=`(function(){var W=window,K='hodoory-rescue',done=false;
