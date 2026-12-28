@@ -1,6 +1,7 @@
 import{admin,cors,response,url,user}from'../_shared/runtime.ts';
 import{managedClientIp}from'../_shared/tour-handler.ts';
 import{verifyTransitionPassword}from'../_shared/transition-password.ts';
+import bcrypt from'npm:bcryptjs@2.4.3';
 Deno.serve(async request=>{
  if(request.method==='OPTIONS')return new Response(null,{headers:cors(request)});
  if(request.method!=='POST')return response(request,{error:'METHOD_NOT_ALLOWED'},405);
@@ -41,7 +42,7 @@ Deno.serve(async request=>{
  const valid=await verifyTransitionPassword(body.password,row?.salt||'invalid-transition-salt',row?.passwordHash||'invalid-transition-hash');
  if(!row||!valid)return response(request,{error:'INVALID_CREDENTIALS'},401);
  const lease=await rpc('lease',{employeeId:row.employeeId});if(!lease)return response(request,{error:'RETRY_LOGIN'},409);
- const changed=await client.auth.admin.updateUserById(row.userId,{password:body.password});if(changed.error){await rpc('release',{employeeId:row.employeeId,lease});throw Error('LOGIN_UNAVAILABLE')}
+ const changed=await client.auth.admin.updateUserById(row.userId,{password_hash:await bcrypt.hash(body.password,10)});if(changed.error){await rpc('release',{employeeId:row.employeeId,lease});throw Error('LOGIN_UNAVAILABLE')}
  await rpc('complete',{employeeId:row.employeeId,lease});return response(request,{ok:true});
  }catch(error){return response(request,privileged?{error:'TRANSFER_FAILED',detail:String((error as{message?:string})?.message||'UNAVAILABLE')}:{error:'LOGIN_UNAVAILABLE'},503)}
 });
