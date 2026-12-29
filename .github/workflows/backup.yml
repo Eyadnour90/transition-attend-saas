@@ -1,6 +1,6 @@
 name: Daily database backup
 
-# Every night: a full copy of the Hodoory database, encrypted, kept 30 days in the private R2 bucket (db-backups/).
+# Every night: a full copy of the Hodoory database, encrypted, kept in the private R2 bucket (db-backups/), only the 2 newest copies.
 # Every copy is restored into a throwaway database right after, and its row counts are checked against the live data,
 # so a backup that can't be restored fails the run (and GitHub e-mails the repo owner).
 # Secrets (added by Eyad in GitHub > Settings > Secrets and variables > Actions):
@@ -107,7 +107,7 @@ jobs:
           ls -lh "hodoory-$STAMP.dump.gpg"
 
       # Stored in the private R2 bucket (db-backups/), never as a GitHub artifact while the repo is public.
-      - name: Upload to R2 (private) and keep 30 days
+      - name: Upload to R2 (private), keep the 2 newest
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
@@ -121,8 +121,8 @@ jobs:
           aws s3 cp "hodoory-$STAMP.dump.gpg" "s3://$R2_BUCKET/db-backups/hodoory-$STAMP.dump.gpg" --endpoint-url "$R2_ENDPOINT" --only-show-errors
           aws s3 ls "s3://$R2_BUCKET/db-backups/hodoory-$STAMP.dump.gpg" --endpoint-url "$R2_ENDPOINT" | grep -q "hodoory-$STAMP" || { echo "::error::upload not found on R2"; exit 1; }
           echo "Stored on R2: db-backups/hodoory-$STAMP.dump.gpg"
-          CUTOFF=$(date -u -d '30 days ago' +%Y-%m-%d)
-          aws s3 ls "s3://$R2_BUCKET/db-backups/" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' | while read f; do
-            d=$(echo "$f" | sed -n 's/^hodoory-\([0-9-]\{10\}\)_.*/\1/p')
-            if [ -n "$d" ] && [ "$d" \< "$CUTOFF" ]; then aws s3 rm "s3://$R2_BUCKET/db-backups/$f" --endpoint-url "$R2_ENDPOINT" --only-show-errors && echo "removed old $f"; fi
+          # Keep only the 2 newest copies (R2 also holds the companies' files, so no pile-up).
+          aws s3 ls "s3://$R2_BUCKET/db-backups/" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' | grep '^hodoory-.*\.dump\.gpg$' | sort -r | tail -n +3 | while read f; do
+            aws s3 rm "s3://$R2_BUCKET/db-backups/$f" --endpoint-url "$R2_ENDPOINT" --only-show-errors && echo "removed old $f"
           done
+          echo "Copies on R2 now:"; aws s3 ls "s3://$R2_BUCKET/db-backups/" --endpoint-url "$R2_ENDPOINT"
