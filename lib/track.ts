@@ -20,6 +20,9 @@ export function trackQuiet(on:boolean){quiet=on}
 /** This device belongs to company staff: never track it again. */
 export function markStaffDevice(){set(localStorage,STAFF,'1');quiet=true;queue=[]}
 
+/** Signed-out visitor on a device that is not used by company staff (the only people ads measurement may see). */
+export function marketingVisitor(){return started&&!quiet&&get(localStorage,STAFF)!=='1'}
+
 export function track(t:string,n?:string,m?:Record<string,unknown>,force=false){
   if(!started||(quiet&&!force))return;
   const e:Ev={t,p:location.pathname.slice(0,200)};if(n)e.n=String(n).slice(0,80);if(m)e.m=m;queue.push(e);

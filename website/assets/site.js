@@ -61,9 +61,37 @@
     setInterval(() => { if (T.q.length || T.dirty) flush(); }, 15000);
     // Pricing seen = interest.
     const pr = $('#pricing');
-    if (pr && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { track('view', 'plans'); io.disconnect(); } }, {threshold: .35}); io.observe(pr); }
+    if (pr && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { track('view', 'plans'); meta('ViewContent', {content_name: 'pricing'}); io.disconnect(); } }, {threshold: .35}); io.observe(pr); }
+  }
+  /* ---------- Meta Pixel + Conversions API: same visitors as our analytics, each event sent twice with one id (Meta keeps one) ---------- */
+  let fbReady = false;
+  const cookie = n => { const m = document.cookie.match('(?:^|; )' + n + '=([^;]*)'); return m ? decodeURIComponent(m[1]) : ''; };
+  function meta(name, data, user) {
+    try {
+      if (!T.on || !/^\d{10,20}$/.test(cfg.pixel || '')) return;
+      if (!fbReady) {
+        fbReady = true;
+        if (!window.fbq) {
+          const n = window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+          window._fbq = n; n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
+          const s = document.createElement('script'); s.async = true; s.src = 'https://connect.facebook.net/en_US/fbevents.js'; document.head.appendChild(s);
+        }
+        window.fbq.disablePushState = true;
+        window.fbq('set', 'autoConfig', false, cfg.pixel); // no automatic button or form collection
+        window.fbq('init', cfg.pixel);
+      }
+      const id = uuid();
+      window.fbq('track', name, data || {}, {eventID: id});
+      const send = () => {
+        let fbc = cookie('_fbc'); const c = new URLSearchParams(location.search).get('fbclid'); if (!fbc && c) fbc = 'fb.1.' + Date.now() + '.' + c;
+        const body = JSON.stringify({event: name, event_id: id, url: location.origin + location.pathname, fbp: cookie('_fbp'), fbc, data: data || {}, user: user || {}}), url = cfg.supa + '/functions/v1/meta-events';
+        if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], {type: 'text/plain'})))) fetch(url, {method: 'POST', body, keepalive: true, headers: {'content-type': 'text/plain'}}).catch(() => {});
+      };
+      if (cookie('_fbp')) send(); else setTimeout(send, 900);
+    } catch {}
   }
   startTracking();
+  meta('PageView');
 
   // Links to the app carry the visitor id, so a signup can be traced back to the ad that brought it.
   function appLinks() {
@@ -158,7 +186,7 @@
         await rpc('hodoory_chat_start', {p: {name: d.name.trim(), phone, email: (d.email || '').trim() || null, body: lines.join('\n').slice(0, 2000), lang: cfg.lang, page: location.pathname, vid: T.vid || store.get('hodoory-vid') || null}});
         form.reset(); $$('input,textarea,fieldset,button', form).forEach(x => { if (x !== btn) x.disabled = true; });
         btn.hidden = true; done.hidden = false; done.focus && done.setAttribute('tabindex', '-1'); done.focus();
-        track('contact_submit', 'contact_form', undefined, true);
+        track('contact_submit', 'contact_form', undefined, true); meta('Lead', {content_name: 'contact_form'}, {email: (d.email || '').trim(), phone});
       } catch (x) { err.textContent = errText(codeOf(x)); btn.disabled = false; btn.textContent = btn.dataset.label; }
     });
   }
@@ -204,7 +232,7 @@
         const r = await rpc('hodoory_chat_start', {p: Object.assign({name: (d.name || '').trim(), body: (d.body || '').trim(), lang: cfg.lang, page: location.pathname, vid: T.vid || store.get('hodoory-vid') || null}, c)});
         saved = {id: r.id, token: r.token, seen: 0}; store.set(KEY, JSON.stringify(saved)); msgs = []; after = 0;
         merge(r.chat && r.chat.messages); render(); loop(); startF.reset();
-        track('chat_start', undefined, undefined, true);
+        track('chat_start', undefined, undefined, true); meta('Lead', {content_name: 'support_chat'}, c);
         $('textarea', sendF).focus();
       } catch (x) { const code = codeOf(x); cerr.textContent = code === 'CONTACT_REQUIRED' ? errText('INVALID_PHONE') : errText(code); }
       finally { busy = false; }

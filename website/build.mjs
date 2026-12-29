@@ -12,6 +12,8 @@ const config = JSON.parse(readFileSync(join(ROOT, '..', '.github', 'production-p
 const SUPA = config.NEXT_PUBLIC_SUPABASE_URL, KEY = config.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 if (!/^https:\/\/[a-z]+\.supabase\.co$/.test(SUPA) || !KEY.startsWith('sb_publishable_')) throw Error('Bad public config');
 
+const META = JSON.parse(readFileSync(join(ROOT, '..', 'config', 'meta.json'), 'utf8')).pixel || '';
+
 rmSync(DIST, {recursive: true, force: true});
 mkdirSync(DIST, {recursive: true});
 cpSync(join(ROOT, 'assets'), join(DIST, 'assets'), {recursive: true});
@@ -122,7 +124,7 @@ function chat(c) {
 }
 
 function shell(c, meta, body) {
-  const cfg = {supa: SUPA, key: KEY, app: APP, lang: c.lang, errors: c.contactPage.errors};
+  const cfg = {pixel: META, supa: SUPA, key: KEY, app: APP, lang: c.lang, errors: c.contactPage.errors};
   return `${head(c, meta)}
 <body>
 ${header(c)}

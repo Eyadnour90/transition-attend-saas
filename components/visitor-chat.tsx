@@ -4,7 +4,7 @@
 import{useEffect,useRef,useState}from'react';
 import{Headphones,LoaderCircle,Send,X}from'lucide-react';
 import{getClient}from'../lib/client';
-import{track,visitorId}from'../lib/track';
+import{track,visitorId}from'../lib/track';import{metaEvent}from'../lib/meta';
 import type{Lang}from'../lib/types';
 
 type Msg={id:number;from:'visitor'|'staff'|'bot';author?:string|null;body:string;at:string};
@@ -56,7 +56,7 @@ export default function VisitorChat({lang}:{lang:Lang}){
     const c=getClient();if(!c){setError(chatErrorText('',ar));return}
     setBusy(true);setError('');
     try{const{data,error:er}=await c.rpc('hodoory_chat_start',{p:{name:d.name,email:d.email,phone:d.phone,body:d.body,lang,vid:visitorId(),page:location.pathname}});if(er)throw er;
-      const s:Saved={id:data.id,token:data.token,seen:0};writeSaved(s);after.current=0;setMsgs([]);merge(data.chat?.messages||[],data.chat?.status);setSaved(s);track('chat_start',undefined,undefined,true)}
+      const s:Saved={id:data.id,token:data.token,seen:0};writeSaved(s);after.current=0;setMsgs([]);merge(data.chat?.messages||[],data.chat?.status);setSaved(s);track('chat_start',undefined,undefined,true);metaEvent('Lead',{content_name:'support_chat'},{email:d.email,phone:d.phone})}
     catch(err){setError(chatErrorText(errCode(err),ar))}finally{setBusy(false)}
   }
   async function send(e:React.FormEvent){
