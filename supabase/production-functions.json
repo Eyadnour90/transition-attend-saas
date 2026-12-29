@@ -169,7 +169,7 @@
 "attend_private.transition_salary_changed()":"875ccdccc58e29738e2876b720cad32976d0534c029cb8db8a86ec2a7cf7fc8b",
 "attend_private.transition_sales_apply(t uuid, mon text, accounts jsonb)":"3a2fda8c579a0c1f98afe705356cb8bb6ed34af676913fd4d0a594ea504f0ae6",
 "attend_private.transition_sales_context(t uuid, mon text)":"a6390b8aa4a92815894991995e31a41bb19e6b97ef2fa1e6db917589d023dded",
-"attend_private.transition_service(action text, body jsonb)":"3db78e217f788d3b3f223b1af5a8a6f2f0a0f7709f3825a7b56db3aef43b3741",
+"attend_private.transition_service(action text, body jsonb)":"aba471f371f1da8440e267266775e79eb27cf63f8412e5b42dad0573d0420878",
 "attend_private.transition_sync(action text, b jsonb)":"d10756feab53ac733d34905d24f904345333ad3fbee6792403f15ecf4c927215",
 "attend_private.trusted(co uuid, who uuid, job text)":"db70aba9fe64ed491b5ae42be7f504a55327987f8356e354ff3b6c400488d1c5",
 "attend_private.unlocked(t uuid, d text)":"aa8aa214a355522f92cddbc184263e478c9b0cb86e7f6a4fa15805e5ea2007f1",
