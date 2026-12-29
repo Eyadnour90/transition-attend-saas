@@ -20,7 +20,8 @@ const ERR:Record<string,[string,string]>={
  FORBIDDEN:['مالكش صلاحية تعمل رابط للحساب ده.','You cannot create a link for this account.'],
 };
 
-export default function ResetLink({state,employee,lang}:{state:Snapshot;employee:Employee;lang:Lang}){
+// compact: a small button for the employees table; the link then opens in a box over the page.
+export default function ResetLink({state,employee,lang,compact=false}:{state:Snapshot;employee:Employee;lang:Lang;compact?:boolean}){
  const ar=lang==='ar',say=(a:string,e:string)=>ar?a:e;
  const[busy,setBusy]=useState(false),[link,setLink]=useState(''),[error,setError]=useState(''),[copied,setCopied]=useState(false);
  async function make(){
@@ -34,17 +35,18 @@ export default function ResetLink({state,employee,lang}:{state:Snapshot;employee
   finally{setBusy(false)}
  }
  const message=say(`أهلًا ${employee.name}، ده رابط تغيير كلمة المرور بتاعك في حضوري. افتحه واكتب كلمة المرور الجديدة مرتين. الرابط شغّال ساعة ولمرة واحدة:\n${link}`,`Hi ${employee.name}, here is your Hodoory password change link. Open it and enter your new password twice. It works once, for one hour:\n${link}`);
- return <div className="reset-link">
-  {!link&&<button type="button"className="button"disabled={busy}onClick={()=>void make()}>{busy?<LoaderCircle size={16}className="spin"/>:<KeyRound size={16}/>}{say('رابط تغيير كلمة المرور','Password change link')}</button>}
-  {link&&<div className="reset-link-box"role="status">
+ const close=()=>{setLink('');setCopied(false);setError('')};
+ return <div className={compact?'reset-link compact':'reset-link'}>
+  {(!link||compact)&&<button type="button"className={compact?'button small':'button'}disabled={busy}onClick={()=>void make()}>{busy?<LoaderCircle size={16}className="spin"/>:<KeyRound size={16}/>}{compact?say('رابط الباسورد','Password link'):say('رابط تغيير كلمة المرور','Password change link')}</button>}
+  {link&&<div className={compact?'reset-link-layer':''}onClick={compact?e=>{if(e.target===e.currentTarget)close()}:undefined}><div className="reset-link-box"role="status">
    <p>{say(`الرابط ده لـ ${employee.name} بس، وشغّال ساعة ولمرة واحدة. ابعته له على واتساب.`,`This link is for ${employee.name} only. It works once, for one hour. Send it on WhatsApp.`)}</p>
    <input readOnly value={link}aria-label={say('رابط تغيير كلمة المرور','Password change link')}onFocus={e=>e.currentTarget.select()}/>
    <div className="reset-link-actions">
     <button type="button"className="button"onClick={()=>{void navigator.clipboard?.writeText(link).then(()=>setCopied(true)).catch(()=>{})}}>{copied?<Check size={16}/>:<Copy size={16}/>}{copied?say('اتنسخ','Copied'):say('نسخ الرابط','Copy link')}</button>
     <a className="button primary"href={'https://wa.me/?text='+encodeURIComponent(message)}target="_blank"rel="noopener noreferrer"><MessageCircle size={16}/>{say('ابعت على واتساب','Send on WhatsApp')}</a>
-    <button type="button"className="text-button"onClick={()=>{setLink('');setCopied(false)}}>{say('قفل','Close')}</button>
+    <button type="button"className="text-button"onClick={close}>{say('قفل','Close')}</button>
    </div>
-  </div>}
-  {error&&<p className="form-error"role="alert">{error}</p>}
+  </div></div>}
+  {error&&(compact?<div className="reset-link-layer"onClick={e=>{if(e.target===e.currentTarget)close()}}><div className="reset-link-box"role="alert"><p className="form-error">{error}</p><button type="button"className="text-button"onClick={close}>{say('قفل','Close')}</button></div></div>:<p className="form-error"role="alert">{error}</p>)}
  </div>;
 }
