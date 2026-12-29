@@ -1,5 +1,5 @@
 import{test,before,after}from'node:test';import assert from'node:assert/strict';import{createHmac}from'node:crypto';
-import{verifyPaymob,paymobCanonical,normalizePaymob,checkoutUrl,intentionBody}from'../supabase/functions/_shared/paymob.ts';
+import{verifyPaymob,paymobCanonical,normalizePaymob,checkoutUrl,intentionBody,extraMethods}from'../supabase/functions/_shared/paymob.ts';
 import{verifiedCheckout}from'../lib/billing.ts';
 import{currentDatabase,harness,uid}from'./helpers/qa-fixture.mjs';
 const secret='fictional-HMAC-test-fixture-only',integration=12345;
@@ -37,3 +37,11 @@ test('both server prices survive 1/2 EGP, swapped-tier, fractional and excessive
 });
 
 test('LIVE: only callbacks marked is_live pass in live mode, and test callbacks never pass there',()=>{assert.equal(normalizePaymob(event({is_live:true}),integration,true).mode,'live');assert.equal(normalizePaymob(event({is_live:true}),integration,true).state,'confirmed');assert.throws(()=>normalizePaymob(event(),integration,true));assert.equal(normalizePaymob(event(),integration).mode,'test');const b=intentionBody({id:uid(),amountMinor:69900,integrationId:integration,plan:'standard',purpose:'renew',email:'qa@example.invalid',profile:{name:'QA Owner',phone:'01000000000',address:'Fictional',city:'Cairo',country:'EG',postalCode:'11511'}},true);assert(!b.items[0].name.includes('TEST'))});
+test('one checkout page offers card, mobile wallet and Apple Pay; MOTO renewals stay card-only',()=>{
+ const a={id:'00000000-0000-4000-8000-000000000001',amountMinor:1000,integrationId:111,plan:'standard',purpose:'setup',profile:{name:'Qa Owner',phone:'01000000000',address:'x',city:'Cairo',country:'EG',postalCode:'1'},email:'qa@qa.invalid'};
+ assert.deepEqual(extraMethods({walletIntegrationId:'222',applePayIntegrationId:'333'}),[222,333]);
+ assert.deepEqual(extraMethods({walletIntegrationId:'',applePayIntegrationId:'x'}),[]);
+ assert.deepEqual(intentionBody(a,false,[222,333,111]).payment_methods,[111,222,333]);
+ assert.deepEqual(intentionBody(a,false).payment_methods,[111]);
+ assert.equal(intentionBody(a,false).amount,1000);
+});

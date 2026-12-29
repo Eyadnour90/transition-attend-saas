@@ -9,13 +9,13 @@ export const content = {
   ar: {
     dir: 'rtl', lang: 'ar', path: '/', other: '/en/', otherLabel: 'EN', otherName: 'English',
     title: 'حضوري | نظام الحضور والانصراف والرواتب للشركات في مصر',
-    description: 'حضوري بيجمع حضور فريقك ومرتباتهم وإجازاتهم وطلباتهم في مكان واحد. حضور بالصورة والموقع أو من جهاز البصمة، ومرتبات بتتحسب لوحدها، و15 يوم تجربة بجنيه واحد.',
+    description: 'حضوري بيجمع حضور فريقك ومرتباتهم وإجازاتهم وطلباتهم في مكان واحد. حضور بالصورة والموقع أو من جهاز البصمة، ومرتبات بتتحسب لوحدها، و15 يوم تجربة بـ 10 جنيه.',
     nav: [['#day', 'المميزات'], ['#pricing', 'الأسعار'], ['#faq', 'الأسئلة'], ['/contact/', 'تواصل معنا']],
     visit: 'زور السيستم', contact: 'تواصل معنا', tour: 'جرّب جولة 10 دقايق من غير تسجيل',
     hero: {
       title: ['كل يوم شغل،', 'في مكان واحد.'],
       text: 'الحضور والانصراف، والإجازات والأذونات، والمرتبات آخر الشهر. شركتك كلها على الموبايل أو الكمبيوتر، بقواعدك أنت.',
-      note: '15 يوم تجربة بجنيه واحد، وبعدها تكمّل أو تلغي.',
+      note: '15 يوم تجربة بـ 10 جنيه، وبعدها تكمّل أو تلغي.',
       alt: 'صاحب شركة بيتابع حضور فريقه من حضوري',
     },
     live: {
@@ -98,8 +98,8 @@ export const content = {
     },
     pricing: {
       title: 'سعر واحد للشركة كلها',
-      text: 'مش بالموظف. ابدأ 15 يوم بجنيه واحد، وبعدها كمّل بسعر الباقة أو ألغي.',
-      month: 'جنيه / شهر', trial: '15 يوم بجنيه واحد', start: 'ابدأ تجربتك',
+      text: 'مش بالموظف. ابدأ 15 يوم بـ 10 جنيه، وبعدها كمّل بسعر الباقة أو ألغي.',
+      month: 'جنيه / شهر', trial: '15 يوم بـ 10 جنيه', start: 'ابدأ تجربتك',
       plans: [
         { name: 'Standard', tag: 'بداية قوية', price: '699', items: ['حتى 30 موظف', 'فرع واحد', 'إدخال حضور يدوي وملف جهاز البصمة', 'مرتبات وخصومات وبونص وأوفر تايم', 'إجازات وأذونات وموافقات', 'صلاحيات ولائحة ودعم فني', 'اسم ولوجو شركتك'] },
         { name: 'Premium', tag: 'الأكمل', price: '999', featured: true, items: ['حتى 100 موظف', 'حتى 5 فروع، كل فرع بنطاقه', 'حضور بالصورة والموقع من الموبايل', 'كل اللي في Standard', 'سلف وأقساط من المرتب', 'مكتب HR للموظفين', '8 ألوان للسيستم'] },
@@ -134,13 +134,13 @@ export const content = {
   en: {
     dir: 'ltr', lang: 'en', path: '/en/', other: '/', otherLabel: 'عربي', otherName: 'العربية',
     title: 'Hodoory | Attendance, leave and payroll for companies in Egypt',
-    description: 'Hodoory keeps your team’s attendance, payroll, leave and requests in one place. Photo-and-location check-in or your fingerprint device, payroll that calculates itself, and a 15-day trial for EGP 1.',
+    description: 'Hodoory keeps your team’s attendance, payroll, leave and requests in one place. Photo-and-location check-in or your fingerprint device, payroll that calculates itself, and a 15-day trial for EGP 10.',
     nav: [['#day', 'Features'], ['#pricing', 'Pricing'], ['#faq', 'FAQ'], ['/en/contact/', 'Contact']],
     visit: 'Visit the system', contact: 'Contact us', tour: 'Take a 10-minute tour, no sign-up',
     hero: {
       title: ['Every working day,', 'in one place.'],
       text: 'Attendance, leave and permissions, and payroll at month end. Your whole company on a phone or a computer, by your own rules.',
-      note: '15-day trial for EGP 1. Continue or cancel after that.',
+      note: '15-day trial for EGP 10. Continue or cancel after that.',
       alt: 'A company owner following the team’s attendance in Hodoory',
     },
     live: {
@@ -222,8 +222,8 @@ export const content = {
     },
     pricing: {
       title: 'One price for the whole company',
-      text: 'Not per employee. Start with 15 days for EGP 1, then continue at the plan price or cancel.',
-      month: 'EGP / month', trial: '15 days for EGP 1', start: 'Start your trial',
+      text: 'Not per employee. Start with 15 days for EGP 10, then continue at the plan price or cancel.',
+      month: 'EGP / month', trial: '15 days for EGP 10', start: 'Start your trial',
       plans: [
         { name: 'Standard', tag: 'A strong start', price: '699', items: ['Up to 30 employees', 'One branch', 'Manual entry and fingerprint device files', 'Payroll, deductions, bonuses and overtime', 'Leave, permissions and approvals', 'Roles, handbook and support', 'Your company name and logo'] },
         { name: 'Premium', tag: 'The complete one', price: '999', featured: true, items: ['Up to 100 employees', 'Up to 5 branches, each with its own area', 'Photo and location check-in by phone', 'Everything in Standard', 'Advances repaid from salary', 'HR desk for employees', '8 system colours'] },

@@ -1,4 +1,4 @@
-// Creates the owner account and the company for a signup whose 1 EGP activation is paid.
+// Creates the owner account and the company for a signup whose 10 EGP activation is paid.
 // Safe to call many times (webhook, return page, maintenance): the database decides.
 import type{SupabaseClient}from'npm:@supabase/supabase-js@2.118.0';
 type Claim={state:'done'|'conflict'|'user'|'create';tenantId?:string;userId?:string;email?:string;pwHash?:string;name?:string};

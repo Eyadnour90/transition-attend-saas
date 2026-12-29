@@ -1,5 +1,5 @@
 import{user,admin,response,cors}from'../_shared/runtime.ts';
-import{checkoutMode,checkoutUrl,intentionBody}from'../_shared/paymob.ts';
+import{checkoutMode,checkoutUrl,extraMethods,intentionBody}from'../_shared/paymob.ts';
 import{chargeSaved}from'../_shared/renew.ts';
 // Owner checkout: renew a month, upgrade Standard -> Premium (free in the 15-day start), or renew now on the saved card.
 const known=new Set(['FORBIDDEN','INVALID_CHECKOUT','BILLING_PROFILE_REQUIRED','CARD_TEST_ONLY','TRIAL_ALREADY_USED','DOWNGRADE_REQUIRES_SELECTION','DOWNGRADE_VIA_SUPPORT','SPECIAL_NO_PAYMENT','RENEW_FIRST','CHECKOUT_IN_PROGRESS','CHECKOUT_RATE_LIMIT','BILLING_NOT_CONFIGURED','AUTO_RENEW_NOT_CONFIGURED','NO_SAVED_CARD','BUSY']);
@@ -25,7 +25,7 @@ Deno.serve(async request=>{
   attemptId=a.id;const cfg=await call('config');if(!['test','live'].includes(cfg.mode)||!cfg.secretKey?.startsWith('egy_sk_'+cfg.mode+'_'))throw Error('BILLING_NOT_CONFIGURED');
   // No retry on timeout: the remote intention may have been created. It cannot grant access
   // without an exact order binding and signed final callback.
-  const gateway=await fetch('https://accept.paymob.com/v1/intention/',{method:'POST',headers:{Authorization:'Token '+cfg.secretKey,'Content-Type':'application/json'},body:JSON.stringify(intentionBody(a,cfg.mode==='live')),signal:AbortSignal.timeout(20000)});
+  const gateway=await fetch('https://accept.paymob.com/v1/intention/',{method:'POST',headers:{Authorization:'Token '+cfg.secretKey,'Content-Type':'application/json'},body:JSON.stringify(intentionBody(a,cfg.mode==='live',extraMethods(cfg))),signal:AbortSignal.timeout(20000)});
   if(!gateway.ok){await call('failure',{id:attemptId});attemptId='';return response(request,{error:gateway.status===404?'PAYMOB_INTEGRATION_MISMATCH':'PAYMOB_UNAVAILABLE'},503)}
   const data=await gateway.json(),url=checkoutUrl(cfg.publicKey,data.client_secret);
   if(!Number.isSafeInteger(data.intention_order_id)||data.intention_order_id<=0||typeof data.id!=='string')throw Error('INVALID_PROVIDER_RESPONSE');

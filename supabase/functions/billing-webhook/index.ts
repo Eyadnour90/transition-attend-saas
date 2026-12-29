@@ -1,5 +1,5 @@
 import{admin,response}from'../_shared/runtime.ts';
-import{normalizePaymob,normalizeToken,verifyPaymob,verifyPaymobToken}from'../_shared/paymob.ts';
+import{extraMethods,normalizePaymob,normalizeToken,verifyPaymob,verifyPaymobToken}from'../_shared/paymob.ts';
 import{provisionSignup}from'../_shared/signup.ts';
 // Paymob processed callbacks (HMAC-SHA512): TRANSACTION applies a payment, TOKEN saves the card.
 Deno.serve(async request=>{
@@ -19,10 +19,10 @@ Deno.serve(async request=>{
    return response(request,{ok:true});
   }
   if(!await verifyPaymob(payload.obj,signatures[0],cfg.data.hmac))return response(request,{error:'INVALID_SIGNATURE'},401);
-  let body;try{body=normalizePaymob(payload.obj,[Number(cfg.data.integrationId),Number(cfg.data.motoIntegrationId||0)],cfg.data.mode==='live')}catch{return response(request,{error:'PAYMENT_MISMATCH'},400)}
+  let body;try{body=normalizePaymob(payload.obj,[Number(cfg.data.integrationId),Number(cfg.data.motoIntegrationId||0),...extraMethods(cfg.data)],cfg.data.mode==='live')}catch{return response(request,{error:'PAYMENT_MISMATCH'},400)}
   const applied=await db.rpc('hodoory_billing_service',{p_action:'callback',p_body:body});
   if(applied.error)return response(request,{error:applied.error.message==='ORDER_NOT_BOUND'?'ORDER_NOT_BOUND':'PAYMENT_NOT_APPLIED'},409);
-  // A paid 1 EGP activation: create the owner account and the company now (maintenance retries if this fails).
+  // A paid 10 EGP activation: create the owner account and the company now (maintenance retries if this fails).
   if(applied.data?.provision){try{await provisionSignup(db,applied.data.provision)}catch{/* retried */}}
   return response(request,{ok:true,mode:cfg.data.mode,state:applied.data.state});
  }catch{return response(request,{error:'CALLBACK_UNAVAILABLE'},503)}

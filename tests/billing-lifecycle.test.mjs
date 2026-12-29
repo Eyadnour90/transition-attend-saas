@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {randomUUID, createHash} from 'node:crypto';
 import {rebuild} from '../scripts/db-rebuild.mjs';
 
-const CARD = 12345, MOTO = 54321;
+const CARD = 12345, MOTO = 54321, WALLET = 22222, APPLE = 33333;
 const profile = {name: 'Billing QA', company: 'Billing QA Co', address: 'Fictional street 1', city: 'Cairo', postalCode: '11511', phone: '01000000000', country: 'EG', plan: 'standard', paymentMethod: 'card', consent: true};
 const pwHash = '$2a$10$' + 'abcdefghijklmnopqrstuvABCDEFGHIJKLMNOPQRSTUVWXYZ01234'.slice(0, 53);
 const sha = s => createHash('sha256').update(s).digest('hex');
@@ -65,17 +65,24 @@ test('billing lifecycle', {timeout: 600000}, async () => {
     await db.query(`insert into vault.decrypted_secrets(name,decrypted_secret) values('hodoory_paymob_test_v1',$1)`,
       [JSON.stringify({mode: 'test', integrationId: CARD, publicKey: 'egy_pk_test_fixture', secretKey: 'egy_sk_test_fixture', hmac: 'fictional-hmac-fixture'})]);
 
-    // 1) Signup: nothing exists before payment, 1 EGP, failure then retry, then account + company.
+    // 1) Signup: nothing exists before payment, 10 EGP, failure then retry, then account + company.
     const s1 = await signup('first@qa.invalid');
-    assert.equal(s1.a.amountMinor, 100);
+    assert.equal(s1.a.amountMinor, 1000);
     assert.equal((await one(`select count(*)::int n from auth.users where email='first@qa.invalid'`)).n, 0, 'no account before payment');
     assert.equal((await one(`select count(*)::int n from attend_private.tenants`)).n, 0, 'no company before payment');
     assert.equal((await enroll('admit', {email: 'first@qa.invalid', ipHash: sha('x')})).ok, true, 'an unpaid signup does not block a new try');
     const failed = await pay(s1.a, 'failed');
     assert.equal((await enroll('status', {tokenHash: s1.tokenHash})).state, 'failed');
     const retry = await enroll('retry', {tokenHash: s1.tokenHash});
-    assert.equal(retry.state, 'new'); assert.equal(retry.amountMinor, 100); assert.notEqual(retry.id, s1.a.id);
-    const paid = await pay(retry, 'confirmed', CARD, {card: 'MasterCard 2346'});
+    assert.equal(retry.state, 'new'); assert.equal(retry.amountMinor, 1000); assert.notEqual(retry.id, s1.a.id);
+    // One page, more methods: wallet (Vodafone Cash) and Apple Pay are accepted for the customer's own attempt; unknown IDs are not.
+    await db.query(`insert into attend_private.worker_config(key,payload) values('paymob-methods',$1) on conflict(key) do update set payload=excluded.payload`, [JSON.stringify({test: {wallet: WALLET, applePay: APPLE}})]);
+    const cfg = await billing('config');
+    assert.equal(cfg.walletIntegrationId, String(WALLET)); assert.equal(cfg.applePayIntegrationId, String(APPLE));
+    const retryOrder = await bind(retry);
+    await assert.rejects(callback(retry, retryOrder, 'pending', 99999), /PAYMENT_MISMATCH/, 'an integration that is not ours is refused');
+    assert.equal((await callback(retry, retryOrder, 'pending', WALLET)).result.state, 'pending', 'a wallet payment on the same page is recorded');
+    const paid = await callback(retry, retryOrder, 'confirmed', APPLE, {card: 'MasterCard 2346'});
     assert.equal(paid.result.state, 'confirmed');
     assert.ok(paid.result.provision);
     assert.equal((await one(`select receipt_no from attend_private.billing_attempts where id=$1`, [retry.id])).receipt_no, 1001);
@@ -132,7 +139,7 @@ test('billing lifecycle', {timeout: 600000}, async () => {
     const receipts = await owner(u, t, 'payments');
     assert.equal(receipts.length, 2);
     assert.ok(Number(receipts[0].receiptNo) > Number(receipts[1].receiptNo));
-    assert.equal(receipts[1].purpose, 'setup'); assert.equal(receipts[1].amountMinor, 100); assert.equal(receipts[1].card, 'MasterCard 2346');
+    assert.equal(receipts[1].purpose, 'setup'); assert.equal(receipts[1].amountMinor, 1000); assert.equal(receipts[1].card, 'MasterCard 2346');
     assert.ok(receipts[0].periodStart && receipts[0].periodEnd);
 
     // 5) Upgrade for the days left; downgrade only through support.

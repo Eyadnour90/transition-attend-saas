@@ -1,9 +1,9 @@
 import{admin,response}from'../_shared/runtime.ts';
-import{checkoutMode,checkoutUrl,intentionBody}from'../_shared/paymob.ts';
+import{checkoutMode,checkoutUrl,extraMethods,intentionBody}from'../_shared/paymob.ts';
 import{provisionSignup}from'../_shared/signup.ts';
 import{weakPassword}from'../_shared/password.ts';
 import bcrypt from'npm:bcryptjs@2.4.3';
-// New subscriber (no login): nothing is created until the 1 EGP TEST activation is paid.
+// New subscriber (no login): nothing is created until the 10 EGP activation is paid.
 //  begin  {email,password,profile}  -> {url, enrollmentToken}   (only a bcrypt hash of the password is stored)
 //  retry  {token}                   -> {url}                    (same data after a failed payment, within 24 hours)
 //  status {token}                   -> {state, url?}            (the browser asks after Paymob, even if Paymob did not send it back)
@@ -18,7 +18,7 @@ Deno.serve(async request=>{
  async function checkout(a:Parameters<typeof intentionBody>[0]){
   const cfg=await billing('config');if(!['test','live'].includes(cfg.mode)||!cfg.secretKey?.startsWith('egy_sk_'+cfg.mode+'_'))throw Error('BILLING_NOT_CONFIGURED');
   attempt=a.id;
-  const gateway=await fetch('https://accept.paymob.com/v1/intention/',{method:'POST',headers:{Authorization:'Token '+cfg.secretKey,'Content-Type':'application/json'},body:JSON.stringify(intentionBody(a,cfg.mode==='live')),signal:AbortSignal.timeout(20000)});
+  const gateway=await fetch('https://accept.paymob.com/v1/intention/',{method:'POST',headers:{Authorization:'Token '+cfg.secretKey,'Content-Type':'application/json'},body:JSON.stringify(intentionBody(a,cfg.mode==='live',extraMethods(cfg))),signal:AbortSignal.timeout(20000)});
   if(!gateway.ok)throw Error('PAYMOB_UNAVAILABLE');
   const data=await gateway.json(),url=checkoutUrl(cfg.publicKey,data.client_secret);
   if(!Number.isSafeInteger(data.intention_order_id)||data.intention_order_id<=0||typeof data.id!=='string')throw Error('INVALID_PROVIDER_RESPONSE');
