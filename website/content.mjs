@@ -111,7 +111,7 @@ export const content = {
       items: [
         ['لازم الموظفين ينزّلوا تطبيق؟', 'لأ. كل شركة ليها رابط خاص بموظفيها، بيفتحوه من الموبايل ويثبّتوه على الشاشة الرئيسية زي أي تطبيق.'],
         ['عندي جهاز بصمة، أقدر أستخدمه؟', 'أيوه. نزّل ملف الحضور من الجهاز (إكسيل أو CSV أو ملف الفلاشة) وارفعه في حضوري، والتأخير والمرتبات بتتحسب عادي.'],
-        ['إيه اللي بيحصل بعد الـ 15 يوم؟', 'الباقة بتتجدد بسعرها الشهري، وتقدر تلغي قبل التجديد من صفحة الاشتراك وبياناتك تفضل زي ما هي لحد آخر المدة.'],
+        ['إيه اللي بيحصل بعد الـ 15 يوم؟', 'بتجدّد بسعر الباقة الشهري من صفحة الاشتراك، بكارت أو Apple Pay أو محفظة زي فودافون كاش، والسيستم بيفكّرك قبلها. لو ماجدّدتش السيستم بيقف، وبياناتك بتفضل محفوظة 90 يوم لو حبيت ترجع.'],
         ['أقدر أجرّب قبل ما أدفع؟', 'أيوه. فيه جولة 10 دقايق ببيانات تجريبية من غير تسجيل، تشوف فيها السيستم كله.'],
         ['ينفع يبقى عندي كذا فرع؟', 'باقة Premium فيها لحد 5 فروع، كل فرع بموقعه ونطاقه، وكل مدير شايف فرعه بس.'],
         ['الإجازات الرسمية بتتحسب إزاي؟', 'بتتضاف في الإعدادات، واليوم ده مابيتحسبش فيه غياب ولا تأخير.'],
@@ -235,7 +235,7 @@ export const content = {
       items: [
         ['Do employees need to install an app?', 'No. Each company has its own employee link. They open it on their phone and add it to the home screen like any app.'],
         ['I have a fingerprint device. Can I use it?', 'Yes. Export the attendance file from the device (Excel, CSV or the USB file) and upload it; lateness and payroll are calculated as usual.'],
-        ['What happens after the 15 days?', 'The plan renews at its monthly price. You can cancel before renewal from the subscription page and your data stays until the end of the period.'],
+        ['What happens after the 15 days?', 'You renew at the monthly plan price from the subscription page, by card, Apple Pay or a mobile wallet such as Vodafone Cash, and the app reminds you beforehand. If you don’t renew, the system stops and your data is kept for 90 days in case you come back.'],
         ['Can I try before paying?', 'Yes. There is a 10-minute tour with sample data and no sign-up, covering the whole system.'],
         ['Can I have several branches?', 'Premium includes up to 5 branches, each with its own location and area, and each manager sees their own branch.'],
         ['How are public holidays handled?', 'Add them in settings; nobody is marked absent or late on those days.'],

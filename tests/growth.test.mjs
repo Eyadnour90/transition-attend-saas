@@ -38,9 +38,9 @@ test('visitor analytics and visitor chat on the rebuilt database', {timeout: 600
     assert.equal(await channel('', null, '', 'Chrome', true), 'link');
     assert.equal(await channel('', 'ttclid', '', 'TikTok', true), 'tiktok_ads');
     assert.equal(await channel('newsletter', null, '', 'Chrome', true), 'campaign');
-    for (let i = 0; i < 60; i++) await track({sid: randomUUID(), vid: 'vflood1234567', ip: '9.9.9.9', ev: []});
+    for (let i = 0; i < 1000; i++) await track({sid: randomUUID(), vid: 'vflood1234567', ip: '9.9.9.9', ev: []});
     const blocked = await track({sid: randomUUID(), vid: 'vflood1234567', ip: '9.9.9.9', ev: []});
-    assert.equal(blocked.ok, false, '60 sessions an hour per IP');
+    assert.equal(blocked.ok, false, '1000 sessions an hour per IP (mobile networks share one address)');
 
     // Platform owner summary.
     const owner = randomUUID();
@@ -91,8 +91,8 @@ test('visitor analytics and visitor chat on the rebuilt database', {timeout: 600
     await as(anon, `select public.hodoory_chat_send($1,$2,'تاني') r`, [c.id, c.token]);
     assert.equal((await one(`select status from attend_private.chat_threads where id=$1`, [c.id])).status, 'open', 'a visitor message reopens');
 
-    // Limits: 5 new chats an hour per IP.
-    for (let i = 0; i < 4; i++) await start({name: 'Spam ' + i, phone: '0100000000' + i, body: 'hi there'});
+    // Limits: 20 new chats an hour per IP.
+    for (let i = 0; i < 19; i++) await start({name: 'Spam ' + i, phone: '010000000' + (10 + i), body: 'hi there'});
     await assert.rejects(start({name: 'Spam 9', phone: '01000000009', body: 'hi there'}), /RATE_LIMITED/);
     await headers(null);
 
