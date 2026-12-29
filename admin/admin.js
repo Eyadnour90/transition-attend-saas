@@ -66,6 +66,25 @@ function kpi(l, v, prev, fmt = num) {
 }
 function hours(h) { const m = {}; (h || []).forEach(x => m[x.h] = x.n); const max = Math.max(1, ...Object.values(m)); let a = "", l = ""; for (let i = 0; i < 24; i++) { a += `<i style="height:${Math.max(2, (m[i] || 0) * 100 / max)}%" title="${i}:00 · ${m[i] || 0} زيارة"></i>`; l += `<span>${i % 3 === 0 ? i : ""}</span>`; } return `<div class="hours">${a}</div><div class="hours-l">${l}</div>`; }
 
+/* ---------- tour closed by a shared network ---------- */
+function tourAdvice(t) {
+  const n = t.blockedNew, share = n ? Math.round(n * 100 / (t.opened + n)) : 0;
+  if (!n) return {share, c: "c-ok", tag: "تمام", text: "مفيش حد جديد اتقفلت عليه الجولة بسبب غيره في الفترة دي. سيب الحد زي ما هو."};
+  if (n < 5 || share < 10) return {share, c: "c-mut", tag: "تحت المتابعة", text: "بيحصل بس قليل. سيب الحد زي ما هو وتابع الرقم."};
+  if (n < 20 && share < 25) return {share, c: "c-warn", tag: "محتاج تعديل", text: `زوّد الحد من ${num(t.limit)} لـ 5 جولات لكل شبكة.`};
+  return {share, c: "c-bad", tag: "لازم يتغيّر", text: "الشبكات المشتركة بتقفل على ناس كتير. خلّي الحد مرتين لكل جهاز، ومعاه سقف أعلى لكل شبكة."};
+}
+function tourHTML(t) {
+  const a = tourAdvice(t), since = t.since && dayStr(new Date(t.since)) > S.from ? ` · التسجيل بدأ ${fDT(t.since)}` : "";
+  return `<h3 class="sec">الجولة والشبكات المشتركة</h3>
+  <div class="card" id="tourBox"><h3><span>أول مرة يدخل ولقى الجولة مقفولة بسبب غيره <small>الحد دلوقتي ${num(t.limit)} لكل شبكة${esc(since)}</small></span><span class="chip ${a.c}">${esc(a.tag)}</span></h3>
+  <div class="grid kpis k6">${kpi("اتقفلت على شخص جديد", t.blockedNew)}${kpi("نسبتهم من اللي طلبوا الجولة", a.share, null, v => v + "%")}${kpi("شبكات حصل فيها كده", t.networks)}${kpi("منهم جايين من إعلان", t.fromAds)}${kpi("منهم اشتركوا برضه", t.paid)}${kpi("فتحوا الجولة عادي", t.opened)}</div>
+  <p style="margin:14px 0"><b>المطلوب:</b> ${esc(a.text)}</p>
+  ${t.rows.length ? `<div class="tbl"><table><thead><tr><th>امتى</th><th>الشبكة (IP)</th><th>المكان</th><th>جاي منين</th><th>ناس تانية فتحوها من نفس الشبكة</th><th>حاول كام مرة</th><th>اشترك؟</th></tr></thead><tbody>${t.rows.map(r => `<tr${r.sid ? ` data-tsid="${esc(r.sid)}" style="cursor:pointer"` : ""}><td>${esc(fDT(r.at))}</td><td dir="ltr">${esc(r.ip)}</td><td>${esc([r.city, r.country && country(r.country)].filter(Boolean).join(" · ") || "—")}</td><td>${esc(r.source ? src(r.source) : "—")}${r.campaign ? `<br><small>${esc(r.campaign)}</small>` : ""}</td><td>${r.others ? num(r.others) : "من قبل التسجيل"}</td><td>${num(r.presses)}</td><td>${r.paid ? '<span class="chip c-ok">اشترك</span>' : "لأ"}</td></tr>`).join("")}</tbody></table></div>` : ""}
+  <p class="flat"><small>اللي استخدم الجولة قبل كده ورجع واتقفلت عليه: ${num(t.blockedRepeat)} (ده الحد شغّال صح). متصفح مابيسمحش نعرفه: ${num(t.blockedUnknown)}. الشخص بيتعرف من المتصفح، فاللي يفتح من متصفح خفي أو يمسح بياناته بيتحسب شخص جديد.</small></p></div>`;
+}
+function bindTour() { $$("#tourBox [data-tsid]").forEach(r => r.onclick = () => openSession(r.dataset.tsid)); }
+
 /* ---------- traffic (web + app) ---------- */
 function trafficHTML(d, site) {
   const k = d.kpi, f = d.funnel, isApp = site === "app";
@@ -236,11 +255,11 @@ async function load(first) {
       if (!first && document.activeElement && document.activeElement.closest && document.activeElement.closest("#body input,#body select")) return;
       body.innerHTML = trafficHTML(d, "web") + foot(); bindUtm(); bindVisitSearch("web"); loadVisits("web");
     } else if (v === "app") {
-      const [d, b, l] = await Promise.all([rpc("hodoory_an_traffic", {p_site: "app", p_from: S.from, p_to: S.to}), rpc("hodoory_an_system", {p_from: S.from, p_to: S.to}), rpc("hodoory_an_leads")]); if (S.view !== v) return;
+      const [d, b, l, t] = await Promise.all([rpc("hodoory_an_traffic", {p_site: "app", p_from: S.from, p_to: S.to}), rpc("hodoory_an_system", {p_from: S.from, p_to: S.to}), rpc("hodoory_an_leads"), rpc("hodoory_an_tour", {p_from: S.from, p_to: S.to})]); if (S.view !== v) return;
       $("#liveN").textContent = num(d.kpi.live);
       if (!first && document.activeElement && document.activeElement.closest && document.activeElement.closest("#body input,#body textarea")) return;
-      body.innerHTML = `<h3 class="sec" style="margin-top:0">الفلوس والاشتراكات</h3>` + bizHTML(b, l) + `<h3 class="sec">زوار السيستم <small class="flat">قبل تسجيل الدخول</small></h3>` + trafficHTML(d, "app") + foot();
-      bindLeads(l); bindVisitSearch("app"); loadVisits("app");
+      body.innerHTML = `<h3 class="sec" style="margin-top:0">الفلوس والاشتراكات</h3>` + bizHTML(b, l) + tourHTML(t) + `<h3 class="sec">زوار السيستم <small class="flat">قبل تسجيل الدخول</small></h3>` + trafficHTML(d, "app") + foot();
+      bindLeads(l); bindTour(); bindVisitSearch("app"); loadVisits("app");
     }
   } catch (e) { body.innerHTML = `<div class="card"><p class="msg">${esc(errMsg(e))}</p></div>`; if (/JWT|session/i.test(String(e?.message))) showLogin(); }
   finally { S.busy = false; }
