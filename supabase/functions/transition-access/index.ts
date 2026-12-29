@@ -42,7 +42,7 @@ Deno.serve(async request=>{
  const valid=await verifyTransitionPassword(body.password,row?.salt||'invalid-transition-salt',row?.passwordHash||'invalid-transition-hash');
  if(!row||!valid)return response(request,{error:'INVALID_CREDENTIALS'},401);
  const lease=await rpc('lease',{employeeId:row.employeeId});if(!lease)return response(request,{error:'RETRY_LOGIN'},409);
- const changed=await client.auth.admin.updateUserById(row.userId,{password_hash:await bcrypt.hash(body.password,10)});if(changed.error){await rpc('release',{employeeId:row.employeeId,lease});throw Error('LOGIN_UNAVAILABLE')}
- await rpc('complete',{employeeId:row.employeeId,lease});return response(request,{ok:true});
+ try{await rpc('complete',{employeeId:row.employeeId,lease,hash:await bcrypt.hash(body.password,10)})}catch(error){await rpc('release',{employeeId:row.employeeId,lease}).catch(()=>null);throw error}
+ return response(request,{ok:true});
  }catch(error){return response(request,privileged?{error:'TRANSFER_FAILED',detail:String((error as{message?:string})?.message||'UNAVAILABLE')}:{error:'LOGIN_UNAVAILABLE'},503)}
 });
