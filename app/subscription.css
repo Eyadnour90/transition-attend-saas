@@ -81,3 +81,16 @@
 .privacy-decide{display:grid;gap:8px;width:100%;padding:12px;border:1px dashed var(--accent-border,#d9c48e);border-radius:12px;background:#fdfbf4}
 .privacy-note{margin:0;padding:10px 14px;border-radius:12px;background:#e6f3ea;color:#2f6b45;font-size:12px}
 @media (max-width:760px){.privacy-text{font-size:16px}.privacy-stats span{min-width:calc(50% - 4px)}}
+
+/* Renewal pop-up: large; red in the grace days */
+.sub-reminder{width:min(560px,100%);padding:38px 30px 30px}
+.sub-reminder h2{font-size:24px;line-height:1.6}
+.sub-reminder p{font-size:15px}
+.sub-reminder-icon{width:74px;height:74px;border-radius:20px}
+.sub-reminder .button{font-size:15px;padding:12px 24px}
+.sub-reminder.danger{border:2px solid #c0392b;border-top-width:10px;background:#fff6f5}
+.sub-reminder.danger h2{color:#a92a1d}
+.sub-reminder.danger .sub-reminder-icon{background:#c0392b;border-color:#c0392b;color:#fff}
+.sub-reminder.danger .button.primary{background:#c0392b;border-color:#c0392b;color:#fff}
+.grace-banner.danger{background:#fdecea;border-color:#e0a49d;color:#a92a1d}
+@media(max-width:760px){.sub-reminder{padding:32px 20px 24px}.sub-reminder h2{font-size:21px}}

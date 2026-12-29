@@ -59,6 +59,14 @@ export function render(kind:string,data:Data):Mail|null{
    lines:[{ar:`تم تجديد اشتراك <b>${company}</b>${data.amountMinor!=null?` بمبلغ <b dir="ltr">${esc(money(data.amountMinor))}</b>`:''}${data.masked?` من البطاقة <span dir="ltr">${esc(oneLine(data.masked))}</span>`:''}.`,en:`<b>${companyEn}</b> was renewed${data.amountMinor!=null?` for <b>${esc(money(data.amountMinor))}</b>`:''}${data.masked?` on card ${esc(oneLine(data.masked))}`:''}.`},
     ...(ends?[{ar:`الاشتراك شغّال لحد <b>${ends}</b>. الإيصال موجود في صفحة الاشتراك.`,en:`Active until <b>${endsEn}</b>. The receipt is on the Subscription page.`}]:[])],
    button:{label:{ar:'الإيصالات',en:'Receipts'},url:APP+'/'}});
+  case 'expiring':{
+   const diff=Math.round((Date.parse(day(data.endsAt,'en')+' UTC')-Date.parse(day(new Date(),'en')+' UTC'))/86400000),when=diff===1?'بكره':diff===0?'النهارده':`يوم ${ends}`,whenEn=diff===1?'Tomorrow is':diff===0?'Today is':`${endsEn} is`;
+   return layout({subject:{ar:`السيستم ${when} آخر يوم ليه: ${oneLine(data.company)}`,en:`${whenEn} the last day of your subscription`},
+    title:{ar:`السيستم ${when} هيبقى آخر يوم ليه`.replace('النهارده هيبقى','النهارده'),en:`${whenEn} the last day of your subscription`},
+    lines:[{ar:`اشتراك <b>${company}</b> في حضوري بيخلص يوم <b>${ends}</b>.`,en:`The Hodoory subscription of <b>${companyEn}</b> ends on <b>${endsEn}</b>.`},
+     {ar:'بعد التاريخ ده معاك <b>يومين بس</b> للدفع، وبعدهم السيستم بيقف عندك وعند الـ HR وكل الموظفين لحد ما تجدّد.',en:'After that date you have <b>only 2 days</b> to pay. Then the system stops for you, HR and all employees until you renew.'}],
+    button:{label:{ar:'جدّد الاشتراك',en:'Renew'},url:APP+'/'},note:{ar:'لو جدّدت بالفعل، تجاهل الرسالة دي.',en:'If you already renewed, ignore this message.'}});
+  }
   case 'card_failed':return layout({subject:{ar:`تعذّر تجديد اشتراك ${oneLine(data.company)}`,en:'Automatic renewal failed'},
    title:{ar:'التجديد التلقائي ماتمّش',en:'Automatic renewal failed'},
    lines:[{ar:`حاولنا نجدّد اشتراك <b>${company}</b>${data.masked?` من البطاقة <span dir="ltr">${esc(oneLine(data.masked))}</span>`:''}${data.amountMinor!=null?` بمبلغ <b dir="ltr">${esc(money(data.amountMinor))}</b>`:''} والعملية اترفضت.`,en:`We tried to renew <b>${companyEn}</b>${data.masked?` on card ${esc(oneLine(data.masked))}`:''}${data.amountMinor!=null?` for <b>${esc(money(data.amountMinor))}</b>`:''} and it was declined.`},

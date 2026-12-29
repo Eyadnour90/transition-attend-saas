@@ -1,9 +1,10 @@
 'use client';
 // Owner subscription page, expiry reminders and the lock-screen actions (Paymob).
 import{useCallback,useEffect,useState}from'react';
-import{ArrowUpRight,BadgeCheck,CalendarClock,CreditCard,LoaderCircle,LogOut,Printer,ShieldCheck,X}from'lucide-react';
+import{ArrowUpRight,BadgeCheck,CalendarClock,CreditCard,LoaderCircle,LogOut,Printer,ShieldCheck,TriangleAlert,X}from'lucide-react';
 import{billing,chargeSavedCard,checkout}from'../lib/transport';
 import{errorText}from'../lib/i18n';
+import{GRACE_DAYS}from'../lib/domain';
 import type{Lang,Plan}from'../lib/types';
 
 export type BillingStatus={plan:Plan;billingStatus?:string;expiresAt?:string;live:boolean;special:boolean;specialFlag:boolean;internal:boolean;autoRenew:boolean;card:{masked:string;subtype?:string}|null;cancelled:boolean;cancelledAt?:string;cancelReason?:string;upgrade:{free:boolean;amountMinor:number;days?:number}|null;prices:{standard:number;premium:number};graceDays:number;autoReady:boolean;role:string};
@@ -168,26 +169,44 @@ export function SubscriptionPanel({lang,tenantId,companyName,review,onMessage,on
  </div>;
 }
 
-// Owner reminder: 7 days before, 1 day before and in the grace days, once each.
-export function BillingReminder({lang,tenantId,status,onRenew}:{lang:Lang;tenantId:string;status:BillingStatus|null;onRenew:()=>void}){
- const ar=lang==='ar',say=(a:string,b:string)=>ar?a:b,[stage,setStage]=useState<''|'d7'|'d1'|'grace'>('');
- const key=status?`hodoory-billing-reminder-${tenantId}-${status.expiresAt}`:'';
- useEffect(()=>{if(!status||status.special||status.role!=='owner'||status.billingStatus==='pending_verification'||!status.live){setStage('');return}
-  const end=Date.parse(status.expiresAt||'');if(!Number.isFinite(end)){setStage('');return}
-  const left=end-Date.now(),next=left<=0?'grace':left<=DAY?'d1':left<=7*DAY?'d7':'';
-  if(!next){setStage('');return}try{if(localStorage.getItem(key+'-'+next))return}catch{}setStage(next)},[status,key]);
- if(!stage||!status)return null;
- const dismiss=()=>{try{localStorage.setItem(key+'-'+stage,'1')}catch{}setStage('')};
- const end=dayText(status.expiresAt,lang),auto=status.autoRenew&&!!status.card&&!status.cancelled&&status.autoReady;
- const title=stage==='grace'?say('اشتراكك انتهى','Your subscription has ended'):stage==='d1'?say('اشتراكك بيخلص بكرة','Your subscription ends tomorrow'):say('اشتراكك بيخلص خلال أسبوع','Your subscription ends within a week');
- const body=status.cancelled?say(`الاشتراك ملغي وهيقف يوم ${end}. لو عايز تكمل، جدّد أو اتراجع عن الإلغاء.`,`Cancelled; it stops on ${end}. To continue, renew or undo the cancellation.`)
-  :stage==='grace'?say(`انتهى يوم ${end}. السيستم شغّال في أيام السماح، وبعدها هيقف لك وللموظفين لحد ما تجدّد.`,`It ended on ${end}. It works during the grace days, then stops for you and your employees until you renew.`)
-  :auto?say(`هيتجدد تلقائيًا يوم ${end} من البطاقة ${status.card!.masked}.`,`It renews automatically on ${end} from card ${status.card!.masked}.`)
-  :say(`بيخلص يوم ${end}. جدّد عشان الموظفين يفضلوا يسجّلوا حضورهم من غير توقف.`,`It ends on ${end}. Renew so your employees keep checking in without a stop.`);
- return <div className="sub-overlay"role="dialog"aria-modal="true"aria-labelledby="sub-reminder-title"><div className="sub-dialog sub-reminder">
+// Reminder for the owner and HR (Eyad, 2026-12-29): 4 days before, the day before, then red in the 2 grace days.
+// The first two show once each; the red one shows once a day.
+const cairoDay=(ms:number)=>Date.parse(new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date(ms))+'T00:00:00Z')/DAY;
+export type ReminderStage={stage:''|'d4'|'d1'|'grace';days:number};
+export function reminderStage(c:{expiresAt?:string;billingStatus?:string},now=Date.now()):ReminderStage{
+ const end=Date.parse(c.expiresAt||'');
+ if(!['trial','active'].includes(c.billingStatus||'')||!Number.isFinite(end))return{stage:'',days:0};
+ if(end<=now){const left=Math.ceil((end+GRACE_DAYS*DAY-now)/DAY);return left>0?{stage:'grace',days:left}:{stage:'',days:0}}
+ const days=cairoDay(end)-cairoDay(now);
+ return days<=1?{stage:'d1',days}:days<=4?{stage:'d4',days}:{stage:'',days};
+}
+export function BillingReminder({lang,tenantId,company,role,status,onRenew}:{lang:Lang;tenantId:string;company:{expiresAt?:string;billingStatus?:string};role:string;status:BillingStatus|null;onRenew:()=>void}){
+ const ar=lang==='ar',say=(a:string,b:string)=>ar?a:b,owner=role==='owner',[shown,setShown]=useState<(ReminderStage&{key:string})|null>(null);
+ useEffect(()=>{
+  // The owner waits for the billing status (cancelled, special); HR only has the company dates.
+  if(!(owner?status&&!status.special&&!status.internal:role==='hr')){setShown(null);return}
+  const check=()=>{const next=reminderStage(company);if(!next.stage){setShown(null);return}
+   const key=`hodoory-billing-reminder-${tenantId}-${company.expiresAt}-${next.stage}${next.stage==='grace'?'-'+cairoDay(Date.now()):''}`;
+   try{if(localStorage.getItem(key))return}catch{}
+   setShown(old=>old?.key===key?old:{...next,key})};
+  check();const timer=setInterval(check,60000);return()=>clearInterval(timer)},[owner,role,status,tenantId,company.expiresAt,company.billingStatus]);
+ if(!shown)return null;
+ const{stage,days}=shown,red=stage==='grace';
+ const dismiss=()=>{try{localStorage.setItem(shown.key,'1')}catch{}setShown(null)};
+ const end=dayText(company.expiresAt,lang),stop=dayText(new Date(Date.parse(company.expiresAt||'')+GRACE_DAYS*DAY).toISOString(),lang),cancelled=owner&&!!status?.cancelled,auto=owner&&!!status?.autoRenew&&!!status.card&&!cancelled&&status.autoReady;
+ const count=days===2?say('يومين','2 days'):days===1?say('يوم واحد','1 day'):say(`${days} أيام`,`${days} days`);
+ const title=red?say(`خلي بالك، السيستم معاك ${count} للدفع وإلا هيقف`,`Careful: you have ${count} to pay or the system stops`)
+  :stage==='d1'?(days===1?say('السيستم بكره هيبقى آخر يوم ليه','Tomorrow is the last day of your system'):say('السيستم النهارده آخر يوم ليه','Today is the last day of your system'))
+  :say(`السيستم فاضل له ${count} على التجديد، ماتنساش`,`${count} left until renewal, don't forget`);
+ const body=red?say(`الاشتراك انتهى يوم ${end}. لو ماتجدّدش، السيستم هيقف عند كل الناس يوم ${stop}.`,`The subscription ended on ${end}. Without a renewal, the system stops for everyone on ${stop}.`)
+  :cancelled?say(`الاشتراك ملغي وبيخلص يوم ${end}. لو عايز تكمل، جدّد أو اتراجع عن الإلغاء.`,`Cancelled; it ends on ${end}. To continue, renew or undo the cancellation.`)
+  :auto?say(`هيتجدد تلقائيًا يوم ${end} من البطاقة ${status!.card!.masked}.`,`It renews automatically on ${end} from card ${status!.card!.masked}.`)
+  :say(`الاشتراك بيخلص يوم ${end}. جدّده عشان الشغل يكمل من غير توقف.`,`The subscription ends on ${end}. Renew it so work continues without a stop.`);
+ return <div className="sub-overlay"role={red?'alertdialog':'dialog'}aria-modal="true"aria-labelledby="sub-reminder-title"><div className={'sub-dialog sub-reminder'+(red?' danger':'')}>
   <button type="button"className="sub-close"aria-label={say('إغلاق','Close')}onClick={dismiss}><X size={18}/></button>
-  <span className="sub-reminder-icon"><CalendarClock size={26}/></span><h2 id="sub-reminder-title">{title}</h2><p>{body}</p>
-  <div className="sub-actions"><button className="button"onClick={dismiss}>{say('تخطي','Skip')}</button><button className="button primary"onClick={()=>{dismiss();onRenew()}}>{say('جدّد الاشتراك','Renew')}</button></div>
+  <span className="sub-reminder-icon">{red?<TriangleAlert size={34}/>:<CalendarClock size={34}/>}</span><h2 id="sub-reminder-title">{title}</h2><p>{body}</p>
+  {!owner&&<p><b>{say('راجع الأدمن (صاحب الشركة) عشان يدفع ويجدّد.','Ask the admin (company owner) to pay and renew.')}</b></p>}
+  <div className="sub-actions">{owner?<><button className="button"onClick={dismiss}>{say('بعدين','Later')}</button><button className="button primary"onClick={()=>{dismiss();onRenew()}}>{red?say('ادفع دلوقتي','Pay now'):say('جدّد الاشتراك','Renew')}</button></>:<button className="button primary"onClick={dismiss}>{say('تمام','OK')}</button>}</div>
  </div></div>;
 }
 
@@ -196,8 +215,8 @@ export function LockActions({lang,tenantId,plan,owner,status,onMessage,onSignOut
  const ar=lang==='ar',say=(a:string,b:string)=>ar?a:b,[busy,setBusy]=useState('');
  async function act(k:string,fn:()=>Promise<unknown>){if(busy)return;setBusy(k);try{await fn()}catch(e){onMessage(billingError(e,lang))}finally{setBusy('')}}
  const pending=status?.billingStatus==='pending_verification';
- // Same rule as the server (attend_private.retention_stop): end date + grace days (none in the 15-day start) + 90 days. The server never deletes earlier.
- const end=Date.parse(status?.expiresAt||''),deleteAt=Number.isFinite(end)?new Date(end+((status?.billingStatus==='trial'?0:3)+90)*86400000).toISOString():'';
+ // Same rule as the server (attend_private.retention_stop): end date + 2 grace days + 90 days. The server never deletes earlier.
+ const end=Date.parse(status?.expiresAt||''),deleteAt=Number.isFinite(end)?new Date(end+(GRACE_DAYS+90)*DAY).toISOString():'';
  return <div className="sub-lock">
   {owner&&!pending&&<p className="sub-lock-note">{deleteAt?say(`بياناتك محفوظة لحد ${dayText(deleteAt,lang)}. جدّد قبلها بنفس الحساب وكل حاجة هترجع زي ما هي، والمدة الجديدة بتبدأ من يوم الدفع. بعد التاريخ ده بيانات الشركة بتتحذف نهائيًا.`,`Your data is kept until ${dayText(deleteAt,lang)}. Renew before then on the same account and everything comes back; the new month starts on the payment day. After that date the company data is permanently deleted.`):say('بياناتك محفوظة 90 يوم بعد الانتهاء. جدّد بنفس الحساب وكل حاجة هترجع زي ما هي، والمدة الجديدة بتبدأ من يوم الدفع.','Your data is kept for 90 days after the end. Renew on the same account and everything comes back; the new month starts on the payment day.')}</p>}
   <div className="sub-lock-actions">
