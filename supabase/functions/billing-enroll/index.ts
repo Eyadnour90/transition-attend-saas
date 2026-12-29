@@ -1,5 +1,5 @@
 import{admin,response}from'../_shared/runtime.ts';
-import{checkoutMode,checkoutUrl,extraMethods,intentionBody}from'../_shared/paymob.ts';
+import{checkoutMode,checkoutUrl,chosenMethods,extraMethods,intentionBody}from'../_shared/paymob.ts';
 import{provisionSignup}from'../_shared/signup.ts';
 import{weakPassword}from'../_shared/password.ts';
 import bcrypt from'npm:bcryptjs@2.4.3';
@@ -15,10 +15,10 @@ Deno.serve(async request=>{
  if(request.method!=='POST')return response(request,{error:'METHOD_NOT_ALLOWED'},405);
  const db=admin(),rpc=async(action:string,body:unknown)=>{const r=await db.rpc('hodoory_enrollment_service',{p_action:action,p_body:body});if(r.error)throw Error(r.error.message);return r.data},billing=async(action:string,body:unknown={})=>{const r=await db.rpc('hodoory_billing_service',{p_action:action,p_body:body});if(r.error)throw Error(r.error.message);return r.data};
  let attempt='',enrollmentToken='';
- async function checkout(a:Parameters<typeof intentionBody>[0]){
+ async function checkout(a:Parameters<typeof intentionBody>[0],method?:string){
   const cfg=await billing('config');if(!['test','live'].includes(cfg.mode)||!cfg.secretKey?.startsWith('egy_sk_'+cfg.mode+'_'))throw Error('BILLING_NOT_CONFIGURED');
   attempt=a.id;
-  const gateway=await fetch('https://accept.paymob.com/v1/intention/',{method:'POST',headers:{Authorization:'Token '+cfg.secretKey,'Content-Type':'application/json'},body:JSON.stringify(intentionBody(a,cfg.mode==='live',extraMethods(cfg))),signal:AbortSignal.timeout(20000)});
+  const gateway=await fetch('https://accept.paymob.com/v1/intention/',{method:'POST',headers:{Authorization:'Token '+cfg.secretKey,'Content-Type':'application/json'},body:JSON.stringify(intentionBody(a,cfg.mode==='live',extraMethods(cfg),chosenMethods(cfg,method))),signal:AbortSignal.timeout(20000)});
   if(!gateway.ok)throw Error('PAYMOB_UNAVAILABLE');
   const data=await gateway.json(),url=checkoutUrl(cfg.publicKey,data.client_secret);
   if(!Number.isSafeInteger(data.intention_order_id)||data.intention_order_id<=0||typeof data.id!=='string')throw Error('INVALID_PROVIDER_RESPONSE');
@@ -41,7 +41,7 @@ Deno.serve(async request=>{
    const {termsAccepted:_a,termsVersion:_v,termsLanguage,...profile}=b.profile;
    const a=await rpc('prepare',{email,pwHash:bcrypt.hashSync(password,10),profile,termsLanguage,tokenHash:await hash(token),ipHash});
    enrollmentToken=token;
-   const url=await checkout(a);
+   const url=await checkout(a,['card','wallet','apple_pay'].includes(b.method)?b.method:'card');
    return response(request,{url,mode:checkoutMode(url),amountMinor:a.amountMinor,enrollmentToken:token});
   }
   if(!['retry','status','finish'].includes(b.action)||typeof b.token!=='string'||!TOKEN.test(b.token))throw Error('INVALID_ENROLLMENT');
