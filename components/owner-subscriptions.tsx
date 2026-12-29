@@ -40,9 +40,9 @@ export default function OwnerSubscriptions({lang,openCompany}:{lang:Lang;openCom
   const chips:[Filter,string,string,number][]=[['all','الكل','All',T.all],['active','مشتركين','Active',T.active],['trial','فترة البداية','Trial',T.trial],['expiring','بيخلص خلال 7 أيام','Ending in 7 days',T.expiring7],['cancelled','ملغي','Cancelled',T.cancelled],['expired','منتهي','Expired',T.expired],['paused','موقوف','Paused',T.paused],['special','خاص','Special',T.special]];
   return <section className="subs">
     <div className="subs-kpis">
-      <div><span>{say('مشتركين بيدفعوا','Paying')}</span><strong>{T.active}</strong></div>
-      <div><span>{say('في فترة البداية','On trial')}</span><strong>{T.trial}</strong></div>
-      <div className={T.expiring7?'warn':''}><span>{say('بيخلص خلال 7 أيام','Ending in 7 days')}</span><strong>{T.expiring7}</strong></div>
+      <div className="kpi-go"role="button"tabIndex={0}onClick={()=>setFilter('active')}onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setFilter('active')}}}><span>{say('مشتركين بيدفعوا','Paying')}</span><strong>{T.active}</strong></div>
+      <div className="kpi-go"role="button"tabIndex={0}onClick={()=>setFilter('trial')}onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setFilter('trial')}}}><span>{say('في فترة البداية','On trial')}</span><strong>{T.trial}</strong></div>
+      <div className={(T.expiring7?'warn ':'')+'kpi-go'}role="button"tabIndex={0}onClick={()=>setFilter('expiring')}onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setFilter('expiring')}}}><span>{say('بيخلص خلال 7 أيام','Ending in 7 days')}</span><strong>{T.expiring7}</strong></div>
       <div><span>{say('الدخل الشهري المتكرر','Monthly recurring')}</span><strong>{money(T.mrr)}</strong></div>
       <div><span>{say('إجمالي المدفوع','Total paid')}</span><strong>{money(T.paidAll)}</strong></div>
     </div>

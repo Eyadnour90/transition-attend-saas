@@ -107,8 +107,8 @@ function Desk({me,setMe}:{me:Me;setMe:(m:Me)=>void}){
   return<div className={'dk'+(sel?' dk-has-thread':'')} dir="rtl">
     <header className="dk-top"><span className="dk-brand"><RunnerMark/><b>دعم حضوري</b></span>
       {stats&&<div className="dk-stats">
-        <span title="المحادثات المفتوحة"><MessagesSquare size={15}/>{stats.open}<small>مفتوحة</small></span>
-        <span className={stats.waiting?'warn':''} title="مستنية رد"><Clock size={15}/>{stats.waiting}<small>مستنية رد</small></span>
+        <span className="kpi-go"role="button"tabIndex={0}onClick={()=>setFilter('open')}onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setFilter('open')}}} title="المحادثات المفتوحة"><MessagesSquare size={15}/>{stats.open}<small>مفتوحة</small></span>
+        <span className={(stats.waiting?'warn ':'')+'kpi-go'}role="button"tabIndex={0}onClick={()=>setFilter('waiting')}onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setFilter('waiting')}}} title="مستنية رد"><Clock size={15}/>{stats.waiting}<small>مستنية رد</small></span>
         <span title="جديدة النهارده"><Zap size={15}/>{stats.today}<small>النهارده</small></span>
         <span title="متوسط أول رد آخر 7 أيام"><CheckCheck size={15}/>{stats.firstResponseMin==null?'—':stats.firstResponseMin+' د'}<small>أول رد</small></span>
       </div>}

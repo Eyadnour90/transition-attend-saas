@@ -38,9 +38,9 @@ export function Safety({lang,state,review}:{lang:Lang;state:Snapshot;review?:boo
   <div className="panel safety-intro"><ShieldCheck size={20}/><p>{say('سجّل هنا أي إصابة عمل أو حادثة أو خطر في مكان الشغل، والإجراء اللي اتاخد عشان ماتتكررش. إصابة العمل (حتى في الطريق للشغل أو منه، والمرض المهني) لازم صاحب العمل يبلّغ بيها الهيئة القومية للتأمين الاجتماعي فور وقوعها، وحضوري بينبّهك لحد ما تسجّل تاريخ الإبلاغ.','Record any work injury, incident or workplace hazard and the action taken so it does not happen again. Work injuries (including commuting injuries and occupational illness) must be reported by the employer to the National Organization for Social Insurance immediately; Hodoory keeps alerting you until you enter the reporting date.')}</p></div>
   {review?<p className="notice-box">{say('السجل ده بيشتغل في الحساب الحقيقي بس.','This register works in a real account only.')}</p>:<>
   <div className="stats safety-stats">
-   <article className={stats.unreported?'danger':''}><small>{say('إصابات لسه ماتبلّغتش التأمينات','Injuries not yet reported')}</small><b>{stats.unreported}</b></article>
-   <article><small>{say('مفتوحة','Open')}</small><b>{stats.open}</b></article>
-   <article><small>{say(`إصابات ${year}`,`Injuries in ${year}`)}</small><b>{stats.injuries}</b></article>
+   <article className={(stats.unreported?'danger ':'')+'kpi-go'}role="button"tabIndex={0}onClick={()=>setFilter('injuries')}onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setFilter('injuries')}}}><small>{say('إصابات لسه ماتبلّغتش التأمينات','Injuries not yet reported')}</small><b>{stats.unreported}</b></article>
+   <article className="kpi-go"role="button"tabIndex={0}onClick={()=>setFilter('open')}onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setFilter('open')}}}><small>{say('مفتوحة','Open')}</small><b>{stats.open}</b></article>
+   <article className="kpi-go"role="button"tabIndex={0}onClick={()=>setFilter('injuries')}onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setFilter('injuries')}}}><small>{say(`إصابات ${year}`,`Injuries in ${year}`)}</small><b>{stats.injuries}</b></article>
    <article><small>{say(`أيام عمل ضاعت ${year}`,`Days lost in ${year}`)}</small><b>{stats.lost}</b></article>
    {stats.overdue>0&&<article className="danger"><small>{say('إجراءات اتأخرت عن ميعادها','Overdue actions')}</small><b>{stats.overdue}</b></article>}
   </div>
