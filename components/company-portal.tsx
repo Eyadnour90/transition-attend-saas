@@ -11,7 +11,7 @@ import NewPassword from'./new-password';
 import{strongPassword}from'../lib/password-rules';
 import{readRequest}from'../lib/read-request';
 import{getClient}from'../lib/client';
-import{companyPath,saveCompanyReturn,validCompanyId,slugFromPath,type CompanyBrand}from'../lib/company-portal';
+import{companyPath,saveCompanyReturn,validCompanyId,slugFromPath,companyHomePath,companyManifest,rememberCompanyHome,type CompanyBrand}from'../lib/company-portal';
 import type{Lang}from'../lib/types';
 
 import {Gate,verify} from './devices';
@@ -39,6 +39,8 @@ export default function CompanyPortal(){
     void load();const sub=client?.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){setBinding(undefined);setOpen(false);setMode('login')}}).data.subscription;
     return()=>{active=false;sub?.unsubscribe()};
   },[]);
+  // Download/install from this page installs the company's own link; once signed in, the installed app always reopens it.
+  useEffect(()=>{if(!id)return;const home=companyHomePath(location.pathname,location.search);companyManifest(home,brand?.name||'');if(open)rememberCompanyHome(home)},[id,brand?.name,open]);
   useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';localStorage.setItem('attend-lang',lang)},[lang]);
   useEffect(()=>{if(!open||!id)return;const timer=setInterval(()=>{if(document.visibilityState==='visible')void claim(id).catch(()=>{setOpen(false);setError(say('تغيّرت صلاحيات حسابك. راجع مسؤول الشركة.','Your access has changed. Contact your administrator.'))})},60000);return()=>clearInterval(timer)},[open,id,lang]);
   async function submit(event:React.FormEvent<HTMLFormElement>){event.preventDefault();if(busy||!brand)return;const d=Object.fromEntries(new FormData(event.currentTarget)),email=String(d.email||'').trim().toLowerCase(),name=String(d.name||'').trim(),c=getClient();setBusy(true);setError('');setMessage('');try{

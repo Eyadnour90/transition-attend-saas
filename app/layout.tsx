@@ -31,7 +31,9 @@ function fail(){if(W.__hdAlive)return;var last=0;try{last=+sessionStorage.getIte
 if(Date.now()-last>90000)hard(false);else show()}
 W.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&String(t.src||'').indexOf('/_next/')>=0)fail()},true);
 setTimeout(fail,12000)})();`;
-export default function Layout({children}:{children:React.ReactNode}){return <html lang="ar" dir="rtl"><head><script dangerouslySetInnerHTML={{__html:RESCUE}}/></head><body><Runtime/><AppDeviceProvider>{children}</AppDeviceProvider></body></html>}
+// An installed app (standalone) opened on the public front page goes to the company link the user signed in from.
+const HOME=`(function(){try{if(location.pathname!=='/'||location.search||location.hash)return;var s=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;if(!s)return;var h=localStorage.getItem('hodoory-company-home')||'';if(h.length>2&&h.length<80&&h.charAt(0)==='/'&&h.charAt(1)!=='/'&&!/[^a-zA-Z0-9?=/-]/.test(h))location.replace(h)}catch(e){}})()`;
+export default function Layout({children}:{children:React.ReactNode}){return <html lang="ar" dir="rtl"><head><script dangerouslySetInnerHTML={{__html:RESCUE}}/><script dangerouslySetInnerHTML={{__html:HOME}}/></head><body><Runtime/><AppDeviceProvider>{children}</AppDeviceProvider></body></html>}
 
 
 
