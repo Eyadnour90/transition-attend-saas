@@ -33,6 +33,6 @@ test('frontend reads structured tour errors instead of assigning all failures to
     await assert.rejects(tourResult({data:null,error:{context:Response.json({error:code},{status:503})}}),error=>error instanceof TourError&&error.code===code);
   }
   assert.match(tourErrorText(new TourError('TOUR_UNAVAILABLE'),false),/retry/);
-  assert.doesNotMatch(tourErrorText(new TourError('TOUR_UNAVAILABLE'),true),/سبق استخدام/);
-  assert.match(tourErrorText(new TourError('TOUR_ALREADY_USED'),true),/سبق استخدام/);
+  assert.doesNotMatch(tourErrorText(new TourError('TOUR_UNAVAILABLE'),true),/مرتين/);
+  assert.match(tourErrorText(new TourError('TOUR_ALREADY_USED'),true),/مرتين/);
 });

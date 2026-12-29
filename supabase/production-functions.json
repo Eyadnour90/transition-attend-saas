@@ -184,7 +184,7 @@
 "attend_private.validate_typed_leave(t uuid, e uuid, v jsonb, exclude_id uuid)":"6a19fb9dcaf867e516309653f7df49967a9246e76d8b7c655477818433e0d6f9",
 "attend_private.waiver_command(t uuid, c jsonb)":"b3b3d4d2d0e42b968f44b010fb1bba3f0122b264d2224d2719446f7d14a97b79",
 "attend_private.work_minutes(x jsonb)":"fef4530b6a467e6801e0ef04adb2bcc59677c8b66cc676bdc9eb237ccee4c06d",
-"attend_private.worker(action text, body jsonb)":"e80b71a1c41deb5bde1a31aa285af21480e79bbe83c80cdecb603435ca2e972c",
+"attend_private.worker(action text, body jsonb)":"9c1635b9ba5afd61a63fb6da8680bc6bd48a913e5d049274be2571ba18d6bea5",
 "attend_private.workspace(t uuid, mon text)":"8466a6686dea4aa0e3a37cc2dd59ff185fe12ffc96862cfe38c0c8a488aa319f",
 "public.attend_command(p_tenant uuid, p_request uuid, p_body jsonb)":"d5a1a9ef7d302bf08a2fc35721f80ef4f17a05a2f0fe21658ad55f643883d6dd",
 "public.attend_onboard(p_name text, p_plan text)":"782e03af173b8d776d70ca812964fd2ab09798c960445c43682e6b1446f8eef1",

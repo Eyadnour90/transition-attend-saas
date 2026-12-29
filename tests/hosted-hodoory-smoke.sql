@@ -18,7 +18,8 @@ reset role;if(select(payload->>'setupDone')::boolean from attend_private.tenants
 update attend_private.tenants set payload=payload||jsonb_build_object('expiresAt',now()-interval '1 second')where id=t;if attend_private.is_live(t)then raise exception 'TRIAL_HAS_EXTRA_GRACE';end if;
 token:=attend_private.worker('tour.start','{"ip":"203.0.113.79"}');if(token->>'remainingSeconds')::int<>600 then raise exception 'TOUR_NOT_10_MINUTES';end if;
 perform attend_private.worker('tour.check',jsonb_build_object('ip','203.0.113.79','token',token->>'token'));
-blocked:=false;begin perform attend_private.worker('tour.start','{"ip":"203.0.113.79"}');exception when others then if sqlerrm like '%TOUR_ALREADY_USED%'then blocked:=true;else raise;end if;end;if not blocked then raise exception 'SECOND_TOUR_ALLOWED';end if;
+perform attend_private.worker('tour.start','{"ip":"203.0.113.79"}');
+blocked:=false;begin perform attend_private.worker('tour.start','{"ip":"203.0.113.79"}');exception when others then if sqlerrm like '%TOUR_ALREADY_USED%'then blocked:=true;else raise;end if;end;if not blocked then raise exception 'THIRD_TOUR_ALLOWED';end if;
 update attend_private.tour_claims set expires_at=now()-interval '1 second'where token_hash=encode(extensions.digest(token->>'token','sha256'),'hex');
 blocked:=false;begin perform attend_private.worker('tour.check',jsonb_build_object('ip','203.0.113.79','token',token->>'token'));exception when others then if sqlerrm like '%TOUR_EXPIRED%'then blocked:=true;else raise;end if;end;if not blocked then raise exception 'EXPIRED_TOUR_ALLOWED';end if;
 if attend_private.can_listen('hodoory:'||gen_random_uuid()::text)then raise exception 'FOREIGN_BROADCAST_ACCESS';end if;
