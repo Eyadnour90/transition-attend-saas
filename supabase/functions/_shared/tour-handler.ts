@@ -15,7 +15,7 @@ export function managedClientIp(request: Request, projectUrl: string): string | 
 
 export function tourHandler(deps: {
   worker: TourWorker;
-  observe?: (request:Request,ip:string,outcome:string)=>void;
+  observe?: (request:Request,ip:string,outcome:string,vid:string)=>void;
   ip: (request: Request) => string | null;
   response: (request: Request, body: unknown, status?: number) => Response;
   cors: (request: Request) => HeadersInit;
@@ -24,7 +24,7 @@ export function tourHandler(deps: {
     const reply = (body: unknown, status = 200) => deps.response(request, body, status);
     if (request.method === 'OPTIONS') return new Response(null, {headers: deps.cors(request)});
     if (request.method !== 'POST') return reply({error: 'METHOD_NOT_ALLOWED'}, 405);
-    let body: {action?: string; token?: string;visit?:boolean};
+    let body: {action?: string; token?: string;visit?:boolean;vid?:unknown};
     try { body = await request.json(); } catch { return reply({error: 'INVALID_REQUEST'}, 400); }
     if (!body || !['start', 'check'].includes(body.action || '')) return reply({error: 'INVALID_ACTION'}, 400);
     const ip = deps.ip(request);
@@ -32,7 +32,9 @@ export function tourHandler(deps: {
     if (body.action === 'check' && (typeof body.token !== 'string' || !/^[a-f0-9]{64}$/.test(body.token))) {
       return reply({error: 'TOUR_EXPIRED'}, 410);
     }
-    const observe=(outcome:string)=>{if(body.action==='start'||body.visit===true)try{deps.observe?.(request,ip,outcome)}catch{}};
+    // Browser visitor id: only for the "shared network" report, never for the limit itself.
+    const vid=typeof body.vid==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(body.vid)?body.vid:'';
+    const observe=(outcome:string)=>{if(body.action==='start'||body.visit===true)try{deps.observe?.(request,ip,outcome,vid)}catch{}};
     try {
       const result=await deps.worker(body.action === 'start' ? 'tour.start' : 'tour.check', {ip, token: body.token});observe(body.action==='start'?'started':'resumed');return reply(result);
     } catch (error) {

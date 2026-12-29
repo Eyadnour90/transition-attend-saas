@@ -13,6 +13,8 @@ function get(store:Storage,k:string){try{return store.getItem(k)}catch{return nu
 function set(store:Storage,k:string,v:string){try{store.setItem(k,v)}catch{}}
 
 export function visitorId(){return vid||get(localStorage,VID)||''}
+/** Same id, created if this browser has none; '' when storage is blocked. */
+export function deviceId(){const ok=/^[A-Za-z0-9_-]{8,64}$/;if(!ok.test(visitorId()))set(localStorage,VID,'v'+rid(10));const id=visitorId();return ok.test(id)?id:''}
 /** Stop recording browsing (after sign-in). Funnel events sent with `force` still go out. */
 export function trackQuiet(on:boolean){quiet=on}
 /** This device belongs to company staff: never track it again. */
