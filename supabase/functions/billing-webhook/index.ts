@@ -9,7 +9,7 @@ Deno.serve(async request=>{
   const raw=await request.text();if(raw.length>65536)return response(request,{error:'INVALID_CALLBACK'},400);
   let payload;try{payload=JSON.parse(raw)}catch{return response(request,{error:'INVALID_CALLBACK'},400)}
   if(!['TRANSACTION','TOKEN'].includes(payload?.type)||!payload.obj||typeof payload.obj!=='object')return response(request,{error:'UNSUPPORTED_CALLBACK'},400);
-  const db=admin(),cfg=await db.rpc('hodoory_billing_service',{p_action:'config',p_body:{}});if(cfg.error||!cfg.data||cfg.data.mode!=='test')return response(request,{error:'BILLING_NOT_CONFIGURED'},503);
+  const db=admin(),cfg=await db.rpc('hodoory_billing_service',{p_action:'config',p_body:{}});if(cfg.error||!cfg.data||!['test','live'].includes(cfg.data.mode))return response(request,{error:'BILLING_NOT_CONFIGURED'},503);
   const signatures=new URL(request.url).searchParams.getAll('hmac');if(signatures.length!==1)return response(request,{error:'INVALID_SIGNATURE'},401);
   if(payload.type==='TOKEN'){
    if(!await verifyPaymobToken(payload.obj,signatures[0],cfg.data.hmac))return response(request,{error:'INVALID_SIGNATURE'},401);
@@ -19,11 +19,11 @@ Deno.serve(async request=>{
    return response(request,{ok:true});
   }
   if(!await verifyPaymob(payload.obj,signatures[0],cfg.data.hmac))return response(request,{error:'INVALID_SIGNATURE'},401);
-  let body;try{body=normalizePaymob(payload.obj,[Number(cfg.data.integrationId),Number(cfg.data.motoIntegrationId||0)])}catch{return response(request,{error:'PAYMENT_MISMATCH'},400)}
+  let body;try{body=normalizePaymob(payload.obj,[Number(cfg.data.integrationId),Number(cfg.data.motoIntegrationId||0)],cfg.data.mode==='live')}catch{return response(request,{error:'PAYMENT_MISMATCH'},400)}
   const applied=await db.rpc('hodoory_billing_service',{p_action:'callback',p_body:body});
   if(applied.error)return response(request,{error:applied.error.message==='ORDER_NOT_BOUND'?'ORDER_NOT_BOUND':'PAYMENT_NOT_APPLIED'},409);
   // A paid 1 EGP activation: create the owner account and the company now (maintenance retries if this fails).
   if(applied.data?.provision){try{await provisionSignup(db,applied.data.provision)}catch{/* retried */}}
-  return response(request,{ok:true,mode:'test',state:applied.data.state});
+  return response(request,{ok:true,mode:cfg.data.mode,state:applied.data.state});
  }catch{return response(request,{error:'CALLBACK_UNAVAILABLE'},503)}
 });

@@ -4,11 +4,11 @@ import type{SupabaseClient}from'npm:@supabase/supabase-js@2.118.0';
 import{intentionBody}from'./paymob.ts';
 export async function chargeSaved(db:SupabaseClient,tenant:string,user?:string){
  const billing=async(action:string,body:unknown={})=>{const r=await db.rpc('hodoory_billing_service',{p_action:action,p_body:body});if(r.error)throw Error(r.error.message);return r.data};
- const cfg=await billing('config');if(cfg.mode!=='test'||!cfg.secretKey?.startsWith('egy_sk_test_'))throw Error('BILLING_NOT_CONFIGURED');
+ const cfg=await billing('config');if(!['test','live'].includes(cfg.mode)||!cfg.secretKey?.startsWith('egy_sk_'+cfg.mode+'_'))throw Error('BILLING_NOT_CONFIGURED');
  const a=await billing('auto_create',user?{tenant,user}:{tenant});
  let created=false;
  try{
-  const intention=await fetch('https://accept.paymob.com/v1/intention/',{method:'POST',headers:{Authorization:'Token '+cfg.secretKey,'Content-Type':'application/json'},body:JSON.stringify(intentionBody(a)),signal:AbortSignal.timeout(20000)});
+  const intention=await fetch('https://accept.paymob.com/v1/intention/',{method:'POST',headers:{Authorization:'Token '+cfg.secretKey,'Content-Type':'application/json'},body:JSON.stringify(intentionBody(a,cfg.mode==='live')),signal:AbortSignal.timeout(20000)});
   if(!intention.ok){await billing('failure',{id:a.id});return{status:'failed',reason:'INTENTION_FAILED'}}
   const data=await intention.json(),key=data?.payment_keys?.[0]?.key;
   if(!Number.isSafeInteger(data?.intention_order_id)||data.intention_order_id<=0||typeof data.id!=='string'||typeof key!=='string'){await billing('failure',{id:a.id});return{status:'failed',reason:'INVALID_PROVIDER_RESPONSE'}}
