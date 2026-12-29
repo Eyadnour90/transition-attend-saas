@@ -1,5 +1,5 @@
 'use client';
-// Owner subscription page, expiry reminders and the lock-screen actions (Paymob TEST mode).
+// Owner subscription page, expiry reminders and the lock-screen actions (Paymob).
 import{useCallback,useEffect,useState}from'react';
 import{ArrowUpRight,BadgeCheck,CalendarClock,CreditCard,LoaderCircle,LogOut,Printer,ShieldCheck,X}from'lucide-react';
 import{billing,chargeSavedCard,checkout}from'../lib/transport';
@@ -63,7 +63,7 @@ function printReceipt(p:Payment,company:string,lang:Lang){
  .total{font-size:20px;font-weight:700}.note{background:#f8f4e8;border:1px solid #e8dcbc;padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.9}footer{margin-top:30px;font-size:11px;color:#777;line-height:1.9}@media print{button{display:none}}</style></head><body>
  <header><div><div class="brand">حضوري | Hodoory</div><div class="muted">${ar?'نظام الحضور والموارد البشرية':'Attendance and HR system'}</div></div><div style="text-align:end"><h1>${ar?'إيصال دفع':'Payment receipt'}</h1><div class="muted">${ar?'رقم':'No.'} ${p.receiptNo}</div></div></header>
  <table>${row(ar?'الشركة':'Company',company)}${row(ar?'تاريخ الدفع':'Paid on',dayText(p.paidAt,lang))}${row(ar?'البيان':'Description',what)}${p.periodStart&&p.periodEnd?row(ar?'الفترة':'Period',`${dayText(p.periodStart,lang)} ← ${dayText(p.periodEnd,lang)}`):''}${p.card?row(ar?'البطاقة':'Card',p.card):''}${row(ar?'رقم العملية':'Transaction',p.transactionId)}<tr><th>${ar?'المبلغ':'Amount'}</th><td class="total">${esc(money(p.amountMinor,lang))}</td></tr></table>
- <p class="note">${ar?'إيصال دفع، وليس فاتورة ضريبية. وضع الاختبار (Test): لا يوجد تحصيل حقيقي.':'Payment receipt, not a tax invoice. Test mode: no real collection.'}</p>
+ <p class="note">${ar?'إيصال دفع، وليس فاتورة ضريبية.':'Payment receipt, not a tax invoice.'}</p>
  <footer>${ar?'حضوري · تطوير Transition':'Hodoory · Developed by Transition'}<br>support@hodoory.com · +20 128 221 8330<br>${ar?'41 شارع مصطفى النحاس، مدينة نصر، القاهرة':'41 Mostafa El-Nahas St, Nasr City, Cairo'}</footer>
  <button onclick="window.print()" style="margin-top:20px;padding:10px 18px">${ar?'طباعة':'Print'}</button></body></html>`);
  w.document.close();w.focus();setTimeout(()=>{try{w.print()}catch{}},350);return true;
@@ -164,7 +164,6 @@ export function SubscriptionPanel({lang,tenantId,companyName,review,onMessage,on
    <label className="sub-switch"><input type="checkbox"checked={s.specialFlag}disabled={!!busy}onChange={e=>{const on=e.target.checked;void act('special',()=>billing(tenantId,'special',{on}),on?say('بقت شركة خاصة.','Marked as special.'):say('اتشالت من الشركات الخاصة.','No longer special.'))}}/><span>{say('شركة خاصة (بدون دفع)','Special company (no payment)')}</span></label>
   </section>}
 
-  {!s.special&&<p className="sub-hint">{say('وضع الاختبار (Test) لحد تفعيل Paymob للإنتاج: مفيش تحصيل حقيقي.','Test mode until Paymob production is enabled: no real collection.')}</p>}
   {cancelOpen&&<CancelDialog lang={lang}status={s}tenantId={tenantId}close={()=>setCancelOpen(false)}done={msg=>{setCancelOpen(false);onMessage(msg);void load();onChanged()}}/>}
  </div>;
 }
