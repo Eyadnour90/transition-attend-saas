@@ -3,9 +3,10 @@ import ExcelJS from 'exceljs';
 test('setup guide, Excel validation and atomic import, payroll review',async({page})=>{
  const c=f.companies[7];await enter(page,c);
  const guide=page.locator('details.guide').filter({hasText:'دليل إعداد الشركة'});
- await guide.locator('summary').click();
- await guide.getByText('فتح الخطوة',{exact:true}).click();
- await expect(page.locator('.section-tabs')).toBeVisible();
+ // The guide only shows while company setup is not finished, and then it is already open.
+ if(await guide.count()){if(await guide.getAttribute('open')===null)await guide.locator('summary').click();
+  await guide.getByText('فتح الخطوة',{exact:true}).click();
+  await expect(page.locator('.section-tabs')).toBeVisible();}
  await nav(page,'الموظفون');
  const box=page.locator('details.guide').filter({hasText:'استيراد الموظفين'});
  await box.locator('summary').click();

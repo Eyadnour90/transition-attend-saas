@@ -14,7 +14,7 @@ Deno.serve(async request=>{
   const actor=await user(request);const context=await actor.client.rpc('hodoory_transition_sales_context',{p_tenant:body.tenantId,p_month:body.month});if(context.error||!context.data)throw Error('FORBIDDEN');if(!context.data.refresh)return response(request,{ok:true});
   const config=await rpc('source.config');const source=await fetch(config.sourceUrl,{method:'POST',headers:{authorization:'Bearer '+config.key,'content-type':'application/json'},body:JSON.stringify({action:'sales',month:body.month}),redirect:'error',signal:AbortSignal.timeout(10000)});
   if(!source.ok)throw Error('SOURCE_UNAVAILABLE');const sales=await source.json();if(sales.stale||!Array.isArray(sales.accounts))return response(request,{ok:false,stale:true});
-  const applied=await client.rpc('hodoory_transition_sales_apply',{p_tenant:body.tenantId,p_month:body.month,p_accounts:sales.accounts});if(applied.error)throw applied.error;return response(request,{ok:true});
+  const applied=await client.rpc('hodoory_transition_sales_apply',{p_tenant:body.tenantId,p_month:body.month,p_accounts:sales.accounts});if(applied.error)throw applied.error;return response(request,{ok:true,applied:true});
  }
  if(body.action==='provision'||body.action==='photos'){
   if(await rpc('authorize',{key:body.key})!==true)return response(request,{error:'UNAUTHORIZED'},401);privileged=true;
