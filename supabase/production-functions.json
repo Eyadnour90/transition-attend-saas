@@ -17,7 +17,7 @@
 "attend_private.ask_policy(t uuid, expected_day date, branch uuid, employee uuid)":"7010ae72ce6fd8017d505c226f8cc44fd91d702a0169272764b44a3a1a489a9d",
 "attend_private.balances_off(t uuid)":"f2017f420a7b89305225b7b76bbeaa2559ad55007ff91289013cec2b20510838",
 "attend_private.billing_owner(t uuid, action text, b jsonb)":"05f329e8a9ce0ad9ba263e8c9b9835bacd0ae2e3343aaf13d6a7f0f374d104b4",
-"attend_private.billing_service(action text, b jsonb)":"c12d8fda8a8f4f4137d07c240907f6ecfcccc2f9af40acfe3d6e4af2ce2a7af8",
+"attend_private.billing_service(action text, b jsonb)":"c4f7c6f66c6aaf743877ed664de8041b685da5762a2290bed8c8c74648ea9f37",
 "attend_private.broadcast_change()":"95da1fce9e67d59c692ea0625ea9a3eb3272be02e46c00448559280a3ebf5def",
 "attend_private.bump_tenant_rev()":"dfbb41bb2f2fae7e1378f74aafbdc5a33284620b8e037db3fb3d87ce8e07ef7e",
 "attend_private.calculate(p jsonb, salary numeric, it text, ot text, allowed integer)":"95b745e85b5ca9fa211bab7e482d604af31ce8a343b7b958e127490af9eab863",
