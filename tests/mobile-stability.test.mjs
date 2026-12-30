@@ -1,3 +1,4 @@
+import {runInNewContext} from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -12,12 +13,28 @@ test('every browser Supabase client uses the in-tab lock, not the cross-tab navi
   assert.equal(locks.length, clients.length);
 });
 
-test('rescue script is valid JavaScript and reloads once before showing the update screen', async () => {
+test('startup never forces a reload and releases the notice after late hydration', async () => {
   const layout = await read('app/layout.tsx');
   const script = layout.match(/const RESCUE=`([\s\S]*?)`;/)[1];
   assert.doesNotThrow(() => new Function(script));
-  assert.match(script, /90000/);
-  assert.match(script, /setTimeout\(fail,12000\)/);
+  const source = script;
+  for(const scenario of ['slow','normal','offline','script','hidden','retry']){
+   let events={},tick,timeout,card,btn={},p={},calls=[],listeners={addEventListener(k,f){events[k]=f},removeEventListener(k){delete events[k]}};
+   const body={appendChild(x){card=x;x.parentNode=this},removeChild(){card=null}};
+   let ctx={window:{...listeners},document:{...listeners,body,createElement(){return {style:{},setAttribute(){},querySelector(s){return s==='p'?p:btn}}}},navigator:{onLine:true},location:{href:'https://app.hodoory.com/transition/?company=abc#x',replace(u){calls.push(u)}},URL,setTimeout(f,ms){timeout=f;assert.ok(ms>0)},setInterval(f){tick=f},clearTimeout(){},clearInterval(){}};
+   runInNewContext('delete Promise.withResolvers;delete Array.prototype.toSorted;'+source,ctx);
+   assert(runInNewContext('Promise.withResolvers().promise instanceof Promise && [2,1].toSorted()[0]===1',ctx));
+   tick();assert(!card);
+   if(scenario==='normal')ctx.window.__hdAlive=1;
+   if(scenario==='offline'){ctx.navigator.onLine=false;events.offline();btn.onclick();assert(btn.disabled);ctx.navigator.onLine=true;events.online();assert(!card)}
+   if(scenario==='script'){events.error({target:{tagName:'SCRIPT',src:'/_next/test.js'}});assert(card)}
+   if(scenario==='hidden')ctx.document.hidden=true;
+   timeout();tick();assert.equal(calls.length,0);
+   if(scenario==='hidden'){assert(!card);ctx.document.hidden=false;events.visibilitychange()}
+   if(scenario!=='normal')assert(card);
+   if(scenario==='retry'){btn.onclick();assert.match(calls[0],/transition\/\?company=abc&r=\d+#x/)}
+   ctx.window.__hdAlive=1;tick();assert(!card);assert.equal(Object.keys(events).length,0)
+  }
   assert.match(layout, /dangerouslySetInnerHTML=\{\{__html:RESCUE\}\}/);
 });
 
