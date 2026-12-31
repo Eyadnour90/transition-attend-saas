@@ -18,6 +18,19 @@ export function PayPDF({s,month,logo,name,line}:{name:string;line:Line}&Props){
  }
  return <><button type="button" className="button" onClick={()=>void print()}>مفردات المرتب PDF</button><span role="status">{msg}</span></>
 }
+const ruleLabels={minimum:'أقل أجر تأميني',maximum:'أقصى أجر تأميني',employee:'حصة الموظف %',employer:'حصة الشركة %',fund:'الصندوق %',exemption:'الإعفاء الشخصي السنوي'};
+const lists={cuts:'الحدود العليا للشرائح السنوية',rates:'نسب الشرائح % بالترتيب، بما فيها الشريحة الأخيرة',skip:'حدود الدخل لاستبعاد الشرائح الأولى بالتتابع'};
+function scheduleValues(form:HTMLFormElement){
+ const data=new FormData(form),settings:Record<string,number|number[]>={};
+ for(const k of Object.keys(ruleLabels))settings[k]=Number(data.get(k));
+ for(const k of Object.keys(lists)){
+  const value=String(data.get(k)??'').trim();
+  const parts=value?value.split(/[,،]/).map(s=>s.trim()):[];
+  if(parts.some(x=>!/^\d+(\.\d+)?$/.test(x)))throw Error('اكتب القيم بأرقام إنجليزية وافصل بينها بفاصلة.');
+  settings[k]=parts.map(Number)
+ }
+ return settings
+}
 export default function PayRun({s,month,logo,reload}:Props&{reload:()=>Promise<void>}){
  const owner=['owner','platform_owner'].includes(s.me.role),[run,set]=useState<Run>(),[who,pick]=useState(''),[busy,lock]=useState(false),[msg,tell]=useState(''),[reviewer,assign]=useState(''),[reason,note]=useState(''),dirty=useRef(false);
  const editor=useRef<HTMLFormElement>(null);
@@ -37,7 +50,7 @@ export default function PayRun({s,month,logo,reload}:Props&{reload:()=>Promise<v
  if(busy)return;lock(true);tell('');
  try{await fn()}catch(e){
  const code=(e as Error).message;
- tell(({FORBIDDEN:'المراجعة غير مسندة لحسابك.',STALE_PAY:'اتغيرت البيانات. حدّث المسير قبل الحفظ.',INVALID_INSURED:'راجع حد الأجر التأميني لسنة 2026.',GRADE_RANGE:'الأجر خارج حدود الشريحة.',MONTH_CLOSED:'الشهر مقفول.',REFERENCE_REQUIRED:'أضف مرجع المخالفة أو المصروف أو الشهر السابق.',DAILY_HOURLY_CONFLICT:'ألغِ الأجر بالساعة لهذا الشهر قبل تسجيل أجر يومي.',REVIEW_TAX_YEAR:'راجع قواعد السنة الجديدة قبل التطبيق.',END_DATE_REQUIRED:'أدخل آخر يوم عمل.',INVALID_BANK:'راجع اسم البنك ورقم الحساب.',INVALID_DATE:'راجع تواريخ الخدمة والتغييرات.'} as Record<string,string>)[code]||(/^[\u0600-\u06ff]/.test(code)?code:'تعذر التنفيذ. راجع البيانات وحدّث المسير.'))
+ tell(({FORBIDDEN:'المراجعة غير مسندة لحسابك.',STALE_PAY:'اتغيرت البيانات. حدّث المسير قبل الحفظ.',INVALID_INSURED:'راجع حدود الأجر التأميني السارية للشهر.',GRADE_RANGE:'الأجر خارج حدود الشريحة.',MONTH_CLOSED:'الشهر مقفول.',REFERENCE_REQUIRED:'أضف مرجع المخالفة أو المصروف أو الشهر السابق.',DAILY_HOURLY_CONFLICT:'ألغِ الأجر بالساعة لهذا الشهر قبل تسجيل أجر يومي.',EGP_REQUIRED:'حسابات مصر متاحة بالجنيه المصري فقط.',PAST_RULE:'اختر الشهر الحالي أو شهرًا قادمًا.',INSURANCE_CONFLICT:'فيه أجور تأمينية خارج الحدود الجديدة. راجعها قبل الحفظ.',INVALID_RULE:'راجع ترتيب الحدود والنسب. عدد النسب لازم يزيد عن عدد حدود الشرائح بواحد.',END_DATE_REQUIRED:'أدخل آخر يوم عمل.',INVALID_BANK:'راجع اسم البنك ورقم الحساب.',INVALID_DATE:'راجع تواريخ الخدمة والتغييرات.'} as Record<string,string>)[code]||(/^[\u0600-\u06ff]/.test(code)?code:'تعذر التنفيذ. راجع البيانات وحدّث المسير.'))
  }finally{lock(false)}
  }
  async function load(id=who){
@@ -54,7 +67,7 @@ export default function PayRun({s,month,logo,reload}:Props&{reload:()=>Promise<v
  for(const [k,x] of new FormData(form)){
  const v=String(x).trim();if(v)items[k]=k==='tax'?true:fieldType(k)==='number'?Number(v):v
  }
- await rpc('save',{items,employee:who,revision:chosen.revision});dirty.current=false;
+ await rpc('save',{scheduleVersion:run?.schedule?.version,items,employee:who,revision:chosen.revision});dirty.current=false;
  await load();await reload();tell('تم حفظ مكونات الشهر وإعادة حساب الصافي')
  }
  async function download(kind:string){
@@ -77,6 +90,25 @@ export default function PayRun({s,month,logo,reload}:Props&{reload:()=>Promise<v
  {btn('تحديث المسير',async()=>{if(canLeave())await load()})}
  {run&&<>
  <strong> {stage[run.stage]} · {run.rows.length} موظف</strong>
+ {run.schedule&&<section key={month+'-'+run.schedule.version}>
+ <p>قواعد مصر · سارية من {run.schedule.starts} · الأجر التأميني من {run.schedule.minimum} إلى {run.schedule.maximum} جنيه</p>
+ {!run.locked&&month.slice(0,4)>run.schedule.starts.slice(0,4)&&<p role="alert">القواعد مرحّلة من سنة سابقة. راجع النسب والشرائح قبل اعتماد الرواتب.</p>}
+ {owner&&!run.locked&&month>=(run.currentMonth||month)&&<details>
+ <summary>إعدادات الضرائب والتأمينات للشركة</summary>
+ <p>يبدأ السريان من أول شهر المسير المحدد ({month}) حتى التعديل التالي. لتغيير البداية اختَر شهرًا آخر من الرواتب. الحفظ يعيد حساب المسيرات المتأثرة ويتطلب إعادة مراجعتها.</p>
+ <form onSubmit={ev=>{ev.preventDefault();const form=ev.currentTarget;void act(async()=>{
+  if(dirty.current)throw Error('احفظ تعديلات الموظف أولًا.');
+  const settings=scheduleValues(form);
+  if(!confirm('اعتماد قواعد الشركة ابتداءً من '+month+' وإعادة حساب المسيرات المتأثرة؟'))return;
+  await rpc('schedule',{version:run.schedule?.version,settings});await load();await reload();tell('تم حفظ القواعد للشركة من '+month)
+ })}}>
+ <fieldset disabled={busy}>
+ {(Object.keys(ruleLabels) as (keyof typeof ruleLabels)[]).map(k=><label key={k}>{ruleLabels[k]}<input name={k} type="number" min="0" step="any" max={['employee','employer','fund'].includes(k)?100:1000000000} required defaultValue={run.schedule![k]}/></label>)}
+ <p>اكتب الأرقام بالإنجليزية وافصل بفاصلة. رتّب الحدود تصاعديًا. اترك حدود الاستبعاد فارغة لإلغائها.</p>
+ {(Object.keys(lists) as (keyof typeof lists)[]).map(k=><label key={k}>{lists[k]}<input dir="ltr" name={k} required={k==='rates'} defaultValue={run.schedule![k].join(', ')}/></label>)}
+ <button className="button" type="submit">حفظ قواعد {month}</button>
+ </fieldset></form></details>}
+ </section>}
  {run.note&&<p>{run.note}</p>}
  <div className="table-scroll"><table><thead><tr>{['الموظف','الصافي','السابق المقفول','الفرق','تكلفة الشركة','المراجعة'].map(x=><th key={x}>{x}</th>)}</tr></thead>
  <tbody>{run.rows.map(x=><tr key={x.employee}><td>{btn(x.name,async()=>{if(canLeave())await load(x.employee)})}</td><td>{x.line.net}</td><td>{x.previous??'—'}</td><td>{x.previous==null?'—':(x.line.net-x.previous).toFixed(2)}</td><td>{x.line.employerCost??'—'}</td><td>{x.line.pending||x.line.net<0?'راجع السجل':'—'}</td></tr>)}</tbody></table></div>
@@ -89,7 +121,7 @@ export default function PayRun({s,month,logo,reload}:Props&{reload:()=>Promise<v
  {run.lastTerms&&btn('نسخ آخر أساسي بعد الزيادة والبدلات والحساب',async()=>{if(confirm('استبدال الحقول المتطابقة بالقيم السابقة؟'))copy(run.lastTerms!)})}
  {!!run.templates?.length&&<select aria-label="تطبيق شريحة محفوظة" value="" onChange={e=>{if(e.target.value)copy(run.templates![+e.target.value])}}><option value="">تطبيق شريحة محفوظة</option>{run.templates.map((v,i)=><option key={i} value={i}>{v.grade}</option>)}</select>}
  {groups.map(([title,...keys])=><details key={title}><summary>{title}</summary>
- {keys.includes('taxable')&&<><label><input type="checkbox" name="tax" defaultChecked={chosen.items.tax===true}/>تقدير ضريبة مصر والصندوق لسنة 2026</label><p>تقدير سنوي لدخل ثابت. راجع الدخل الخاضع ومبلغ الضريبة قبل الاعتماد. الأجر التأميني اختياري بين ٢٧٠٠ و١٦٧٠٠ جنيه.</p></>}
+ {keys.includes('taxable')&&<><label><input type="checkbox" name="tax" defaultChecked={chosen.items.tax===true}/>تقدير ضريبة مصر والصندوق لشهر {month}</label><p>تقدير سنوي لدخل ثابت. راجع الدخل الخاضع ومبلغ الضريبة قبل الاعتماد. الأجر التأميني اختياري وفق حدود الشهر.</p></>}
  <div className="pay-fields">{keys.map(k=><label key={k}>{labels[k]}<input name={k} type={fieldType(k)} min={fieldType(k)==='number'?0:undefined} step={fieldType(k)==='number'?'.01':undefined} defaultValue={String(chosen.items[k]??'')} autoComplete="off"/></label>)}</div></details>)}
  <button disabled={busy} className="button primary">حفظ مكونات الشهر</button></form>}
  {owner&&<details><summary>سجل تغيرات الأجر والترقيات</summary>{run.history?.map((h,i)=><div key={i}><b>{h.period} · {new Date(h.at_time).toLocaleString('ar-EG')}</b>{Array.from(new Set([...Object.keys(h.prior||{}),...Object.keys(h.updated||{})])).filter(k=>h.prior?.[k]!==h.updated?.[k]).map(k=><p key={k}>{labels[k]||k} · {String(h.prior?.[k]??'—')} ← {String(h.updated?.[k]??'—')}</p>)}</div>)}</details>}

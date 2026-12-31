@@ -85,3 +85,35 @@ test('hourly rate cannot invalidate a daily employee workspace',async()=>{
  await assert.rejects(h.command(f,{type:'hourly.set',employeeId:w.id,month:f.month,rate:100}),/DAILY_HOURLY_CONFLICT/);
  assert.ok((await h.snapshot(f)).pay4[w.id])
 });
+
+test('tenant schedules carry forward, protect historical payroll and reject stale edits',async()=>{
+ const f=await h.fixture(),w=await h.member(f),other=await h.fixture();
+ const {version,starts,...settings}=(await call(f)).schedule;
+ const future={...f,month:(Number(f.month.slice(0,4))+2)+'-01'};
+ const next={...future,month:(Number(f.month.slice(0,4))+3)+'-02'};
+ const custom={...settings,employee:12,employer:20,fund:1,exemption:0,cuts:[12000],rates:[0,10],skip:[]};
+ const args={version,settings:custom};
+ await assert.rejects(call(future,'schedule',args,w.user),/FORBIDDEN/);
+ await assert.rejects(call(future,'schedule',{version,settings:{...custom,cuts:[0]}}),/INVALID_RULE/);
+ await assert.rejects(call({...f,month:'2025-01'},'schedule',args),/PAST_RULE/);
+ await call(future,'schedule',args);
+ await assert.rejects(call(future,'schedule',args),/STALE_PAY/);
+ assert.equal((await call(f)).schedule.version,0);
+ assert.equal((await call({...other,month:future.month})).schedule.version,0);
+ assert.equal((await call(next)).schedule.starts,future.month);
+ const items={basic:10000,insured:10000,tax:true};
+ await assert.rejects(call(next,'save',{employee:w.id,items,revision:0,scheduleVersion:0}),/STALE_PAY/);
+ await call(next,'save',{employee:w.id,items,revision:0});
+ const row=(await call(next)).rows.find(x=>x.employee===w.id).line;
+ assert.equal(row.employeeInsurance,1200);assert.equal(row.employerInsurance,2000);
+ assert.equal(row.tax,780);assert.equal(row.fund,100);
+ await assert.rejects(call(next,'schedule',{version:(await call(next)).schedule.version,settings:{...custom,minimum:11000}}),/INSURANCE_CONFLICT/);
+ await h.command(f,{type:'month.close',month:f.month,reason:'QA'});
+ await assert.rejects(call(f,'schedule',args),/MONTH_CLOSED/);
+});
+test('inherited schedule matches existing Egyptian calculation at bracket and exclusion edges',async()=>{
+ const f=await h.fixture();
+ const r=await db.query(`select count(*)::int n from unnest(array[0,40000,55000,70000,200000,400000,600000,700000,800000,900000,1200000,2000000]) x cross join generate_series(-10,10) y
+ where attend_private.eg_salary_tax(x+y)<>attend_private.pay4_tax(x+y,attend_private.pay4_schedule($1,'2040-01'))`,[f.tenant]);
+ assert.equal(r.rows[0].n,0);
+});
