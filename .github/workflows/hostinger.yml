@@ -70,7 +70,20 @@ jobs:
       - run: npm run typecheck
       - name: Build static frontend with public production configuration
         run: node scripts/build-hostinger.mjs
+      - name: Check main after acquiring the upload slot
+        id: freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          test -n "$head_sha"
+          if [ "$head_sha" = "$GITHUB_SHA" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping superseded release $GITHUB_SHA"
+          fi
       - name: Upload over verified TLS and confirm public release
+        if: steps.freshness.outputs.publish == 'true'
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -95,7 +108,20 @@ jobs:
       - run: npm ci
       - name: Build static frontend with public production configuration
         run: node scripts/build-hostinger.mjs
+      - name: Check main after acquiring the upload slot
+        id: freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          test -n "$head_sha"
+          if [ "$head_sha" = "$GITHUB_SHA" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping superseded release $GITHUB_SHA"
+          fi
       - name: Upload over verified TLS and confirm public release
+        if: steps.freshness.outputs.publish == 'true'
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}

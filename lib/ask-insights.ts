@@ -6,7 +6,7 @@ import type {PeopleData} from './people-five.ts';
 import {normalizeArabic as norm} from './ask-hodoory-language.ts';
 export const modes={brief:'ملخص الصباح',capacity:'تخطيط التغطية والإجازات',compare:'مقارنة فترات وموظفين',deep:'تحليل الحضور',team:'تقرير الموظفين المخصص',salaries:'تحليل الرواتب عبر الشهور',money:'محاكاة الرواتب',schedule:'محاكاة الحضور',meeting:'اجتماع الإدارة',week:'تقرير الأسبوع',staff:'ملخص موظف',alert:'تنبيه تأخير',warning:'مسودة إنذار',letter:'تعريف بالراتب',policy:'شرح سياسة الحضور',tasks:'أولويات اليوم'};
 export type Mode=keyof typeof modes;
-export type Options={unit?:string;reprice?:boolean;periods?:string[];need?:number;mode:Mode;months:number;minSalary:number;minLate:number;noLeave:boolean;skip:string;skipPermits:boolean;sort:'amount'|'late'|'absence';minAbsent:number;join:'and'|'or';ids:string[];raise:number;ceiling:number;hires:number;salary:number;budget:number;start:string;rate:number;grace:number;employee:string;branch:string;ot:number;hours:number};
+export type Options={unit?:string;reprice?:boolean;periods?:string[];need?:number;mode:Mode;months:number;minSalary:number;minLate:number;explicitLate?:boolean;explicitSalary?:boolean;noLeave:boolean;skip:string;skipPermits:boolean;sort:'amount'|'late'|'absence';minAbsent:number;join:'and'|'or';ids:string[];raise:number;ceiling:number;hires:number;salary:number;budget:number;start:string;rate:number;grace:number;employee:string;branch:string;ot:number;hours:number};
 export function options(s:Snapshot):Options{return {mode:'brief',months:3,minSalary:0,minLate:0,noLeave:false,skip:'',skipPermits:false,sort:'late',minAbsent:0,join:'and',ids:[],raise:0,ceiling:0,hires:0,salary:0,budget:0,start:s.company.policy.start,rate:s.company.policy.minuteRate||0,grace:s.company.policy.grace,employee:'',branch:'',ot:0,hours:8}}
 export const rangeFor=(o:Options,day:string)=>({from:o.mode==='week'?new Date(Date.parse(day+'T12:00:00Z')-6*86400000).toISOString().slice(0,10):shift(day.slice(0,7),1-o.months)+'-01',to:day});
 export function check(o:Options){
@@ -39,7 +39,7 @@ export function route(input:string,s:Snapshot):Options|string|undefined{
  if(draft){const candidates=s.employees.filter(e=>eq(e.name,draft[2])||eq('ل'+e.name,draft[2]));if(candidates.length!==1)return 'حدد الموظف من قائمة التحليل عشان نتجنب تشابه الأسماء.';
  o.employee=candidates[0].id;o.mode=draft[1]==='تنبيه تاخير'?'alert':draft[1]==='انذار'?'warning':draft[1]==='تعريف بالراتب'?'letter':'staff';return o}
  const filter=q.match(/^(?:هاتلي |هات |اعرض )?الموظفين اللي (?:مرتباتهم|رواتبهم) فوق (\d+) *(?:الاف|الف)? و?اتاخروا (?:اكتر|اكثر) من (\d+) مرات(?: (?:و)?(?:معندهمش|ماعندهمش|ما عندهمش) اجازات)?(?: الشهر ده)?(?: واستبعد (?:موظفين )?فرع (.+?))?(?: ورتبهم حسب (?:قيمه )?الخصومات)?$/);
- if(filter){o.mode='team';o.months=1;o.minSalary=+filter[1]*(/الاف|الف /.test(q)?1000:1);o.minLate=+filter[2];o.noLeave=q.includes('اجازات');o.sort=q.includes('الخصومات')?'amount':'late';if(filter[3]){const branches=s.branches.filter(b=>eq(b.name.replace(/^فرع /,''),filter[3])||eq(b.name.replace(/^فرع /,''),'ال'+filter[3]));if(branches.length!==1)return 'حدد الفرع المستبعد من قائمة التقرير المخصص.';o.skip=branches[0].id}return o}
+ if(filter){o.explicitLate=true;o.explicitSalary=true;o.mode='team';o.months=1;o.minSalary=+filter[1]*(/الاف|الف /.test(q)?1000:1);o.minLate=+filter[2];o.noLeave=q.includes('اجازات');o.sort=q.includes('الخصومات')?'amount':'late';if(filter[3]){const branches=s.branches.filter(b=>eq(b.name.replace(/^فرع /,''),filter[3])||eq(b.name.replace(/^فرع /,''),'ال'+filter[3]));if(branches.length!==1)return 'حدد الفرع المستبعد من قائمة التقرير المخصص.';o.skip=branches[0].id}return o}
 }
 export function operational(s:Snapshot,b:ReportBundle,o:Options,day:string,people?:PeopleData){
  check(o);const {from,to}=rangeFor(o,day),months=reportMonths(from,to),units=s.company.policy.currency;
@@ -97,8 +97,8 @@ export function operational(s:Snapshot,b:ReportBundle,o:Options,day:string,peopl
  });
  const chosen=stats.filter(x=>{
  const predicates:boolean[]=[];
- if(o.minSalary)predicates.push(x.e.salary>o.minSalary);
- if(o.minLate)predicates.push(x.late.length>o.minLate);
+ if(o.explicitSalary||o.minSalary)predicates.push(x.e.salary>o.minSalary);
+ if(o.explicitLate||o.minLate)predicates.push(x.late.length>o.minLate);
  if(o.minAbsent)predicates.push(x.abs.length>o.minAbsent);
  return (!o.noLeave||!x.leave.length)&&(!o.skipPermits||!x.late.some(r=>byDay(r).some(q=>q.kind==='arrival')))&&(!predicates.length||(o.join==='and'?predicates.every(Boolean):predicates.some(Boolean)))
  }).sort((a,b)=>(o.sort==='amount'?b.amount-a.amount:o.sort==='absence'?b.abs.length-a.abs.length:b.late.length-a.late.length)||b.minutes-a.minutes||a.e.name.localeCompare(b.e.name,'ar'));
@@ -262,13 +262,13 @@ export function operational(s:Snapshot,b:ReportBundle,o:Options,day:string,peopl
  if(o.mode==='letter'){if(!Number.isFinite(x.e.salary))throw Error('INPUT');notes.unshift('مسودة للمراجعة — تُفيد '+s.company.name+' بأن '+name+' مسجل بوظيفة '+x.e.title+'، والأجر المسجل بملفه '+fmt(x.e.salary)+' '+units+' في '+day+'. لا يعد هذا المستند اعتمادًا أو إثبات صرف.')}
  if(o.mode==='alert'||o.mode==='warning')notes.unshift(x.late.length?'مسودة '+modes[o.mode]+' — الأستاذ/ة '+name+'، تظهر سجلات الفترة '+from+' حتى '+day+' عدد '+x.late.length+' حالة تأخير. يرجى مراجعة التواريخ '+x.late.slice(0,10).map(x=>x.day).join('، ')+' وإبلاغ الإدارة بأي إذن أو تصحيح. لا يترتب على المسودة جزاء أو إرسال تلقائي.':'لا توجد حالات تأخير مسجلة تبرر إعداد التنبيه.');
  }
- if(o.mode==='team')notes.push('الشروط الرقمية المفعلة '+(o.join==='and'?'مجتمعة':'أي منها')+'، أعلى من '+[o.minSalary?'أجر '+o.minSalary:'',o.minLate?'مرات تأخير '+o.minLate:'',o.minAbsent?'أيام غياب '+o.minAbsent:''].filter(Boolean).join('، ')+(o.skip?'، باستثناء '+branch(o.skip):'')+(o.noLeave?'، دون إجازات معتمدة':'')+(o.skipPermits?'، باستبعاد صاحب إذن يوم تأخيره':''));
+ if(o.mode==='team')notes.push('الشروط الرقمية المفعلة '+(o.join==='and'?'مجتمعة':'أي منها')+'، أعلى من '+[o.explicitSalary||o.minSalary?'أجر '+o.minSalary:'',o.explicitLate||o.minLate?'مرات تأخير '+o.minLate:'',o.minAbsent?'أيام غياب '+o.minAbsent:''].filter(Boolean).join('، ')+(o.skip?'، باستثناء '+branch(o.skip):'')+(o.noLeave?'، دون إجازات معتمدة':'')+(o.skipPermits?'، باستبعاد صاحب إذن يوم تأخيره':''));
  if(o.mode==='team'&&o.ids.length)notes.unshift('المجموعة السابقة تضم '+o.ids.length+' موظفًا، والمطابقون بعد الشروط '+chosen.length+'.');
  if(o.mode==='deep'&&all.length){
  const recurring=chosen.filter(x=>x.late.length>=3);
  notes.push('تكرر التأخير ثلاث مرات أو أكثر لدى '+recurring.length+' موظف. راجع الجداول والأذونات قبل تفسير الأسباب.');
  }
- if(o.mode==='team'&&o.minSalary===0&&o.minAbsent===0&&o.minLate===0)notes.splice(notes.findIndex(n=>n.startsWith('الشروط الرقمية')),1,'لا يوجد حد رقمي أدنى.'+(o.skipPermits?' استُبعد أصحاب إذن حضور معتمد يوم التأخير.':'')+(o.noLeave?' استُبعد أصحاب الإجازات المعتمدة.':'')+(o.skip?' الفرع المستبعد '+branch(o.skip):''));
+ if(o.mode==='team'&&!o.explicitLate&&!o.explicitSalary&&o.minSalary===0&&o.minAbsent===0&&o.minLate===0)notes.splice(notes.findIndex(n=>n.startsWith('الشروط الرقمية')),1,'لا يوجد حد رقمي أدنى.'+(o.skipPermits?' استُبعد أصحاب إذن حضور معتمد يوم التأخير.':'')+(o.noLeave?' استُبعد أصحاب الإجازات المعتمدة.':'')+(o.skip?' الفرع المستبعد '+branch(o.skip):''));
  if(count!==sum(monthly.rows,r=>Number(r[2]))||absent!==sum(monthly.rows,r=>Number(r[3]))||sum(chosen,x=>x.minutes)!==sum(monthly.rows,r=>Number(r[4])))throw Error('MISMATCH');
  notes.push('التحقق الحسابي — تمت مطابقة مجاميع التأخير والغياب والدقائق مع تجميع الشهور. يحتسب الخروج الناقص للأيام قبل اليوم.');
  if(['alert','warning','letter','policy'].includes(o.mode))report.notes=[...notes,...prompts];else report.notes=[...prompts,...notes];report.sections=[...details,monthly,branches];

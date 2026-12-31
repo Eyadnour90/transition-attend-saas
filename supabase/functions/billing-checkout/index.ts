@@ -16,7 +16,7 @@ Deno.serve(async request=>{
   if(body.mode==='saved'){
    // Owner check happens in the database (auto_create with the caller's id).
    const result=await chargeSaved(db,body.tenantId,auth.user.id);
-   return response(request,{mode:'test',...result});
+   return response(request,result);
   }
   if(!['standard','premium'].includes(body.plan)||!['setup','renew','auto','upgrade'].includes(body.mode||'auto'))throw Error('INVALID_CHECKOUT');
   const prepared=await auth.client.rpc('hodoory_checkout_prepare',{p_tenant:body.tenantId,p_plan:body.plan,p_purpose:body.mode||'auto'});if(prepared.error)throw prepared.error;const a=prepared.data;

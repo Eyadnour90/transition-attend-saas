@@ -28,9 +28,15 @@ const round=(n:number)=>Math.round(n*100)/100;
 const fmt=(n:number)=>String(round(n));
 function span(a:string,b:string){
  const s=new Date(a+'T00:00:00Z'),e=new Date(b+'T00:00:00Z');e.setUTCDate(e.getUTCDate()+1);// آخر يوم بيتحسب
- let y=e.getUTCFullYear()-s.getUTCFullYear(),m=e.getUTCMonth()-s.getUTCMonth(),d=e.getUTCDate()-s.getUTCDate();
- if(d<0){m--;d+=new Date(Date.UTC(e.getUTCFullYear(),e.getUTCMonth(),0)).getUTCDate()}
- if(m<0){y--;m+=12}
+ // Count completed calendar months from the original date, clamping to month end.
+ const anniversary=(months:number)=>{
+  const last=new Date(Date.UTC(s.getUTCFullYear(),s.getUTCMonth()+months+1,0));
+  last.setUTCDate(Math.min(s.getUTCDate(),last.getUTCDate()));
+  return last;
+ };
+ let months=(e.getUTCFullYear()-s.getUTCFullYear())*12+e.getUTCMonth()-s.getUTCMonth();
+ if(anniversary(months)>e)months--;
+ const y=Math.floor(months/12),m=months%12,d=(e.getTime()-anniversary(months).getTime())/86400000;
  return{years:y,months:m,days:d,serviceYears:y+m/12+d/365};
 }
 // المكافأة بالشهور حسب قاعدة السبب

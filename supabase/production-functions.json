@@ -32,7 +32,7 @@
 "attend_private.check_site(t uuid, e uuid, d date, loc jsonb, home jsonb)":"7e33e012aa220c9c16290382cabff64ba1dc3775634ef082043cc68e375c2b3c",
 "attend_private.checkout_prepare(t uuid, chosen text, purpose text)":"d1c6b1ae4505cdc6ec6d00610f06d7b9b475726617190ef01060c5cd5c6551a0",
 "attend_private.clean_billing_profile(p jsonb)":"d319dbb22ecfd2dd336bb5047e520db07687c9a8bc07cbaa4a171edac7cbc7fc",
-"attend_private.command(t uuid, k uuid, c jsonb)":"beeda43aafee2162b8e6cdcf703394a7ca056ff3a968d6ae4a30ba841aef73a2",
+"attend_private.command(t uuid, k uuid, c jsonb)":"149eb92927cea8c34c32cba67a4a4f3d0d5ecbefad00f72f058ab1208ed27a9f",
 "attend_private.custody_command(t uuid, c jsonb)":"b86131342a5a5c977da67aed2e5aa62dfdc52fed3e8d37364c42d3f6b60971b0",
 "attend_private.custody_read(t uuid, e uuid)":"ad7743ff8e35bdf2653954807187b28d763c708c8f23ea04301d01327b227d4b",
 "attend_private.data_rights(t uuid, action text, b jsonb)":"3a004aa9301856e925a7d19b2aef26619eb411ffb718391a7b1d554bb6076706",

@@ -123,3 +123,19 @@ else raise exception 'UNKNOWN_COMMAND';end if;$n$);execute def;
  'leaveConflicts',(select coalesce(jsonb_object_agg(q->>'id',jsonb_build_object('count',(select count(*)from attend_private.requests other join attend_private.employees a on a.tenant_id=t and a.id=(q->>'employeeId')::uuid join attend_private.employees b on b.tenant_id=t and b.id=other.employee_id where other.tenant_id=t and other.employee_id<>a.id and a.payload->>'branchId'=b.payload->>'branchId'and other.payload->>'kind'='leave'and other.payload->>'status'in('pending','approved')and(other.payload->>'start')::date<=(q->>'end')::date and(other.payload->>'end')::date>=(q->>'start')::date and exists(select from attend_private.request_units(t,a.id,q)x join attend_private.request_units(t,b.id,other.payload)y on x.day=y.day)))),'{}')from jsonb_array_elements(outjson->'requests')q where q->>'kind'='leave'and q->>'status'='pending'));
 end if;return outjson;end$n$);execute def;
 end$p$;
+
+-- The per-category ledger is validated before approval. Keep the legacy
+-- balance check for annual leave and never skip workday/overlap checks.
+do $migration$
+declare
+  def text := pg_get_functiondef('attend_private.command(uuid,uuid,jsonb)'::regprocedure);
+  anchor text := $a$(emp->>'leaveBalance')::numeric<n$a$;
+  guarded text := $g$(coalesce(old->>'leaveType','annual')='annual' and (emp->>'leaveBalance')::numeric<n)$g$;
+begin
+  if position(guarded in def)>0 then return; end if;
+  if array_length(string_to_array(def,anchor),1)<>2 or
+     position('validate_entitlement_request(t,req.employee_id,old,req.id,true)' in def)=0 or
+     position('validate_typed_leave' in pg_get_functiondef('attend_private.validate_entitlement_request(uuid,uuid,jsonb,uuid,boolean)'::regprocedure))=0
+  then raise exception 'Unexpected approval implementation'; end if;
+  execute replace(def,anchor,guarded);
+end $migration$;
