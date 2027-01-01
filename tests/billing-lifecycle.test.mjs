@@ -7,7 +7,7 @@ import {randomUUID, createHash} from 'node:crypto';
 import {rebuild} from '../scripts/db-rebuild.mjs';
 
 const CARD = 12345, MOTO = 54321, WALLET = 22222, APPLE = 33333;
-const profile = {name: 'Billing QA', company: 'Billing QA Co', address: 'Fictional street 1', city: 'Cairo', postalCode: '11511', phone: '01000000000', country: 'EG', plan: 'standard', paymentMethod: 'card', consent: true};
+const profile = {name: 'Billing QA', company: 'Billing QA Co', address: 'N/A', city: 'N/A', postalCode: 'N/A', phone: '01000000000', country: 'EG', plan: 'standard', paymentMethod: 'card', consent: true};
 const pwHash = '$2a$10$' + 'abcdefghijklmnopqrstuvABCDEFGHIJKLMNOPQRSTUVWXYZ01234'.slice(0, 53);
 const sha = s => createHash('sha256').update(s).digest('hex');
 let serial = 7000000;

@@ -12,7 +12,7 @@ for(const [plan,amount]of [['standard',69900],['premium',99900]])test('DOM and f
  await expect(card.locator('.plan-price strong')).toHaveText('1');
  await card.getByRole('button',{name:'ابدأ تجربتك',exact:true}).click();
  const email='tamper-'+plan+'@example.invalid';
- for(const [key,value]of Object.entries({email,name:'Fictional pricing QA',password:f.password,confirmPassword:f.password,company:'Price tamper '+plan,phone:'01000000000',address:'Fictional street',city:'Cairo',postalCode:'11511'}))await page.locator('[name='+key+']').fill(value);
+ for(const [key,value]of Object.entries({email,name:'Fictional pricing QA',password:f.password,confirmPassword:f.password,company:'Price tamper '+plan,phone:'01000000000'}))await page.locator('[name='+key+']').fill(value);
  await page.locator('[name=termsAccepted]').check();await page.locator('[name=consent]').check();
  let requestSeen=false,result;
  await context.route('**/functions/v1/billing-enroll',async route=>{

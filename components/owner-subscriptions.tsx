@@ -52,7 +52,7 @@ export default function OwnerSubscriptions({lang,openCompany}:{lang:Lang;openCom
     <div className="subs-list">{rows.map(c=>{const d=left(c),isOpen=open===c.id,[ar,en]=label[c.special&&c.status!=='paused'?'special':c.status]||[c.status,c.status];
       return <article key={c.id}className={'subs-row'+(isOpen?' open':'')+(expiring(c)?' soon':'')}>
         <button className="subs-head"aria-expanded={isOpen}onClick={()=>{setOpen(isOpen?'':c.id);setNote(c.note);setDays('30');setReason('');setConfirm('');setError('')}}>
-          <span className="subs-name"><strong>{c.name}</strong><small>{c.owner||'—'}{c.city?' · '+c.city:''}</small></span>
+          <span className="subs-name"><strong>{c.name}</strong><small>{c.owner||'—'}{c.city&&c.city!=='N/A'?' · '+c.city:''}</small></span>
           <span className={'subs-plan '+c.plan}>{c.plan==='premium'?'Premium':'Standard'}</span>
           <span className={'subs-status s-'+(c.special&&c.status!=='paused'?'special':c.status)}>{say(ar,en)}</span>
           <span className="subs-exp">{c.special&&c.status!=='paused'?say('من غير انتهاء','No expiry'):c.pausedAt?<>{say('موقوفة','Paused')}<small>{say('من ','since ')+date(c.pausedAt)}</small></>:<>{date(c.expiresAt)}<small>{d===null?'':d>=0?say(`باقي ${d} يوم`,`${d} days left`):say(`من ${-d} يوم`,`${-d} days ago`)}</small></>}</span>
