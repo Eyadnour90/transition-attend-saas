@@ -3,15 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {rebuild} from '../scripts/db-rebuild.mjs';
-import {render} from '../supabase/functions/_shared/mail.ts';
+import {leadMail} from '../supabase/functions/_shared/lead-mail.ts';
 
 test('lead follow-up message is escaped, from support, with replies to support', () => {
-  const m = render('lead_followup', {subject: 'دفع\nماكملش', body: 'أهلًا <b>x</b>\nادخل app.hodoory.com'});
+  const m = leadMail('a@b.co', 'دفع\nماكملش', 'أهلًا <b>x</b>\nادخل app.hodoory.com');
   assert.equal(m.subject, 'دفع ماكملش');
   assert(!m.html.includes('<b>x</b>') && m.html.includes('&lt;b&gt;') && m.html.includes('<br>') && m.html.includes('href="https://app.hodoory.com"'));
-  assert(m.from.includes('<support@hodoory.com>') && m.replyTo === 'support@hodoory.com');
-  assert.equal(render('lead_followup', {subject: '', body: ''}), null);
-  assert.equal(render('welcome', {company: 'x'}).from, undefined);
+  assert(m.from.includes('<support@hodoory.com>') && m.reply_to === 'support@hodoory.com' && m.to[0] === 'a@b.co');
 });
 
 test('lead follow-up queue', {timeout: 600000}, async () => {
@@ -33,10 +31,18 @@ test('lead follow-up queue', {timeout: 600000}, async () => {
     await assert.rejects(send(O, 'nobody@example.invalid'), /NOT_FOUND/);
     await assert.rejects(send(O, 'paid@example.invalid'), /ALREADY_PAID/);
     await assert.rejects(send(O, 'lead@example.invalid', ' '), /INVALID_MAIL/);
-    assert.deepEqual(await send(O, 'Lead@Example.invalid'), {ok: true});
+    const sent = await send(O, 'Lead@Example.invalid');
+    assert(sent.ok && sent.id && sent.to === 'lead@example.invalid');
+    assert.equal((await db.query(`select public.hodoory_mail_service('claim','{}') r`)).rows[0].r.length, 0, 'not in the maintenance queue');
     await assert.rejects(send(O, 'lead@example.invalid'), /RATE_LIMITED/);
+    await db.query(`select public.hodoory_an_lead_mail_done($1,'p')`, [sent.id]);
+    await db.query(`update attend_private.mail_outbox set created_at=now()-interval '5 minutes'`);
+    await assert.rejects(send(O, 'lead@example.invalid'), /RATE_LIMITED/, 'already sent');
+    await db.query(`update attend_private.mail_outbox set sent_at=null`);
+    await db.query(`select public.hodoory_an_lead_mail_done($1,null)`, [sent.id]);
+    assert((await send(O, 'lead@example.invalid')).ok, 'a failed send can be tried again');
     const rows = (await db.query(`select to_email,kind,payload from attend_private.mail_outbox`)).rows;
-    assert.equal(rows.length, 1); assert.equal(rows[0].to_email, 'lead@example.invalid'); assert(render(rows[0].kind, rows[0].payload));
+    assert.equal(rows.length, 1); assert.equal(rows[0].to_email, 'lead@example.invalid');
     assert.deepEqual((await db.query(`select contacted,note from attend_private.lead_notes`)).rows, [{contacted: true, note: 'ملاحظة'}]);
     assert.equal((await db.query(`select has_function_privilege('anon','public.hodoory_an_lead_mail(text,text,text)','execute') a`)).rows[0].a, false);
   } finally { await db.close?.(); }

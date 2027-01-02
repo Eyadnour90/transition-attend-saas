@@ -213,7 +213,7 @@ function leadsTable(leads) {
   }).join("")}</tbody></table>`;
 }
 // Ready follow-up email for someone who started the signup and did not pay. Editable before sending.
-// MAIL_DIRECT: send from support@hodoory.com through hodoory_an_lead_mail. While false, the ready text opens in the mail app.
+// MAIL_DIRECT: send from support@hodoory.com at once, through the lead-mail function. While false, the ready text opens in the mail app.
 const MAIL_DIRECT = true;
 function leadMail(l) {
   const hi = `أهلًا${l.owner ? " " + l.owner : ""}،`, co = l.company ? ` لشركة «${l.company}»` : "", fresh = Date.now() - new Date(l.last).getTime() < 22 * 3600e3;
@@ -233,8 +233,11 @@ function openMail(l) {
   if (open) { const sync = () => { open.href = `mailto:${encodeURIComponent(l.email).replace("%40", "@")}?subject=${encodeURIComponent($("#mSub").value)}&body=${encodeURIComponent($("#mBody").value.replace(/\n/g, "\r\n"))}`; }; sync(); $("#mSub").oninput = $("#mBody").oninput = sync; open.focus(); }
   if (send) { send.focus(); send.onclick = async () => {
     send.disabled = true; $("#mMsg").textContent = "جاري الإرسال…";
-    try { await rpc("hodoory_an_lead_mail", {p_email: l.email, p_subject: $("#mSub").value, p_body: $("#mBody").value}); $("#drawer").classList.add("hidden"); toast("الإيميل هيوصله خلال 5 دقايق ✓"); load(false); }
-    catch (e) { send.disabled = false; $("#mMsg").textContent = /RATE_LIMITED/.test(e.message) ? "اتبعتله إيميل من شوية، استنى 10 دقايق." : /ALREADY_PAID/.test(e.message) ? "ده دفع خلاص، مش محتاج متابعة." : errMsg(e); }
+    try {
+      const r = await sb.functions.invoke("lead-mail", {body: {email: l.email, subject: $("#mSub").value, body: $("#mBody").value}});
+      if (r.error) throw new Error((await r.error.context?.json?.().catch(() => null))?.error || r.error.message);
+      $("#drawer").classList.add("hidden"); toast("اتبعت ✓"); load(false);
+    } catch (e) { send.disabled = false; $("#mMsg").textContent = /RATE_LIMITED/.test(e.message) ? "اتبعتله إيميل من شوية، استنى 10 دقايق." : /ALREADY_PAID/.test(e.message) ? "ده دفع خلاص، مش محتاج متابعة." : /ADDRESS_REJECTED/.test(e.message) ? "ماتبعتش: عنوان الإيميل ده مش صحيح." : /INVALID_MAIL/.test(e.message) ? "العنوان أو الرسالة فاضيين أو أطول من اللازم." : /FORBIDDEN|UNAUTH/.test(e.message) ? errMsg(e) : "ماتبعتش، جرّب تاني."; }
   }; }
 }
 function bindLeads(leads) {
