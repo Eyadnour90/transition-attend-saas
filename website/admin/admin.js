@@ -178,7 +178,7 @@ function bizHTML(b, leads) {
   const sg = b.signups, rv = b.revenue, tn = b.tenants, tc = b.trialConversion;
   return `<div class="grid kpis k4">
     ${kpi("الإيراد في الفترة", rv.period, null, egp)}${kpi("إيراد النهارده", rv.today, null, egp)}${kpi("إيراد الشهر ده", rv.month, null, egp)}${kpi("الدخل الشهري المتكرر (MRR)", b.mrr, null, egp)}
-    ${kpi("بدأوا التسجيل", sg.started)}${kpi("دفعوا جنيه التجربة", sg.paid)}${kpi("الكارت اترفض", sg.failed)}${kpi("ماكمّلوش الدفع", sg.abandoned)}
+    ${kpi("بدأوا التسجيل", sg.started)}${kpi("دفعوا جنيه التجربة", sg.paid)}${kpi("الدفع فشل", sg.failed)}${kpi("ماكمّلوش الدفع", sg.abandoned)}
   </div>
   <div class="grid kpis k4">
     ${kpi("في فترة البداية (15 يوم)", tn.trial)}${kpi("مشتركين بالسعر الكامل", tn.active)}${kpi("لغوا (شغّالين لحد الانتهاء)", tn.cancelled)}${kpi("منتهية", tn.expired)}
@@ -199,7 +199,7 @@ function bizHTML(b, leads) {
     ${kpi("تذاكر دعم مفتوحة", b.tickets)}${kpi("محادثات زوار مفتوحة", b.chats)}${kpi("تنبيهات مشاكل مفتوحة", b.health.openAlerts)}${kpi("تجديد تلقائي فشل (7 أيام)", b.health.autoFailed7d)}${kpi("أخطاء عند المستخدمين (24 ساعة)", b.health.clientErrors24h)}${kpi("إجمالي الإيراد من البداية", rv.all, null, egp)}
   </div>`;
 }
-const LST = {failed: ["الكارت اترفض", "c-bad"], abandoned: ["ساب صفحة الدفع", "c-warn"], in_progress: ["بيدفع دلوقتي", "c-blue"]};
+const LST = {failed: ["الدفع فشل", "c-bad"], abandoned: ["ساب صفحة الدفع", "c-warn"], in_progress: ["بيدفع دلوقتي", "c-blue"]};
 function leadsTable(leads) {
   if (!leads.length) return '<p class="empty">مفيش حد ساب التسجيل. ممتاز.</p>';
   return `<table><thead><tr><th>الشركة</th><th>المسؤول</th><th>الموبايل</th><th>الإيميل</th><th>الحالة</th><th>آخر محاولة</th><th>جاي منين</th><th>تواصل</th><th>ملاحظة</th></tr></thead><tbody>${leads.map((l, i) => {
@@ -207,14 +207,40 @@ function leadsTable(leads) {
     return `<tr><td><b>${esc(l.company || "—")}</b><br><small class="flat">${PLAN(l.plan)}${l.city ? " · " + esc(l.city) : ""}${l.attempts > 1 ? " · " + l.attempts + " محاولات" : ""}</small></td><td>${esc(l.owner || "—")}</td><td class="mono">${esc(l.phone || "—")}</td><td class="mono">${esc(l.email)}</td>
       <td><span class="chip ${st[1]}">${esc(st[0])}</span></td><td>${fDT(l.last)}</td>
       <td>${l.from ? `<button class="linkish" type="button" data-sid="${esc(l.from.sid)}">${esc(src(l.from.source))}</button>${l.from.campaign ? `<br><small class="flat">${esc(l.from.campaign)}</small>` : ""}` : "—"}</td>
-      <td><div class="acts">${l.phone ? `<a class="wa" href="${esc(waLink(l.phone, leadMsg(l)))}" target="_blank" rel="noopener">واتساب</a><a href="tel:${esc(l.phone)}">اتصال</a>` : ""}<a href="mailto:${esc(l.email)}">إيميل</a></div>
+      <td><div class="acts">${l.phone ? `<a class="wa" href="${esc(waLink(l.phone, leadMsg(l)))}" target="_blank" rel="noopener">واتساب</a><a href="tel:${esc(l.phone)}">اتصال</a>` : ""}<button class="linkish" type="button" data-lm="${i}">إيميل</button></div>
         <label class="check"><input type="checkbox" data-lc="${i}" ${l.contacted ? "checked" : ""}> اتكلّمنا</label></td>
       <td><textarea class="note" data-ln="${i}" rows="1" placeholder="اكتب ملاحظة…" aria-label="ملاحظة">${esc(l.note || "")}</textarea></td></tr>`;
   }).join("")}</tbody></table>`;
 }
+// Ready follow-up email for someone who started the signup and did not pay. Editable before sending.
+// MAIL_DIRECT: send from support@hodoory.com through hodoory_an_lead_mail. While false, the ready text opens in the mail app.
+const MAIL_DIRECT = false;
+function leadMail(l) {
+  const hi = `أهلًا${l.owner ? " " + l.owner : ""}،`, co = l.company ? ` لشركة «${l.company}»` : "", fresh = Date.now() - new Date(l.last).getTime() < 22 * 3600e3;
+  const back = fresh ? "ادخل على app.hodoory.com من نفس الجهاز اللي سجّلت منه، وهتلاقي زرار «أعد المحاولة بنفس البيانات»." : "ادخل على app.hodoory.com وسجّل تاني، الفورم قصير ومش هياخد دقيقة.";
+  const end = "لو وقفت معاك أي حاجة، رد على الإيميل ده وهنكمّل معاك لحد ما حسابك يشتغل.\n\nفريق دعم حضوري\napp.hodoory.com";
+  if (l.status === "failed") return {subject: "دفع الـ 10 جنيه ماكملش، وده الحل", body: `${hi}\n\nشفنا إنك حاولت تشترك في حضوري${co}، بس دفع الـ 10 جنيه ماكملش.\n\nجرّب كده:\n1. ${back}\n2. لو بتدفع بالمحفظة: اتأكد إن الرصيد مكفي، وإن الرقم عليه محفظة مفعّلة، وأكّد العملية أول ما تظهرلك.\n3. لو ماعدّتش، جرّب كارت بنك أو Apple Pay.\n\nأول ما الدفع يتم، حسابك بيتفتح على طول ومعاك 15 يوم تجرّب السيستم.\n\n${end}`};
+  return {subject: "فاضلك خطوة واحدة وحسابك على حضوري يشتغل", body: `${hi}\n\nشفنا إنك بدأت تسجّل في حضوري${co}، وفاضل بس دفع الـ 10 جنيه عشان حسابك يتفتح ومعاك 15 يوم تجرّب السيستم.\n\nعشان تكمّل: ${back}\nتقدر تدفع بكارت بنك أو محفظة موبايل أو Apple Pay.\n\nلو عندك سؤال قبل ما تبدأ، إحنا موجودين.\n\n${end}`};
+}
+function openMail(l) {
+  const m = leadMail(l), b = $("#drawerBody");
+  b.innerHTML = `<h2>إيميل جاهز</h2><div class="mailbox"><p class="flat">إلى: <b class="mono">${esc(l.email)}</b>${MAIL_DIRECT ? '<br>من: <b class="mono">support@hodoory.com</b>' : ""}</p>
+    <label>العنوان<input id="mSub" maxlength="150"></label><label>الرسالة<textarea id="mBody" rows="18" maxlength="4000"></textarea></label>
+    <div class="mailacts">${MAIL_DIRECT ? '<button id="mSend" type="button" class="btn gold">إرسال</button>' : '<a id="mOpen" class="btn gold">افتحه جاهز في الإيميل</a>'}<button id="mCopy" type="button" class="linkish">نسخ الرسالة</button></div><p id="mMsg" class="msg" role="status"></p></div>`;
+  $("#mSub").value = m.subject; $("#mBody").value = m.body; $("#drawer").classList.remove("hidden");
+  $("#mCopy").onclick = async () => { try { await navigator.clipboard.writeText($("#mBody").value); toast("اتنسخت ✓"); } catch (e) { $("#mBody").select(); } };
+  const open = $("#mOpen"), send = $("#mSend");
+  if (open) { const sync = () => { open.href = `mailto:${encodeURIComponent(l.email).replace("%40", "@")}?subject=${encodeURIComponent($("#mSub").value)}&body=${encodeURIComponent($("#mBody").value.replace(/\n/g, "\r\n"))}`; }; sync(); $("#mSub").oninput = $("#mBody").oninput = sync; open.focus(); }
+  if (send) { send.focus(); send.onclick = async () => {
+    send.disabled = true; $("#mMsg").textContent = "جاري الإرسال…";
+    try { await rpc("hodoory_an_lead_mail", {p_email: l.email, p_subject: $("#mSub").value, p_body: $("#mBody").value}); $("#drawer").classList.add("hidden"); toast("الإيميل هيوصله خلال 5 دقايق ✓"); load(false); }
+    catch (e) { send.disabled = false; $("#mMsg").textContent = /RATE_LIMITED/.test(e.message) ? "اتبعتله إيميل من شوية، استنى 10 دقايق." : /ALREADY_PAID/.test(e.message) ? "ده دفع خلاص، مش محتاج متابعة." : errMsg(e); }
+  }; }
+}
 function bindLeads(leads) {
   $$("[data-lc]").forEach(c => c.onchange = () => saveLead(leads[+c.dataset.lc], c.checked, $(`[data-ln="${c.dataset.lc}"]`).value));
   $$("[data-ln]").forEach(t => t.onchange = () => saveLead(leads[+t.dataset.ln], $(`[data-lc="${t.dataset.ln}"]`).checked, t.value));
+  $$("[data-lm]").forEach(b => b.onclick = () => openMail(leads[+b.dataset.lm]));
   $$("#leads [data-sid]").forEach(x => x.onclick = () => openSession(x.dataset.sid));
 }
 async function saveLead(l, contacted, note) { try { await rpc("hodoory_an_lead_note", {p_email: l.email, p_contacted: contacted, p_note: note}); l.contacted = contacted; l.note = note; toast("اتحفظ ✓"); } catch (e) { toast(errMsg(e)); } }

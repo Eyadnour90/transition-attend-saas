@@ -151,3 +151,9 @@ textarea.note{min-width:170px;font-size:13px;padding:6px 8px;resize:vertical}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .kv a{color:var(--gold-deep);font-weight:700}
+
+/* ready follow-up email */
+.mailbox{display:grid;gap:12px;margin-top:10px}.mailbox p{margin:0}.mailbox label{display:grid;gap:5px;font-weight:700;font-size:13px}
+.mailbox input,.mailbox textarea{width:100%;box-sizing:border-box;font:inherit;font-weight:400;font-size:16px;line-height:1.8;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);resize:vertical}
+.mailacts{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.acts .linkish{font:inherit;font-weight:700;font-size:13px;text-decoration:none}
