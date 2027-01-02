@@ -155,11 +155,16 @@
   }
 
   /* ---------- Supabase RPC (anon) ---------- */
+  // A server that never answers must not leave a button on "sending" forever: stop after 20 seconds (headers and body).
   async function rpc(name, args) {
-    const r = await fetch(cfg.supa + '/rest/v1/rpc/' + name, {method: 'POST', headers: {'content-type': 'application/json', apikey: cfg.key, authorization: 'Bearer ' + cfg.key}, body: JSON.stringify(args)});
-    const text = await r.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch {}
-    if (!r.ok) { const msg = (data && (data.message || data.hint || data.code)) || String(r.status); throw new Error(msg); }
-    return data;
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20000);
+    try {
+      const r = await fetch(cfg.supa + '/rest/v1/rpc/' + name, {method: 'POST', signal: stop.signal, headers: {'content-type': 'application/json', apikey: cfg.key, authorization: 'Bearer ' + cfg.key}, body: JSON.stringify(args)});
+      const text = await r.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch {}
+      if (!r.ok) { const msg = (data && (data.message || data.hint || data.code)) || String(r.status); throw new Error(msg); }
+      return data;
+    } catch (x) { throw stop.signal.aborted ? new Error('TIMEOUT') : x; }
+    finally { clearTimeout(timer); }
   }
   const codeOf = err => { const m = String(err && err.message || '').match(/[A-Z][A-Z_]{3,}/); return m ? m[0] : ''; };
   const errText = code => cfg.errors[code] || cfg.errors.default;
