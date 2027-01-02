@@ -31,3 +31,5 @@ verify_jwt = false
 verify_jwt = true
 [functions.lead-mail]
 verify_jwt = true
+[functions.support-bridge]
+verify_jwt = false

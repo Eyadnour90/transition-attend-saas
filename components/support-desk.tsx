@@ -3,7 +3,7 @@
 // assignment, canned replies, team management, browser-error feed, sound/badge/push alerts and a PWA.
 import{useCallback,useEffect,useMemo,useRef,useState}from'react';
 import{AlertTriangle,ArrowRight,Bell,BellOff,Building2,Check,CheckCheck,ChevronDown,Clock,Download,Globe,Image as ImageIcon,Inbox,LoaderCircle,LogOut,Mail,MessageSquare,
-  MessagesSquare,Phone,Sparkles,RotateCcw,Search,Send,Siren,StickyNote,Trash2,User,UserPlus,Users,Volume2,VolumeX,X,Zap}from'lucide-react';
+  MessagesSquare,Phone,Sparkles,RotateCcw,Search,Send,Siren,StickyNote,Trash2,User,UserPlus,Users,Volume2,VolumeX,X,Zap,Bot}from'lucide-react';
 import{deskClient,deskCall,deskError,CHANNELS,ROLES,EVENTS,VIEWS,waNumber,fillSnippet,ago,waitLevel,
   type Item,type Stats,type Agent,type Thread,type Snippet,type TeamMember,type ClientError,type Kind}from'../lib/desk';
 import{RunnerMark}from'./brand';
@@ -114,7 +114,7 @@ function Desk({me,setMe}:{me:Me;setMe:(m:Me)=>void}){
       </div>}
       <div className="dk-top-actions">{offline&&<span className="dk-offline" role="status">مفيش اتصال</span>}
         <button className="dk-icon" onClick={()=>{const v=!sound;setSound(v);setPref('sound',v?'1':'0');if(v)beep()}} aria-label={sound?'إيقاف الصوت':'تشغيل الصوت'} title={sound?'إيقاف الصوت':'تشغيل الصوت'}>{sound?<Volume2 size={18}/>:<VolumeX size={18}/>}</button>
-        <PushButton/><InstallButton label/>
+        {me.role==='owner'&&<AutoReply/>}<PushButton/><InstallButton label/>
         <span className="dk-me" title={me.email}><User size={15}/>{me.name}</span>
         <button className="dk-icon" onClick={async()=>{await deskClient()?.auth.signOut();location.reload()}} aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut size={18}/></button></div></header>
     <nav className="dk-nav" aria-label="أقسام اللوحة">
@@ -151,6 +151,9 @@ function Desk({me,setMe}:{me:Me;setMe:(m:Me)=>void}){
 function ThreadView({sel,item,me,agents,snippets,showCtx,setShowCtx,onBack,onChanged}:{sel:{kind:Kind;id:string};item?:Item;me:Me;agents:Agent[];snippets:Snippet[];showCtx:boolean;setShowCtx:(v:boolean)=>void;onBack:()=>void;onChanged:()=>Promise<void>}){
   const[th,setTh]=useState<Thread|null>(null),[error,setError]=useState(''),[draft,setDraft]=useState(''),[mode,setMode]=useState<'reply'|'note'>('reply'),[busy,setBusy]=useState(false),[pick,setPick]=useState(false),[pickQ,setPickQ]=useState('');
   const box=useRef<HTMLDivElement>(null),area=useRef<HTMLTextAreaElement>(null),count=useRef(0);
+  // Ticket replies written by the assistant are labelled with its name.
+  const[mine,setMine]=useState<string[]>([]),msgCount=th?.messages.length||0;
+  useEffect(()=>{if(sel.kind==='t'&&msgCount)void deskClient()?.rpc('hodoory_support_mine',{p_ticket:sel.id}).then(({data})=>{if(Array.isArray(data))setMine(data)})},[sel,msgCount]);
   const load=useCallback(async()=>{try{setTh(await deskCall<Thread>('thread',sel));setError('')}catch(e){setError(deskError(e))}},[sel]);
   useEffect(()=>{void load();const t=setInterval(()=>{if(document.visibilityState==='visible')void load()},3000);return()=>clearInterval(t)},[load]);
   const timeline=useMemo(()=>th?[...th.messages,...th.notes].sort((a,b)=>a.at.localeCompare(b.at)):[],[th]);
@@ -178,7 +181,7 @@ function ThreadView({sel,item,me,agents,snippets,showCtx,setShowCtx,onBack,onCha
           <button className="dk-icon dk-ctx-toggle" onClick={()=>setShowCtx(!showCtx)} aria-label="بيانات العميل"><User size={18}/></button></div></header>
       <div className="dk-msgs" ref={box} aria-live="polite">{!th&&!error&&<div className="dk-empty"><LoaderCircle className="spin" size={22}/></div>}
         {timeline.map((m,i)=><div key={m.id}>{(i===0||day(timeline[i-1].at)!==day(m.at))&&<div className="dk-day"><span>{day(m.at)}</span></div>}
-          <article className={'dk-msg '+m.from}><b>{m.from==='note'?<><StickyNote size={12}/>ملاحظة داخلية · {m.name}</>:m.from==='bot'?'رد تلقائي':m.name}</b><p>{m.body}</p>
+          <article className={'dk-msg '+m.from}><b>{m.from==='note'?<><StickyNote size={12}/>ملاحظة داخلية · {m.name}</>:m.from==='bot'?'رد تلقائي':mine.includes(m.id)?'مساعد حضوري':m.name}</b><p>{m.body}</p>
             {m.image&&<ImageButton path={m.image}/>}<time>{when(m.at)}</time></article></div>)}</div>
       {error&&<p className="dk-error" role="alert">{error}</p>}
       <div className={'dk-compose'+(mode==='note'?' note':'')}>
@@ -271,6 +274,15 @@ function ErrorsPage(){
   return<section className="dk-page"><header><h1><AlertTriangle size={20}/>أخطاء المستخدمين (آخر 7 أيام)</h1><p>أي خطأ حصل في متصفح أي مستخدم في حضوري، متجمّع. ده بيوريك المشاكل قبل ما حد يشتكي.</p></header>
     {rows===null?<div className="dk-empty"><LoaderCircle className="spin" size={22}/></div>:!rows.length?<div className="dk-empty"><CheckCheck size={30}/><p>مفيش أخطاء. 👌</p></div>:
     <div className="dk-cards">{rows.map((e,i)=><article key={i} className="err"><b>{e.message}</b><p>{e.company||'قبل الدخول'} · {e.role||'—'} · {e.page} · <span dir="ltr">{e.source?.split('/').pop()}{e.line?':'+e.line:''}</span></p><small>{e.hits} مرة · آخرها {ago(e.lastAt)} · {e.release?.slice(0,7)}</small><small dir="ltr">{e.ua}</small></article>)}</div>}</section>
+}
+
+// Owner switch: the assistant (support-assistant/) answers customers by itself. A team reply always pauses it for that conversation.
+function AutoReply(){
+  const[st,setSt]=useState<{on:boolean;linked:boolean;today:number}|null>(null),[busy,setBusy]=useState(false);
+  const call=useCallback(async(on?:boolean)=>{const c=deskClient();if(!c)return;setBusy(true);try{const{data,error}=await c.rpc('hodoory_support_auto',{p_on:on??null});if(!error&&data)setSt(data)}finally{setBusy(false)}},[]);
+  useEffect(()=>{void call()},[call]);
+  if(!st)return null;
+  return<button className={'dk-auto'+(st.on?' on':'')} role="switch" aria-checked={st.on} disabled={busy} onClick={()=>void call(!st.on)} title={(st.on?'مساعد حضوري بيرد على العملاء لوحده. لو رديت بنفسك بيسكت في المحادثة دي نص ساعة.':'الرد التلقائي مقفول')+(st.linked?' · آخر 24 ساعة: '+st.today+' محادثة':' · لسه مش مربوط')}><Bot size={16}/><span>الرد التلقائي</span><i>{st.on?'شغّال':'مقفول'}</i></button>
 }
 
 const SEV:Record<string,string>={critical:'عاجل',warn:'تنبيه',info:'معلومة'};
