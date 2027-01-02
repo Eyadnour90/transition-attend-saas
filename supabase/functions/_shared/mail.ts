@@ -1,7 +1,7 @@
 // Hodoory emails: one place for every message the system sends, in Hodoory's look
 // (gold #a8822b on #f5f5f1, ink #24282d, El Messiri), Arabic first with English below.
 // Pure functions + one sender. The API key only comes from the environment.
-export type Mail={subject:string;html:string;text:string};
+export type Mail={subject:string;html:string;text:string;from?:string;replyTo?:string};
 type Data=Record<string,unknown>;
 const APP='https://app.hodoory.com';
 const LOGO=APP+'/brand/hodoory-install-192-v2.png';
@@ -34,12 +34,24 @@ ${en}
  const text=[b.title.ar,...b.lines.map(l=>l.ar),b.button?`${b.button.label.ar}: ${b.button.url}`:'',b.note?.ar||'','—',b.title.en,...b.lines.map(l=>l.en),b.note?.en||'','',`Hodoory · ${APP}`].filter(Boolean).join('\n\n').replace(/<[^>]+>/g,'');
  return{subject:`${oneLine(b.subject.ar)} | ${oneLine(b.subject.en)}`.slice(0,200),html,text};
 }
+// A message written by a person in the admin dashboard: plain text, from the support mailbox, and replies reach it.
+const SUPPORT='support@hodoory.com';
+function personal(subject:unknown,body:unknown):Mail|null{
+ const s=String(subject??'').replace(/\s+/g,' ').trim().slice(0,150),t=String(body??'').replace(/\r\n?/g,'\n').trim().slice(0,4000);if(!s||!t)return null;
+ const html=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(s)}</title></head>
+<body style="margin:0;padding:0;background:#f5f5f1;font-family:'El Messiri',Tahoma,Arial,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f1"><tr><td align="center" style="padding:28px 14px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+<tr><td align="center" style="padding:0 0 18px"><img src="${LOGO}" width="56" height="56" alt="حضوري Hodoory" style="display:block;border:0;border-radius:14px"></td></tr>
+<tr><td dir="rtl" style="background:#ffffff;border:1px solid #ecebe3;border-radius:18px;padding:30px 28px;font-size:16px;line-height:1.9;color:#24282d;text-align:right">${esc(t).replace(/(^|[^\w./@])app\.hodoory\.com(?![\w/])/g,`$1<a href="${APP}" style="color:#a8822b">app.hodoory.com</a>`).replace(/\n/g,'<br>')}</td></tr>
+</table></td></tr></table></body></html>`;
+ return{subject:s,html,text:t,from:`دعم حضوري <${SUPPORT}>`,replyTo:SUPPORT};
+}
 // Turn a queued row into a message. Unknown kinds return null and are not sent.
 export function render(kind:string,data:Data):Mail|null{
  const company=esc(oneLine(data.company)||'شركتك'),companyEn=esc(oneLine(data.company)||'your company');
  const ends=day(data.endsAt),endsEn=day(data.endsAt,'en');
  const sub={label:{ar:'افتح حضوري',en:'Open Hodoory'},url:APP+'/'};
  switch(kind){
+  case 'lead_followup':return personal(data.subject,data.body);
   case 'welcome':return layout({subject:{ar:`أهلًا بك في حضوري، ${oneLine(data.company)||''}`.replace(/، $/,''),en:'Welcome to Hodoory'},
    title:{ar:'أهلًا بك في حضوري',en:'Welcome to Hodoory'},
    lines:[{ar:`تم تفعيل حساب <b>${company}</b> بنجاح، وفترة البداية 15 يوم بدأت من النهارده.`,en:`<b>${companyEn}</b> is active. Your 15-day start period begins today.`},
@@ -90,7 +102,7 @@ export function render(kind:string,data:Data):Mail|null{
 // Send through Resend. The idempotency key stops a retry from sending the same row twice.
 export async function sendMail(to:string,mail:Mail,key:string,idempotency:string){
  const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':idempotency},
-  body:JSON.stringify({from:Deno.env.get('MAIL_FROM')||'حضوري Hodoory <no-reply@hodoory.com>',to:[to],subject:mail.subject,html:mail.html,text:mail.text,...(Deno.env.get('MAIL_REPLY_TO')?{reply_to:Deno.env.get('MAIL_REPLY_TO')}:{})}),signal:AbortSignal.timeout(15000)});
+  body:JSON.stringify({from:mail.from||Deno.env.get('MAIL_FROM')||'حضوري Hodoory <no-reply@hodoory.com>',to:[to],subject:mail.subject,html:mail.html,text:mail.text,...(mail.replyTo||Deno.env.get('MAIL_REPLY_TO')?{reply_to:mail.replyTo||Deno.env.get('MAIL_REPLY_TO')}:{})}),signal:AbortSignal.timeout(15000)});
  const body=await r.json().catch(()=>({}));
  // 422 = the message itself is invalid (bad address): no retry. Anything else (429, 5xx, domain not verified yet) is retried later.
  if(!r.ok)return{ok:false as const,error:String(body?.name||body?.message||'HTTP '+r.status).slice(0,120),final:r.status===422};

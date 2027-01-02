@@ -214,7 +214,7 @@ function leadsTable(leads) {
 }
 // Ready follow-up email for someone who started the signup and did not pay. Editable before sending.
 // MAIL_DIRECT: send from support@hodoory.com through hodoory_an_lead_mail. While false, the ready text opens in the mail app.
-const MAIL_DIRECT = false;
+const MAIL_DIRECT = true;
 function leadMail(l) {
   const hi = `أهلًا${l.owner ? " " + l.owner : ""}،`, co = l.company ? ` لشركة «${l.company}»` : "", fresh = Date.now() - new Date(l.last).getTime() < 22 * 3600e3;
   const back = fresh ? "ادخل على app.hodoory.com من نفس الجهاز اللي سجّلت منه، وهتلاقي زرار «أعد المحاولة بنفس البيانات»." : "ادخل على app.hodoory.com وسجّل تاني، الفورم قصير ومش هياخد دقيقة.";
